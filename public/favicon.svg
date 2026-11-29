@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#00D46A"/><stop offset="1" stop-color="#00AEEF"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="#061A3A"/><path d="M14 50V18l18 20 18-20v32" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="17" r="4" fill="#fff"/><path d="M32 23c3 0 4.5 3 2.2 6.4L32 33l-2.2-3.6C27.5 26 29 23 32 23z" fill="#fff"/><path d="M49 6l1.6 3.6L54 11l-3.4 1.4L49 16l-1.6-3.6L44 11l3.4-1.4z" fill="#FFB800"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>MOHIBINO app icon</title>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#061A3A"/>
+  <path fill="#00D46A" d="M122 824 252 278c16-68 72-109 137-94 23 5 44 16 65 31l81 59-87 82-69-50-70 518Z"/>
+  <path fill="#00AEEF" d="m902 824-130-546c-16-68-72-109-137-94-23 5-44 16-65 31l-81 59 87 82 69-50 70 518Z"/>
+  <path fill="#fff" d="M547 300c7 38 2 75-15 108 42 15 77 49 98 97-42-25-80-35-113-27-43 46-80 119-113 220 9-120 39-217 91-286 26-35 43-72 52-112Z"/>
+  <circle cx="507" cy="352" r="31" fill="#fff"/>
+  <path fill="#FFB800" d="m551 128 14 38 38 14-38 14-14 38-14-38-38-14 38-14Z"/>
+</svg>
