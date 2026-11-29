@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="760" viewBox="0 0 2000 760">
+  <title>MOHIBINO primary bilingual logo</title>
+  <g id="symbol" transform="translate(70 35) scale(.82)">
+    <path fill="#00D46A" d="M90 810 224 245c16-68 72-109 137-94 23 5 44 16 65 31l93 68-93 87-75-54-72 527Z"/>
+    <path fill="#00AEEF" d="m934 810-134-565c-16-68-72-109-137-94-23 5-44 16-65 31l-93 68 93 87 75-54 72 527Z"/>
+    <path fill="#061A3A" d="M548 270c7 38 2 75-15 108 42 15 77 49 98 97-42-25-80-35-113-27-43 46-80 119-113 220 9-120 39-217 91-286 26-35 43-72 52-112Z"/>
+    <circle cx="508" cy="322" r="31" fill="#061A3A"/>
+    <path fill="#FFB800" d="m552 102 14 38 38 14-38 14-14 38-14-38-38-14 38-14Z"/>
+  </g>
+  <g transform="translate(840 145)">
+    <text x="0" y="150" fill="#061A3A" font-family="DejaVu Sans,Arial,sans-serif" font-size="170" font-weight="900" letter-spacing="-5">MOHIBINO</text>
+    <text x="1015" y="295" fill="#061A3A" font-family="Noto Sans Arabic,Arial,sans-serif" font-size="118" font-weight="700" text-anchor="end">موهبينو</text>
+    <text x="0" y="405" fill="#061A3A" font-family="DejaVu Sans,Arial,sans-serif" font-size="46" font-weight="700">Every Talent Deserves a Stage</text>
+    <text x="1015" y="485" fill="#061A3A" font-family="Noto Sans Arabic,Arial,sans-serif" font-size="42" font-weight="600" text-anchor="end">كل موهبة تستحق فرصة للظهور</text>
+  </g>
+</svg>
