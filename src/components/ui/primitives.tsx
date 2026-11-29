@@ -7,24 +7,19 @@ export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 /* ---------------- Brand ---------------- */
 
+const BRAND_MARK_URL = `${import.meta.env.BASE_URL}brand/mohibino-app-icon.svg`
+
 export function LogoMark({ size = 36, className }: { size?: number; className?: string }) {
-  const id = useId().replace(/:/g, '')
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={`mg${id}`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#00D46A" />
-          <stop offset="1" stopColor="#00AEEF" />
-        </linearGradient>
-      </defs>
-      {/* M-shaped open portal */}
-      <path d="M12 54V19c0-2.2 2.7-3.2 4.1-1.6L32 35l15.9-17.6c1.4-1.6 4.1-.6 4.1 1.6v35" fill="none" stroke={`url(#mg${id})`} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Rising talent in the negative space */}
-      <circle cx="32" cy="15.5" r="4.6" fill="currentColor" />
-      <path d="M32 23.2c3.8 0 5.6 3.5 2.9 7.6L32 35.2l-2.9-4.4c-2.7-4.1-.9-7.6 2.9-7.6z" fill="currentColor" />
-      {/* Discovery spark */}
-      <path d="M51 3.5l1.7 3.9 3.9 1.7-3.9 1.7L51 14.7l-1.7-3.9-3.9-1.7 3.9-1.7z" fill="#FFB800" />
-    </svg>
+    <img
+      src={BRAND_MARK_URL}
+      width={size}
+      height={size}
+      className={cn('block shrink-0 rounded-[22%]', className)}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+    />
   )
 }
 
@@ -32,7 +27,7 @@ export function Logo({ inverted, compact, className }: { inverted?: boolean; com
   const { lang } = useI18n()
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)} aria-label="MOHIBINO | موهبينو">
-      <LogoMark size={compact ? 30 : 36} className={inverted ? 'text-white' : 'text-navy'} />
+      <LogoMark size={compact ? 32 : 40} />
       <span className="flex flex-col leading-none">
         <span className={cn('font-en text-[17px] font-extrabold tracking-[0.08em]', inverted ? 'text-white' : 'text-navy')}>MOHIBINO</span>
         {!compact && <span className={cn('font-ar text-[12px] font-bold', inverted ? 'text-emerald' : 'text-emerald-ink')}>{lang === 'ar' ? 'موهبينو' : 'Sports Talent Network'}</span>}
