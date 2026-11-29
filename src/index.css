@@ -1,0 +1,99 @@
+@import '@fontsource-variable/cairo';
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+
+/* ============================================================
+   MOHIBINO design tokens
+   ============================================================ */
+@theme {
+  --font-ar: 'Cairo Variable', 'Cairo', system-ui, sans-serif;
+  --font-en: 'Inter Variable', 'Inter', system-ui, sans-serif;
+
+  --color-navy: #061a3a;
+  --color-navy-2: #0c2a57;
+  --color-navy-3: #163a70;
+  --color-emerald: #00d46a;
+  --color-emerald-ink: #007a3d; /* AA text on white */
+  --color-emerald-soft: #e3fbef;
+  --color-cyan: #00aeef;
+  --color-cyan-ink: #00668c; /* AA text on white */
+  --color-cyan-soft: #e1f5fd;
+  --color-gold: #ffb800;
+  --color-gold-ink: #8a5a00;
+  --color-gold-soft: #fff4d6;
+  --color-canvas: #f4f7f9;
+  --color-surface: #ffffff;
+  --color-ink: #0b1220;
+  --color-ink-2: #566880;
+  --color-line: #dce4ea;
+  --color-success: #16a34a;
+  --color-success-soft: #e8f7ee;
+  --color-warning: #d97706;
+  --color-warning-ink: #9a4f00;
+  --color-warning-soft: #fdf1e1;
+  --color-error: #dc2626;
+  --color-error-soft: #fdeaea;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(6 26 58 / 0.06), 0 4px 16px rgb(6 26 58 / 0.05);
+  --shadow-pop: 0 12px 40px rgb(6 26 58 / 0.18);
+
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-rise: rise 0.25s ease-out;
+
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+}
+html[lang='ar'] body { font-family: var(--font-ar); }
+html[lang='en'] body { font-family: var(--font-en); }
+body { margin: 0; min-height: 100vh; overflow-x: hidden; }
+
+/* Numbers and Latin fragments inside Arabic stay legible */
+.num { font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 3px solid var(--color-cyan);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #e8eef2 0px, #f5f8fa 120px, #e8eef2 240px);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+
+.pitch-bg {
+  background-color: var(--color-navy);
+  background-image:
+    radial-gradient(circle at 80% 10%, rgb(0 174 239 / 0.28), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgb(0 212 106 / 0.22), transparent 45%);
+}
+
+.scrollbar-thin { scrollbar-width: thin; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Height of the prototype toolbar; 0 inside the device-preview iframe. */
+:root { --tb: 49px; }
+html.embed { --tb: 0px; }

@@ -1,0 +1,203 @@
+import type { LucideIcon } from 'lucide-react'
+import {
+  Building2, Users, UserRound, MailCheck, ShieldCheck, LayoutDashboard, MapPin, Activity, FileBarChart, Scissors,
+  NotebookPen, Clapperboard, Upload, Film, Send, UserCircle, Trophy, PlaySquare, ShieldHalf, Eye, Search, GitCompare,
+  ListChecks, MessageSquareShare, CalendarRange, Settings2, Star, Globe, CreditCard, ScrollText, LifeBuoy, Inbox,
+} from 'lucide-react'
+import { l, type L } from './i18n'
+
+export type RoleId =
+  | 'academy_owner'
+  | 'ops_manager'
+  | 'coach'
+  | 'media_manager'
+  | 'player'
+  | 'guardian'
+  | 'scout'
+  | 'organizer'
+  | 'platform_admin'
+  | 'support'
+
+export type NavItem = { to: string; label: L; icon: LucideIcon; end?: boolean }
+
+export type RoleDef = {
+  id: RoleId
+  label: L
+  persona: L
+  description: L
+  home: string
+  /** Route prefixes this role may open inside the app shell */
+  areas: Area[]
+  nav: NavItem[]
+  /** Organization context used by the org switcher */
+  orgKind: 'academy' | 'club' | 'organizer' | 'platform' | 'family'
+}
+
+export type Area = 'academy' | 'coach' | 'media' | 'player' | 'guardian' | 'scout' | 'tournament' | 'admin'
+
+const academyNav: NavItem[] = [
+  { to: '/academy', label: l('لوحة الأكاديمية', 'Academy dashboard'), icon: LayoutDashboard, end: true },
+  { to: '/academy/branches', label: l('الفروع والمرافق', 'Branches & facilities'), icon: MapPin },
+  { to: '/academy/teams', label: l('الفرق', 'Teams'), icon: Users },
+  { to: '/academy/players', label: l('اللاعبون', 'Players'), icon: UserRound },
+  { to: '/academy/invitations', label: l('الدعوات والموافقات', 'Invitations & consent'), icon: MailCheck },
+  { to: '/academy/requests', label: l('طلبات التواصل', 'Contact requests'), icon: Inbox },
+  { to: '/academy/staff', label: l('الطاقم والصلاحيات', 'Staff & permissions'), icon: ShieldCheck },
+]
+
+const coachNav: NavItem[] = [
+  { to: '/coach', label: l('لوحة المدرب', 'Coach dashboard'), icon: LayoutDashboard, end: true },
+  { to: '/coach/performance', label: l('أداء الفريق', 'Team performance'), icon: Activity },
+  { to: '/coach/players/p-salman/report', label: l('تقرير تطور لاعب', 'Development report'), icon: FileBarChart },
+  { to: '/coach/clips', label: l('مراجعة مقاطع الذكاء الاصطناعي', 'AI clip review'), icon: Scissors },
+  { to: '/coach/notes', label: l('الملاحظات الفنية', 'Technical notes'), icon: NotebookPen },
+]
+
+const mediaNav: NavItem[] = [
+  { to: '/media', label: l('استوديو الفيديو', 'Video studio'), icon: Clapperboard, end: true },
+  { to: '/media/upload', label: l('رفع فيديو', 'Upload video'), icon: Upload },
+  { to: '/media/library', label: l('مكتبة الفيديو', 'Video library'), icon: Film },
+  { to: '/media/published', label: l('المنشورات', 'Published'), icon: Send },
+]
+
+export const ROLES: Record<RoleId, RoleDef> = {
+  academy_owner: {
+    id: 'academy_owner',
+    label: l('مالك الأكاديمية', 'Academy Owner'),
+    persona: l('فهد السبيعي', 'Fahad Al-Subaie'),
+    description: l('يدير الأكاديمية والفرق والدعوات والموافقات', 'Runs the academy, teams, invitations and approvals'),
+    home: '/academy',
+    areas: ['academy', 'coach', 'media'],
+    nav: academyNav,
+    orgKind: 'academy',
+  },
+  ops_manager: {
+    id: 'ops_manager',
+    label: l('مدير العمليات', 'Operations Manager'),
+    persona: l('نورة القحطاني', 'Noura Al-Qahtani'),
+    description: l('يتابع التسجيل والدعوات والجداول اليومية', 'Handles registration, invitations and daily schedules'),
+    home: '/academy',
+    areas: ['academy'],
+    nav: academyNav,
+    orgKind: 'academy',
+  },
+  coach: {
+    id: 'coach',
+    label: l('المدرب', 'Coach'),
+    persona: l('ك. ماجد الشهري', 'Coach Majed Al-Shehri'),
+    description: l('يقيّم اللاعبين ويراجع مقاطع الذكاء الاصطناعي', 'Assesses players and reviews AI clips'),
+    home: '/coach',
+    areas: ['coach'],
+    nav: coachNav,
+    orgKind: 'academy',
+  },
+  media_manager: {
+    id: 'media_manager',
+    label: l('مدير المحتوى', 'Media Manager'),
+    persona: l('ريم الدوسري', 'Reem Al-Dossary'),
+    description: l('يرفع المباريات ويبني الملخصات وينشرها', 'Uploads matches, builds and publishes highlights'),
+    home: '/media',
+    areas: ['media'],
+    nav: mediaNav,
+    orgKind: 'academy',
+  },
+  player: {
+    id: 'player',
+    label: l('اللاعب', 'Player'),
+    persona: l('سلمان العتيبي', 'Salman Al-Otaibi'),
+    description: l('يتابع ملفه الرياضي ومقاطعه وإنجازاته', 'Follows his sports profile, clips and achievements'),
+    home: '/player',
+    areas: ['player'],
+    nav: [
+      { to: '/player', label: l('لوحتي', 'My dashboard'), icon: LayoutDashboard, end: true },
+      { to: '/player/profile', label: l('ملفي الرياضي', 'Sports profile'), icon: UserCircle },
+      { to: '/player/videos', label: l('فيديوهاتي', 'My videos'), icon: PlaySquare },
+      { to: '/player/achievements', label: l('الإنجازات والتطور', 'Achievements'), icon: Trophy },
+    ],
+    orgKind: 'family',
+  },
+  guardian: {
+    id: 'guardian',
+    label: l('ولي الأمر', 'Parent / Guardian'),
+    persona: l('عبدالله العتيبي', 'Abdullah Al-Otaibi'),
+    description: l('يمنح الموافقات ويتحكم بالخصوصية وطلبات التواصل', 'Grants consent, controls privacy and contact requests'),
+    home: '/guardian',
+    areas: ['guardian'],
+    nav: [
+      { to: '/guardian', label: l('الرئيسية', 'Home'), icon: LayoutDashboard, end: true },
+      { to: '/guardian/consent', label: l('طلبات الموافقة', 'Consent requests'), icon: ShieldHalf },
+      { to: '/guardian/privacy', label: l('الخصوصية والظهور', 'Privacy & visibility'), icon: Eye },
+      { to: '/guardian/activity', label: l('النشاط وطلبات الكشافين', 'Activity & scout requests'), icon: MessageSquareShare },
+    ],
+    orgKind: 'family',
+  },
+  scout: {
+    id: 'scout',
+    label: l('الكشّاف / النادي', 'Scout / Club'),
+    persona: l('خالد المطيري', 'Khalid Al-Mutairi'),
+    description: l('يكتشف المواهب ويقارنها ويطلب التواصل عبر الأكاديمية', 'Discovers, compares and requests contact via academies'),
+    home: '/scout',
+    areas: ['scout'],
+    nav: [
+      { to: '/scout', label: l('لوحة الكشّاف', 'Scout dashboard'), icon: LayoutDashboard, end: true },
+      { to: '/scout/search', label: l('البحث المتقدم', 'Advanced search'), icon: Search },
+      { to: '/scout/compare', label: l('مقارنة اللاعبين', 'Compare players'), icon: GitCompare },
+      { to: '/scout/shortlists', label: l('القوائم المختصرة', 'Shortlists'), icon: ListChecks },
+      { to: '/scout/requests', label: l('طلبات التواصل', 'Contact requests'), icon: MessageSquareShare },
+    ],
+    orgKind: 'club',
+  },
+  organizer: {
+    id: 'organizer',
+    label: l('منظم البطولات', 'Tournament Organizer'),
+    persona: l('سعد الغامدي', 'Saad Al-Ghamdi'),
+    description: l('ينشئ البطولات ويدير الجداول والمحتوى', 'Creates tournaments, manages fixtures and media'),
+    home: '/tournament',
+    areas: ['tournament'],
+    nav: [
+      { to: '/tournament', label: l('لوحة البطولات', 'Tournaments'), icon: LayoutDashboard, end: true },
+      { to: '/tournament/setup', label: l('إنشاء بطولة', 'Set up tournament'), icon: Settings2 },
+      { to: '/tournament/fixtures', label: l('الفرق والمباريات', 'Teams & fixtures'), icon: CalendarRange },
+      { to: '/tournament/media', label: l('الإعلام والمواهب', 'Media & talent'), icon: Star },
+    ],
+    orgKind: 'organizer',
+  },
+  platform_admin: {
+    id: 'platform_admin',
+    label: l('مدير المنصة', 'Platform Admin'),
+    persona: l('هيفاء الزهراني', 'Haifa Al-Zahrani'),
+    description: l('يدير المنظمات والاشتراكات واستخدام الذكاء الاصطناعي', 'Manages organizations, plans and AI usage'),
+    home: '/admin',
+    areas: ['admin'],
+    nav: [
+      { to: '/admin', label: l('نظرة عامة', 'Overview'), icon: LayoutDashboard, end: true },
+      { to: '/admin/organizations', label: l('المنظمات والأكاديميات', 'Organizations'), icon: Building2 },
+      { to: '/admin/plans', label: l('الباقات والاستخدام', 'Plans & AI usage'), icon: CreditCard },
+      { to: '/admin/safeguarding', label: l('الموافقات والحماية', 'Safeguarding & audit'), icon: ScrollText },
+      { to: '/admin/support', label: l('الدعم والإشراف', 'Support & moderation'), icon: LifeBuoy },
+    ],
+    orgKind: 'platform',
+  },
+  support: {
+    id: 'support',
+    label: l('الدعم والامتثال', 'Support & Compliance'),
+    persona: l('تركي العنزي', 'Turki Al-Anazi'),
+    description: l('يراجع البلاغات والموافقات وسجل التدقيق', 'Reviews reports, consents and the audit log'),
+    home: '/admin/safeguarding',
+    areas: ['admin'],
+    nav: [
+      { to: '/admin/safeguarding', label: l('الموافقات والحماية', 'Safeguarding & audit'), icon: ScrollText },
+      { to: '/admin/support', label: l('الدعم والإشراف', 'Support & moderation'), icon: LifeBuoy },
+      { to: '/admin/organizations', label: l('المنظمات', 'Organizations'), icon: Building2 },
+      { to: '/admin', label: l('نظرة عامة', 'Overview'), icon: Globe, end: true },
+    ],
+    orgKind: 'platform',
+  },
+}
+
+export const ROLE_LIST = Object.values(ROLES)
+
+/** Which roles may open a given app area (used for the permission-denied state). */
+export function rolesForArea(area: Area): RoleId[] {
+  return ROLE_LIST.filter((r) => r.areas.includes(area)).map((r) => r.id)
+}

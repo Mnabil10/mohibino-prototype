@@ -1,0 +1,334 @@
+import type { L } from './i18n'
+import type { RoleId } from './roles'
+
+export type Position = 'GK' | 'CB' | 'FB' | 'DM' | 'CM' | 'AM' | 'W' | 'ST'
+export type Foot = 'right' | 'left' | 'both'
+export type Visibility = 'public' | 'scouts' | 'private'
+export type PlayerStatus = 'draft' | 'invited' | 'active' | 'paused'
+
+export type Academy = {
+  id: string
+  name: L
+  short: L
+  city: L
+  founded: number
+  verified: boolean
+  hue: number
+  about: L
+  sports: L[]
+  plan: 'starter' | 'pro' | 'elite'
+  website: string
+  playersCount: number
+  coachesCount: number
+  honours: L[]
+  status: 'active' | 'pending' | 'suspended'
+}
+
+export type Branch = {
+  id: string
+  academyId: string
+  name: L
+  city: L
+  district: L
+  pitches: number
+  capacity: number
+  facilities: L[]
+  schedule: L
+}
+
+export type Team = {
+  id: string
+  academyId: string
+  name: L
+  ageGroup: string
+  branchId: string
+  coachName: L
+  season: string
+  trainingDays: L
+  record: { w: number; d: number; l: number }
+  createdAt: string
+}
+
+export type Attributes = {
+  pace: number
+  technique: number
+  vision: number
+  physical: number
+  finishing: number
+  defending: number
+}
+
+export type PlayerStats = {
+  matches: number
+  minutes: number
+  goals: number
+  assists: number
+  passAcc: number
+  rating: number
+  cleanSheets: number
+  topSpeed: number
+}
+
+export type Achievement = { id: string; title: L; date: string; kind: 'award' | 'milestone' | 'selection' }
+export type DevEntry = { id: string; date: string; title: L; note: L; delta: Partial<Attributes> }
+
+export type Consent = {
+  profile: boolean
+  publishing: boolean
+  scoutVisibility: boolean
+  updatedAt: string | null
+}
+
+export type Player = {
+  id: string
+  academyId: string
+  teamId: string
+  guardianId: string
+  name: L
+  age: number
+  birthYear: number
+  position: Position
+  secondary?: Position
+  foot: Foot
+  heightCm: number
+  weightKg: number
+  city: L
+  jersey: number
+  bio: L
+  hue: number
+  status: PlayerStatus
+  visibility: Visibility
+  consent: Consent
+  stats: PlayerStats
+  attributes: Attributes
+  achievements: Achievement[]
+  development: DevEntry[]
+  videoIds: string[]
+  tags: L[]
+  joinedAt: string
+  featured?: boolean
+}
+
+export type Guardian = { id: string; name: L; relation: L; phoneMasked: string; playerIds: string[] }
+
+export type StaffMember = {
+  id: string
+  academyId: string
+  name: L
+  role: RoleId
+  emailMasked: string
+  status: 'active' | 'invited'
+  teams: string[]
+  lastActive: string
+}
+
+export type Invitation = {
+  id: string
+  playerId: string
+  guardianId: string
+  academyId: string
+  teamId: string
+  status: 'sent' | 'opened' | 'consented' | 'declined' | 'expired'
+  channel: 'sms' | 'whatsapp' | 'email'
+  sentAt: string
+  updatedAt: string
+  consentRequestId: string
+}
+
+export type ConsentScopes = { profile: boolean; publishing: boolean; scoutVisibility: boolean }
+
+export type ConsentRequest = {
+  id: string
+  playerId: string
+  guardianId: string
+  academyId: string
+  kind: 'onboarding' | 'publishing' | 'tournament'
+  title: L
+  scopes: ConsentScopes
+  status: 'pending' | 'granted' | 'partial' | 'declined'
+  createdAt: string
+  respondedAt: string | null
+}
+
+export type VideoStatus = 'processing' | 'review' | 'editing' | 'ready' | 'published'
+
+export type Video = {
+  id: string
+  academyId: string
+  teamId: string
+  title: L
+  kind: 'match' | 'training'
+  opponent?: L
+  date: string
+  durationSec: number
+  fileName: string
+  sizeMb: number
+  status: VideoStatus
+  progress: number
+  hue: number
+  youtubeId?: string
+  youtubeVisibility?: 'public' | 'unlisted'
+  publishedAt?: string
+  highlightTitle?: L
+  highlightClipIds: string[]
+  attachedPlayerIds: string[]
+  views?: number
+  createdAt: string
+}
+
+export type ClipKind = 'goal' | 'assist' | 'dribble' | 'keypass' | 'tackle' | 'save' | 'shot' | 'recovery'
+
+export type Clip = {
+  id: string
+  videoId: string
+  start: number
+  end: number
+  kind: ClipKind
+  label: L
+  playerIds: string[]
+  confidence: number
+  status: 'suggested' | 'approved' | 'rejected'
+  note: string
+  order: number
+}
+
+export type Shortlist = { id: string; name: L; description: L; playerIds: string[]; createdAt: string; notes: Record<string, string> }
+
+export type ContactStatus = 'pending_academy' | 'pending_guardian' | 'approved' | 'declined'
+
+export type ContactEvent = { at: string; actor: L; action: L; tone: 'info' | 'ok' | 'warn' | 'err' }
+
+export type ContactRequest = {
+  id: string
+  playerId: string
+  scoutName: L
+  club: L
+  purpose: 'trial' | 'visit' | 'partnership' | 'tournament'
+  message: string
+  status: ContactStatus
+  createdAt: string
+  history: ContactEvent[]
+}
+
+export type Notification = {
+  id: string
+  roles: RoleId[]
+  title: L
+  body: L
+  at: string
+  read: boolean
+  link: string
+  tone: 'info' | 'ok' | 'warn'
+}
+
+export type AuditEntry = {
+  id: string
+  at: string
+  actor: L
+  role: RoleId
+  category: 'consent' | 'contact' | 'publish' | 'access' | 'account' | 'moderation'
+  action: L
+  target: L
+}
+
+export type Fixture = {
+  id: string
+  round: L
+  home: string
+  away: string
+  date: string
+  time: string
+  venue: L
+  score?: [number, number]
+}
+
+export type Tournament = {
+  id: string
+  name: L
+  city: L
+  venue: L
+  start: string
+  end: string
+  ageGroup: string
+  format: 'groups_knockout' | 'league' | 'knockout'
+  status: 'draft' | 'registration' | 'live' | 'completed'
+  teams: { id: string; name: L; academyId?: string; group: string }[]
+  fixtures: Fixture[]
+  featuredPlayerIds: string[]
+  hue: number
+  about: L
+  sponsors: L[]
+}
+
+export type Ticket = {
+  id: string
+  subject: L
+  org: L
+  priority: 'low' | 'medium' | 'high'
+  status: 'open' | 'in_progress' | 'resolved'
+  createdAt: string
+  category: L
+}
+
+export type ModerationReport = {
+  id: string
+  target: L
+  reason: L
+  reporter: L
+  status: 'open' | 'actioned' | 'dismissed'
+  createdAt: string
+  severity: 'low' | 'medium' | 'high'
+}
+
+export type Organization = {
+  id: string
+  name: L
+  kind: 'academy' | 'club' | 'organizer'
+  city: L
+  plan: 'starter' | 'pro' | 'elite' | 'club' | 'event'
+  status: 'active' | 'pending' | 'suspended'
+  aiMinutesUsed: number
+  aiMinutesQuota: number
+  members: number
+  joinedAt: string
+}
+
+export type CoachNote = {
+  id: string
+  playerId: string
+  author: L
+  date: string
+  category: 'technical' | 'tactical' | 'physical' | 'mental'
+  text: string
+  rating: number
+}
+
+export type DemoState = 'normal' | 'loading' | 'empty' | 'error' | 'denied'
+
+export type AppState = {
+  version: number
+  role: RoleId
+  orgId: string
+  demoState: DemoState
+  onboardingDone: boolean
+  academies: Academy[]
+  branches: Branch[]
+  teams: Team[]
+  players: Player[]
+  guardians: Guardian[]
+  staff: StaffMember[]
+  invitations: Invitation[]
+  consentRequests: ConsentRequest[]
+  videos: Video[]
+  clips: Clip[]
+  shortlists: Shortlist[]
+  compare: string[]
+  contactRequests: ContactRequest[]
+  notifications: Notification[]
+  audit: AuditEntry[]
+  tournaments: Tournament[]
+  tickets: Ticket[]
+  reports: ModerationReport[]
+  organizations: Organization[]
+  coachNotes: CoachNote[]
+}
