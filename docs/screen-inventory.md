@@ -1,6 +1,6 @@
 # Screen inventory
 
-58 routes: the 53 required MVP screens plus 5 supporting screens. All routes use hash routing (`https://<owner>.github.io/mohibino-prototype/#/<route>`). The source of truth for this list is `src/lib/routes.ts`, which is also used by the journey map and by `src/test/routes.test.tsx` (every route is rendered in tests and must produce an `h1` without console errors).
+58 routes: the 53 required MVP screens plus 5 supporting screens. All routes use hash routing (`https://Mnabil10.github.io/mohibino-prototype/#/<route>`). The source of truth for this list is `src/lib/routes.ts`, which is also used by the journey map and by `src/test/routes.test.tsx` (every route is rendered in tests and must produce an `h1` without console errors).
 
 Every app screen (inside the role shell) supports the toolbar-driven **loading / empty / error / permission-denied** states through `ScreenState`. Columns below list the extra flow-specific states and key interactions.
 

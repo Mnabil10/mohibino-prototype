@@ -5,10 +5,10 @@
 
 | | |
 |---|---|
-| **Live prototype** | https://__OWNER__.github.io/mohibino-prototype/ |
-| **Repository** | https://github.com/__OWNER__/mohibino-prototype |
-| **Journey map** | https://__OWNER__.github.io/mohibino-prototype/#/journeys |
-| **Design system** | https://__OWNER__.github.io/mohibino-prototype/#/design-system |
+| **Live prototype** | https://Mnabil10.github.io/mohibino-prototype/ |
+| **Repository** | https://github.com/Mnabil10/mohibino-prototype |
+| **Journey map** | https://Mnabil10.github.io/mohibino-prototype/#/journeys |
+| **Design system** | https://Mnabil10.github.io/mohibino-prototype/#/design-system |
 
 This is a **visual and interaction prototype only**. There is no backend, no database, no paid API, no real AI processing and no real personal data. Every name, academy, club, statistic and video in the prototype is fictional, and all state is simulated locally in the browser (`localStorage`). It is meant as a clickable development reference for product, design, engineering and safeguarding reviewers.
 
@@ -75,7 +75,7 @@ src/
 Requires Node.js 20.19+ (CI uses Node 24).
 
 ```bash
-git clone https://github.com/__OWNER__/mohibino-prototype.git
+git clone https://github.com/Mnabil10/mohibino-prototype.git
 cd mohibino-prototype
 npm ci
 npm run dev        # http://localhost:5173/mohibino-prototype/
