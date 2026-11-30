@@ -62,7 +62,7 @@ export default function AdminOverview() {
             <ul className="space-y-2 px-5 pb-5">
               {alerts.map((a) => (
                 <li key={a.id}>
-                  <Link to={a.to} className="flex items-start gap-2 rounded-xl border border-line p-3 text-[13px] font-semibold hover:bg-canvas">
+                  <Link to={a.to} className="flex items-start gap-2 rounded-xl border border-line p-3 text-[13px] font-semibold hover:bg-surface-2">
                     <span className={`mt-1 size-2 shrink-0 rounded-full ${a.tone === 'err' ? 'bg-error' : a.tone === 'warn' ? 'bg-gold' : 'bg-cyan'}`} aria-hidden />
                     {a.text}
                   </Link>

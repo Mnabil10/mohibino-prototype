@@ -31,7 +31,7 @@ export default function Discover() {
         <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 sm:py-20">
           <h1 className="text-[32px] font-extrabold leading-tight sm:text-[44px]">{t('اكتشف المواهب الصاعدة', 'Discover rising talent')}</h1>
           <p className="mx-auto mt-3 max-w-2xl text-white/75">{t('ابحث في الملفات الرياضية العامة للاعبين الذين منحت أسرهم موافقة الظهور، والمقدمة من أكاديميات موثقة.', 'Search public sports profiles of players whose families granted visibility consent, presented by verified academies.')}</p>
-          <form onSubmit={submit} role="search" className="mx-auto mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-[var(--shadow-pop)] sm:flex-row">
+          <form onSubmit={submit} role="search" className="mx-auto mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl bg-surface-2 border border-line p-2 shadow-[var(--shadow-pop)] sm:flex-row">
             <label htmlFor="discover-q" className="sr-only">{t('ابحث عن لاعب', 'Search for a player')}</label>
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute start-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-2" aria-hidden />

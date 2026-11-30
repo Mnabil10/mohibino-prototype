@@ -71,7 +71,7 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, caption, mobil
               <tr
                 key={rowKey(r)}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={cn('border-b border-line/70 last:border-0 transition-colors', onRowClick && 'cursor-pointer hover:bg-canvas')}
+                className={cn('border-b border-line/70 last:border-0 transition-colors', onRowClick && 'cursor-pointer hover:bg-surface-2')}
               >
                 {columns.map((c) => (
                   <td key={c.key} className={cn('px-4 py-3 align-middle', c.className)}>
@@ -123,15 +123,15 @@ export function Pagination({ page, pageCount, onChange }: { page: number; pageCo
         {t('صفحة', 'Page')} <span className="num font-bold text-ink">{n(page)}</span> {t('من', 'of')} <span className="num font-bold text-ink">{n(pageCount)}</span>
       </p>
       <div className="flex items-center gap-1">
-        <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-canvas" aria-label={t('السابق', 'Previous')}>
+        <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-surface-2" aria-label={t('السابق', 'Previous')}>
           <ChevronRight className="size-4 ltr:rotate-180" aria-hidden />
         </button>
         {Array.from({ length: pageCount }, (_, i) => i + 1).map((p) => (
-          <button key={p} type="button" onClick={() => onChange(p)} aria-current={p === page ? 'page' : undefined} className={cn('grid size-9 place-items-center rounded-lg text-[13px] font-bold num', p === page ? 'bg-navy text-white' : 'hover:bg-canvas')}>
+          <button key={p} type="button" onClick={() => onChange(p)} aria-current={p === page ? 'page' : undefined} className={cn('grid size-9 place-items-center rounded-lg text-[13px] font-bold num', p === page ? 'bg-navy text-white' : 'hover:bg-surface-2')}>
             {n(p)}
           </button>
         ))}
-        <button type="button" disabled={page >= pageCount} onClick={() => onChange(page + 1)} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-canvas" aria-label={t('التالي', 'Next')}>
+        <button type="button" disabled={page >= pageCount} onClick={() => onChange(page + 1)} className="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40 hover:bg-surface-2" aria-label={t('التالي', 'Next')}>
           <ChevronLeft className="size-4 ltr:rotate-180" aria-hidden />
         </button>
       </div>
@@ -151,17 +151,17 @@ export function RadarChart({ values, labels, size = 220, compare }: { values: nu
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[260px] mx-auto" role="img" aria-label={labels.map((lb, i) => `${lb} ${values[i]}`).join('، ')}>
       {[25, 50, 75, 100].map((g) => (
-        <polygon key={g} points={poly(values.map(() => g))} fill="none" stroke="#DCE4EA" strokeWidth="1" />
+        <polygon key={g} points={poly(values.map(() => g))} fill="none" stroke="#2b4c82" strokeWidth="1" />
       ))}
       {values.map((_, i) => {
         const [x, y] = pt(i, 100)
-        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#DCE4EA" />
+        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#2b4c82" />
       })}
       {compare && <polygon points={poly(compare)} fill="rgb(0 174 239 / 0.18)" stroke="#00AEEF" strokeWidth="2" />}
-      <polygon points={poly(values)} fill="rgb(0 212 106 / 0.25)" stroke="#00A855" strokeWidth="2.5" />
+      <polygon points={poly(values)} fill="rgb(0 212 106 / 0.25)" stroke="#3fe895" strokeWidth="2.5" />
       {values.map((v, i) => {
         const [x, y] = pt(i, v)
-        return <circle key={i} cx={x} cy={y} r="3.5" fill="#061A3A" />
+        return <circle key={i} cx={x} cy={y} r="3.5" fill="#3fe895" />
       })}
       {labels.map((lb, i) => {
         const [x, y] = pt(i, 128)
@@ -225,7 +225,7 @@ export function Sparkline({ values, className }: { values: number[]; className?:
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - ((v - min) / (max - min || 1)) * (h - 4) - 2}`).join(' ')
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={cn('h-7 w-24', className)} aria-hidden preserveAspectRatio="none">
-      <polyline points={pts} fill="none" stroke="#00A855" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke="#3fe895" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

@@ -12,6 +12,8 @@
 
 This is a **visual and interaction prototype only**. There is no backend, no database, no paid API, no real AI processing and no real personal data. Every name, academy, club, statistic and video in the prototype is fictional, and all state is simulated locally in the browser (`localStorage`). It is meant as a clickable development reference for product, design, engineering and safeguarding reviewers.
 
+> **Cinematic redesign — "From the tunnel to the spotlight" (in review).** The branch `redesign/cinematic-experience` carries the new experience system: floodlit tokens, 12 signature components, a role-aware shell (Command Bar, Ctrl/⌘ K search, priority notifications, mobile Action Dock) and 10 North Star screens. Start with [`docs/redesign/02-experience-system.md`](docs/redesign/02-experience-system.md). The audit, rollout plan and screenshot review are in [`docs/redesign/`](docs/redesign/). The live site above still shows v1 until the direction is approved.
+
 ---
 
 ## 1. Product overview

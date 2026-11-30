@@ -62,7 +62,7 @@ export default function Shortlists() {
                     <span className="text-[13px] font-bold num">{t(`${ps.length} لاعبين`, `${ps.length} players`)}</span>
                   </div>
                   <p className="mt-3 text-[12px] text-ink-2">{t('أنشئت', 'Created')} {d(s.createdAt)}</p>
-                  <Link to={`/scout/shortlists/${s.id}`} className="mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-line text-sm font-bold text-navy hover:bg-canvas">{t('فتح القائمة', 'Open shortlist')}</Link>
+                  <Link to={`/scout/shortlists/${s.id}`} className="mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-line text-sm font-bold text-ink hover:bg-surface-2">{t('فتح القائمة', 'Open shortlist')}</Link>
                 </Card>
               )
             })}

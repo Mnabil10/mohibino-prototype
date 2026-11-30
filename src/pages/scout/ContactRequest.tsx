@@ -93,7 +93,7 @@ function RequestsList() {
               const expanded = open === r.id
               return (
                 <Card as="li" key={r.id} className="overflow-hidden">
-                  <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.id)} className="flex w-full items-center gap-3 p-4 text-start hover:bg-canvas/60">
+                  <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.id)} className="flex w-full items-center gap-3 p-4 text-start hover:bg-surface-2/60">
                     {p && <Avatar name={p.name.en} hue={p.hue} size={40} />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-extrabold">{tl(p?.name)}</span>

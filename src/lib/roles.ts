@@ -36,7 +36,7 @@ export type RoleDef = {
 export type Area = 'academy' | 'coach' | 'media' | 'player' | 'guardian' | 'scout' | 'tournament' | 'admin'
 
 const academyNav: NavItem[] = [
-  { to: '/academy', label: l('لوحة الأكاديمية', 'Academy dashboard'), icon: LayoutDashboard, end: true },
+  { to: '/academy', label: l('مركز القيادة', 'Command Center'), icon: LayoutDashboard, end: true },
   { to: '/academy/branches', label: l('الفروع والمرافق', 'Branches & facilities'), icon: MapPin },
   { to: '/academy/teams', label: l('الفرق', 'Teams'), icon: Users },
   { to: '/academy/players', label: l('اللاعبون', 'Players'), icon: UserRound },
@@ -46,16 +46,16 @@ const academyNav: NavItem[] = [
 ]
 
 const coachNav: NavItem[] = [
-  { to: '/coach', label: l('لوحة المدرب', 'Coach dashboard'), icon: LayoutDashboard, end: true },
-  { to: '/coach/performance', label: l('أداء الفريق', 'Team performance'), icon: Activity },
+  { to: '/coach', label: l('مركز التدريب', 'Training Command Center'), icon: LayoutDashboard, end: true },
+  { to: '/coach/performance', label: l('قصة الفريق', 'Team progress'), icon: Activity },
   { to: '/coach/players/p-salman/report', label: l('تقرير تطور لاعب', 'Development report'), icon: FileBarChart },
-  { to: '/coach/clips', label: l('مراجعة مقاطع الذكاء الاصطناعي', 'AI clip review'), icon: Scissors },
+  { to: '/coach/clips', label: l('قائمة التقييم', 'Evaluation queue'), icon: Scissors },
   { to: '/coach/notes', label: l('الملاحظات الفنية', 'Technical notes'), icon: NotebookPen },
 ]
 
 const mediaNav: NavItem[] = [
-  { to: '/media', label: l('استوديو الفيديو', 'Video studio'), icon: Clapperboard, end: true },
-  { to: '/media/upload', label: l('رفع فيديو', 'Upload video'), icon: Upload },
+  { to: '/media', label: l('استوديو اللحظات', 'Moments studio'), icon: Clapperboard, end: true },
+  { to: '/media/upload', label: l('أضف مباراة', 'Add a match'), icon: Upload },
   { to: '/media/library', label: l('مكتبة الفيديو', 'Video library'), icon: Film },
   { to: '/media/published', label: l('المنشورات', 'Published'), icon: Send },
 ]
@@ -109,10 +109,10 @@ export const ROLES: Record<RoleId, RoleDef> = {
     home: '/player',
     areas: ['player'],
     nav: [
-      { to: '/player', label: l('لوحتي', 'My dashboard'), icon: LayoutDashboard, end: true },
-      { to: '/player/profile', label: l('ملفي الرياضي', 'Sports profile'), icon: UserCircle },
-      { to: '/player/videos', label: l('فيديوهاتي', 'My videos'), icon: PlaySquare },
-      { to: '/player/achievements', label: l('الإنجازات والتطور', 'Achievements'), icon: Trophy },
+      { to: '/player', label: l('مركز مسيرتي', 'Career Command Center'), icon: LayoutDashboard, end: true },
+      { to: '/player/profile', label: l('جواز الموهبة', 'Talent Passport'), icon: UserCircle },
+      { to: '/player/videos', label: l('شريط لقطاتي', 'Highlight Reel'), icon: PlaySquare },
+      { to: '/player/achievements', label: l('رحلة تطوري', 'My development'), icon: Trophy },
     ],
     orgKind: 'family',
   },
@@ -125,7 +125,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     areas: ['guardian'],
     nav: [
       { to: '/guardian', label: l('الرئيسية', 'Home'), icon: LayoutDashboard, end: true },
-      { to: '/guardian/consent', label: l('طلبات الموافقة', 'Consent requests'), icon: ShieldHalf },
+      { to: '/guardian/consent', label: l('القرارات والموافقات', 'Decisions & consent'), icon: ShieldHalf },
       { to: '/guardian/privacy', label: l('الخصوصية والظهور', 'Privacy & visibility'), icon: Eye },
       { to: '/guardian/activity', label: l('النشاط وطلبات الكشافين', 'Activity & scout requests'), icon: MessageSquareShare },
     ],
@@ -139,9 +139,9 @@ export const ROLES: Record<RoleId, RoleDef> = {
     home: '/scout',
     areas: ['scout'],
     nav: [
-      { to: '/scout', label: l('لوحة الكشّاف', 'Scout dashboard'), icon: LayoutDashboard, end: true },
-      { to: '/scout/search', label: l('البحث المتقدم', 'Advanced search'), icon: Search },
-      { to: '/scout/compare', label: l('مقارنة اللاعبين', 'Compare players'), icon: GitCompare },
+      { to: '/scout', label: l('عدسة الكشّاف', 'Scout Lens home'), icon: LayoutDashboard, end: true },
+      { to: '/scout/search', label: l('اكتشاف المواهب', 'Talent discovery'), icon: Search },
+      { to: '/scout/compare', label: l('المقارنة تحت العدسة', 'Compare under the lens'), icon: GitCompare },
       { to: '/scout/shortlists', label: l('القوائم المختصرة', 'Shortlists'), icon: ListChecks },
       { to: '/scout/requests', label: l('طلبات التواصل', 'Contact requests'), icon: MessageSquareShare },
     ],
@@ -170,7 +170,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     home: '/admin',
     areas: ['admin'],
     nav: [
-      { to: '/admin', label: l('نظرة عامة', 'Overview'), icon: LayoutDashboard, end: true },
+      { to: '/admin', label: l('غرفة التحكم', 'Mission Control'), icon: LayoutDashboard, end: true },
       { to: '/admin/organizations', label: l('المنظمات والأكاديميات', 'Organizations'), icon: Building2 },
       { to: '/admin/plans', label: l('الباقات والاستخدام', 'Plans & AI usage'), icon: CreditCard },
       { to: '/admin/safeguarding', label: l('الموافقات والحماية', 'Safeguarding & audit'), icon: ScrollText },

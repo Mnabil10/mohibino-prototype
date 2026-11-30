@@ -8,7 +8,7 @@ import type {
   ModerationReport, Notification, Organization, Player, Position, Shortlist, StaffMember, Team, Ticket, Tournament, Video,
 } from './types'
 
-export const STATE_VERSION = 3
+export const STATE_VERSION = 4
 export const TODAY = '2026-11-29'
 
 /** Deterministic pseudo-random generator so seeded stats are stable across reloads. */
@@ -492,5 +492,6 @@ export function createSeed(): AppState {
     reports,
     organizations,
     coachNotes,
+    experience: { playerOnboarded: false, goals: [], seenMoments: [], watchlist: [{ playerId: 'p-ziyad', remindOn: '2026-12-03' }], scoutNotes: { 'p-yousef': 'إنهاء هادئ داخل المنطقة، يحتاج متابعة في مباراة ضغط عالٍ.' } },
   } satisfies AppState)
 }

@@ -23,7 +23,7 @@ function VideoPicker() {
   const Row = ({ v }: { v: Video }) => {
     const clips = state.clips.filter((c) => c.videoId === v.id)
     return (
-      <Link to={`/coach/clips/${v.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 hover:border-navy/30">
+      <Link to={`/coach/clips/${v.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 hover:border-line-strong">
         <VideoThumb video={v} className="w-28 shrink-0 sm:w-36" />
         <span className="min-w-0 flex-1">
           <b className="block text-[14px] leading-snug">{tl(v.title)}</b>

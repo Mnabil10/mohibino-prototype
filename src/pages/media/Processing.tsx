@@ -30,7 +30,7 @@ function VideoPicker() {
       <ul className="divide-y divide-line">
         {list.map((v) => (
           <li key={v.id}>
-            <Link to={`/media/processing/${v.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
+            <Link to={`/media/processing/${v.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
               <VideoThumb video={v} className="w-28 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-bold">{tl(v.title)}</span>

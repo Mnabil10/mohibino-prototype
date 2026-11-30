@@ -175,7 +175,7 @@ export function VideoThumb({ video, className, children }: { video: Pick<Video, 
           <Play className="size-5 fill-current ms-0.5" aria-hidden />
         </span>
       </span>
-      <span className="absolute bottom-2 end-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white num" dir="ltr">{fmtTime(video.durationSec)}</span>
+      <span className="absolute bottom-2 end-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white num"><bdi dir="ltr">{fmtTime(video.durationSec)}</bdi></span>
       {children}
     </div>
   )
@@ -251,7 +251,7 @@ export function ConsentCard({ icon: Icon, title, description, checked, onChange,
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-[15px] font-extrabold">{title}</h3>
-            <button type="button" role="switch" aria-checked={checked} aria-label={title} onClick={() => onChange(!checked)} className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-emerald' : 'bg-[#c9d4dd]')}>
+            <button type="button" role="switch" aria-checked={checked} aria-label={title} onClick={() => onChange(!checked)} className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-emerald' : 'bg-line-strong')}>
               <span className={cn('absolute top-1 size-5 rounded-full bg-white shadow transition-all', checked ? 'start-6' : 'start-1')} />
             </button>
           </div>
@@ -279,7 +279,7 @@ export function NotificationItem({ n: item, onOpen }: { n: Notification; onOpen:
   const { tl, d } = useI18n()
   const tone = { info: 'bg-cyan-soft text-cyan-ink', ok: 'bg-success-soft text-success', warn: 'bg-warning-soft text-warning' }[item.tone]
   return (
-    <Link to={item.link} onClick={onOpen} className={cn('flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-canvas', !item.read && 'bg-cyan-soft/40')}>
+    <Link to={item.link} onClick={onOpen} className={cn('flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-surface-2', !item.read && 'bg-cyan-soft/40')}>
       <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', tone)}>
         <Bell className="size-4" aria-hidden />
       </span>
@@ -383,7 +383,7 @@ export function FileUpload({ onFile, accept = 'video/*', hint }: { onFile: (f: {
         <button type="button" onClick={() => input.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white hover:bg-navy-2">
           <FileVideo className="size-4" aria-hidden /> {t('اختيار ملف', 'Choose file')}
         </button>
-        <button type="button" onClick={() => onFile({ name: 'u15_match_full_2026-11-29.mp4', sizeMb: 3120 })} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-navy hover:bg-canvas">
+        <button type="button" onClick={() => onFile({ name: 'u15_match_full_2026-11-29.mp4', sizeMb: 3120 })} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:bg-surface-2">
           <Sparkles className="size-4" aria-hidden /> {t('استخدام ملف تجريبي', 'Use sample file')}
         </button>
       </div>

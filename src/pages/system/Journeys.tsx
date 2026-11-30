@@ -128,13 +128,13 @@ export default function Journeys() {
                   {items.map((s) => (
                     <li key={s.n}>
                       {s.role ? (
-                        <button type="button" onClick={() => switchRole(s.role!, s.sample)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[13.5px] hover:bg-canvas">
+                        <button type="button" onClick={() => switchRole(s.role!, s.sample)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[13.5px] hover:bg-surface-2">
                           <span className="w-6 shrink-0 text-[12px] font-bold text-ink-2 num">{s.n}</span>
                           <span className="flex-1 font-semibold">{tl(s.title)}</span>
                           <ExternalLink className="size-3.5 text-ink-2" aria-hidden />
                         </button>
                       ) : (
-                        <Link to={s.sample} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-canvas">
+                        <Link to={s.sample} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-surface-2">
                           <span className="w-6 shrink-0 text-[12px] font-bold text-ink-2 num">{s.n}</span>
                           <span className="flex-1 font-semibold">{tl(s.title)}</span>
                           <ExternalLink className="size-3.5 text-ink-2" aria-hidden />

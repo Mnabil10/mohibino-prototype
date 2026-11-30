@@ -7,8 +7,11 @@ import type { Player } from '../../lib/types'
 import { Button, Checkbox, Field, Input, IconButton, cn } from '../../components/ui/primitives'
 import { Modal, useToast } from '../../components/ui/feedback'
 
+/** Max players under the Scout Lens at once (one lens colour each). */
+export const LENS_MAX = 3
+
 /** Modal to add/remove a player from existing shortlists or create a new one. */
-export function ShortlistModal({ player, open, onClose }: { player?: Player; open: boolean; onClose: () => void }) {
+export function ShortlistModal({ player, open, onClose, onAdded }: { player?: Player; open: boolean; onClose: () => void; onAdded?: (p: Player) => void }) {
   const { state, actions } = useStore()
   const { t, tl } = useI18n()
   const toast = useToast()
@@ -20,6 +23,7 @@ export function ShortlistModal({ player, open, onClose }: { player?: Player; ope
     actions.createShortlist(l(v, v), [player.id])
     toast({ title: t('تم إنشاء القائمة وإضافة اللاعب', 'Shortlist created and player added'), body: v })
     setName('')
+    onAdded?.(player)
   }
   return (
     <Modal
@@ -38,6 +42,7 @@ export function ShortlistModal({ player, open, onClose }: { player?: Player; ope
               onChange={(on) => {
                 actions.toggleShortlist(sl.id, player.id)
                 toast({ title: on ? t('أضيف إلى القائمة', 'Added to shortlist') : t('أزيل من القائمة', 'Removed from shortlist'), body: tl(sl.name), tone: on ? 'ok' : 'info' })
+                if (on) onAdded?.(player)
               }}
               label={tl(sl.name)}
               description={t(`${sl.playerIds.length} لاعبين`, `${sl.playerIds.length} players`)}
@@ -57,10 +62,10 @@ export function ShortlistModal({ player, open, onClose }: { player?: Player; ope
 
 /** Footer actions used on scout player cards. */
 export function ScoutCardActions({ player, onShortlist }: { player: Player; onShortlist: (p: Player) => void }) {
-  const { state, actions } = useStore()
+  const { state } = useStore()
   const { t } = useI18n()
-  const toast = useToast()
   const navigate = useNavigate()
+  const addToLens = useLensToggle()
   const inCompare = state.compare.includes(player.id)
   const shortlisted = state.shortlists.some((s) => s.playerIds.includes(player.id))
   return (
@@ -71,8 +76,7 @@ export function ScoutCardActions({ player, onShortlist }: { player: Player; onSh
         icon={GitCompare}
         aria-pressed={inCompare}
         onClick={() => {
-          if (!inCompare && state.compare.length >= 4) toast({ title: t('الحد الأقصى ٤ لاعبين للمقارنة', 'Compare is limited to 4 players'), body: t('سيُستبدل أقدم لاعب في المقارنة.', 'The oldest player in the comparison will be replaced.'), tone: 'warn' })
-          actions.toggleCompare(player.id)
+          addToLens(player.id)
         }}
         className="flex-1"
       >
@@ -84,6 +88,20 @@ export function ScoutCardActions({ player, onShortlist }: { player: Player; onSh
   )
 }
 
+/** Toggles a player under the Scout Lens, replacing the oldest when the lens is full. */
+export function useLensToggle() {
+  const { state, actions } = useStore()
+  const { t } = useI18n()
+  const toast = useToast()
+  return (id: string) => {
+    if (!state.compare.includes(id) && state.compare.length >= LENS_MAX) {
+      toast({ title: t('العدسة تتسع لـ ٣ لاعبين', 'The lens holds 3 players'), body: t('استبدلنا أقدم لاعب في المقارنة.', 'We replaced the oldest player in the comparison.'), tone: 'warn' })
+      state.compare.slice(0, state.compare.length - LENS_MAX + 1).forEach((x) => actions.toggleCompare(x))
+    }
+    actions.toggleCompare(id)
+  }
+}
+
 export function CompareTray() {
   const { state, actions } = useStore()
   const { t, tl } = useI18n()
@@ -91,14 +109,15 @@ export function CompareTray() {
   const players = state.compare.map((id) => state.players.find((p) => p.id === id)).filter((p): p is Player => !!p)
   if (!players.length) return null
   return (
-    <div className="sticky bottom-20 lg:bottom-4 z-30 mt-6">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 rounded-2xl bg-navy px-4 py-3 text-white shadow-[var(--shadow-pop)]">
-        <GitCompare className="size-5 text-emerald" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-[13.5px] font-bold">
-          {t('المقارنة:', 'Comparing:')} {players.map((p) => tl(p.name)).join('، ')}
-        </p>
-        <button type="button" onClick={actions.clearCompare} className={cn('text-[13px] font-bold text-white/70 hover:text-white')}>{t('مسح', 'Clear')}</button>
-        <Button size="sm" onClick={() => navigate('/scout/compare')}>{t(`قارن (${players.length})`, `Compare (${players.length})`)}</Button>
+    <div className="sticky bottom-28 z-30 mt-6 lg:bottom-4" role="region" aria-label={t('عدسة المقارنة', 'Comparison lens')}>
+      <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 rounded-2xl border border-gold/40 bg-night/95 px-4 py-3 text-white shadow-[var(--shadow-pop)] backdrop-blur">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gold text-navy"><GitCompare className="size-[18px]" aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-extrabold text-gold-ink">{t(`تحت العدسة · ${players.length} من ${LENS_MAX}`, `Under the lens · ${players.length} of ${LENS_MAX}`)}</p>
+          <p className="truncate text-[13.5px] font-bold">{players.map((p) => tl(p.name)).join('، ')}</p>
+        </div>
+        <button type="button" onClick={actions.clearCompare} className={cn('rounded-lg px-2 py-1 text-[13px] font-bold text-white/70 hover:text-white')}>{t('مسح', 'Clear')}</button>
+        <Button size="sm" variant="gold" onClick={() => navigate('/scout/compare')}>{t('افتح العدسة', 'Open the lens')}</Button>
       </div>
     </div>
   )

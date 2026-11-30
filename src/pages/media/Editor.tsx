@@ -27,7 +27,7 @@ function Picker() {
       <ul className="divide-y divide-line">
         {list.map((v) => (
           <li key={v.id}>
-            <Link to={`/media/editor/${v.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
+            <Link to={`/media/editor/${v.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
               <VideoThumb video={v} className="w-28 shrink-0" />
               <span className="min-w-0">
                 <span className="block truncate text-[14px] font-bold">{tl(v.title)}</span>
@@ -187,7 +187,7 @@ function Editor({ videoId, crumbs }: { videoId: string; crumbs: { label: string;
                             aria-label={t('تضمين في الملخص', 'Include in highlight')}
                             disabled={blocked.length > 0}
                             onClick={() => setExcluded((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]))}
-                            className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50', inc ? 'bg-emerald' : 'bg-[#c9d4dd]')}
+                            className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50', inc ? 'bg-emerald' : 'bg-line-strong')}
                           >
                             <span className={cn('absolute top-1 size-5 rounded-full bg-white shadow transition-all', inc ? 'start-6' : 'start-1')} />
                           </button>

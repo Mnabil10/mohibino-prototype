@@ -1,143 +1,314 @@
 import { Link } from 'react-router'
-import { Activity, CalendarDays, CheckCircle2, Circle, Clapperboard, Inbox, MailCheck, ShieldCheck, UserPlus, Users, UserRound, ArrowRight } from 'lucide-react'
-import { PageHeader } from '../../components/layout/shell'
-import { Badge, Card, CardHeader, LinkButton, ProgressBar, cn } from '../../components/ui/primitives'
-import { EmptyState, ScreenState } from '../../components/ui/feedback'
-import { StatCard, Timeline } from '../../components/ui/data'
-import { ContactStatusBadge, VideoCard } from '../../components/ui/domain'
-import { useI18n } from '../../lib/i18n'
+import { Activity, ArrowRight, BadgeCheck, Clapperboard, Cpu, ExternalLink, Inbox, MailCheck, Medal, NotebookPen, Scissors, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react'
+import { LinkButton, cn } from '../../components/ui/primitives'
+import { Timeline } from '../../components/ui/data'
+import { JourneyRail, MeaningStat, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
+import { l, useI18n, type L } from '../../lib/i18n'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
+import { talentFunnel, teamHealth } from '../../lib/experience'
+import type { ContactStatus } from '../../lib/types'
 
 const SEED_TEAMS = ['t-u13', 't-u15', 't-u17', 't-sahel-u17', 't-suqoor-u17']
 const SEED_VIDEOS = ['v-final', 'v-train', 'v-friendly', 'v-sahel', 'v-suqoor']
 
+/** Where each funnel stage is moved forward. */
+const FUNNEL_LINK: Record<string, { to: string; cta: L }> = {
+  registered: { to: '/academy/players', cta: l('دليل اللاعبين', 'Player directory') },
+  consented: { to: '/academy/invitations', cta: l('متتبع الموافقات', 'Consent tracker') },
+  evidence: { to: '/media', cta: l('استوديو اللحظات', 'Moments studio') },
+  discoverable: { to: '/academy/players', cta: l('إعدادات الظهور', 'Visibility') },
+  interest: { to: '/academy/requests', cta: l('طلبات التواصل', 'Contact requests') },
+  trial: { to: '/academy/requests', cta: l('مسار التجارب', 'Trial pipeline') },
+}
+
+const PIPE: { status: ContactStatus; label: L; meaning: L; cls: string }[] = [
+  { status: 'pending_academy', label: l('بانتظار الأكاديمية', 'With the academy'), meaning: l('راجع وأحِل لولي الأمر', 'Review and forward to the guardian'), cls: 'border-warning/40 bg-warning-soft text-warning-ink' },
+  { status: 'pending_guardian', label: l('بانتظار الأسرة', 'With the family'), meaning: l('القرار لولي الأمر', 'The guardian decides'), cls: 'border-cyan/40 bg-cyan-soft text-cyan-ink' },
+  { status: 'approved', label: l('مقبولة', 'Approved'), meaning: l('تواصل منظّم عبر الأكاديمية', 'Structured contact via the academy'), cls: 'border-emerald/40 bg-emerald-soft text-emerald-ink' },
+  { status: 'declined', label: l('مرفوضة', 'Declined'), meaning: l('أُغلقت مع سجل تدقيق', 'Closed with an audit trail'), cls: 'border-line bg-surface-2 text-ink-2' },
+]
+
+/** Academy Command Center — North Star #8. */
 export default function AcademyDashboardPage() {
   const { state } = useStore()
   const { t, tl, n, d } = useI18n()
+  const status = useSigStatus()
   const acadId = sel.currentAcademyId(state)
   const academy = sel.academy(state, acadId)
+  const org = state.organizations.find((o) => o.id === acadId)
   const players = state.players.filter((p) => p.academyId === acadId)
-  const teams = state.teams.filter((x) => x.academyId === acadId)
-  const pending = state.consentRequests.filter((r) => r.academyId === acadId && r.status === 'pending')
-  const videos = state.videos.filter((v) => v.academyId === acadId)
-  const published = videos.filter((v) => v.status === 'published')
+  const funnel = talentFunnel(state, acadId)
+  const health = teamHealth(state, acadId)
+  const invites = state.invitations.filter((i) => i.academyId === acadId)
+  const undecided = invites.filter((i) => i.status === 'sent' || i.status === 'opened')
+  const pendingConsents = state.consentRequests.filter((r) => r.academyId === acadId && r.status === 'pending')
   const requests = state.contactRequests.filter((r) => players.some((p) => p.id === r.playerId))
   const openRequests = requests.filter((r) => r.status === 'pending_academy')
-  const consented = players.filter((p) => p.consent.profile).length
+  const staff = state.staff.filter((s) => s.academyId === acadId)
+  const invitedStaff = staff.filter((s) => s.status === 'invited')
+  const coaches = staff.filter((s) => s.role === 'coach')
+  const videos = state.videos.filter((v) => v.academyId === acadId)
+  const academyClips = state.clips.filter((c) => videos.some((v) => v.id === c.videoId))
+  const reviewed = academyClips.filter((c) => c.status !== 'suggested').length
+  const published = videos.filter((v) => v.status === 'published').length
   const salman = sel.player(state, JOURNEY_PLAYER_ID)
   const newVideos = state.videos.filter((v) => !SEED_VIDEOS.includes(v.id))
+  const consentRate = players.length ? Math.round((players.filter((p) => p.consent.profile).length / players.length) * 100) : 0
+  const avgAttendance = health.length ? Math.round(health.reduce((s, h) => s + h.attendance, 0) / health.length) : 0
+  const avgRetention = health.length ? Math.round(health.reduce((s, h) => s + h.retention, 0) / health.length) : 0
+  const aiPct = org ? Math.round((org.aiMinutesUsed / Math.max(1, org.aiMinutesQuota)) * 100) : 0
+  const discoverable = funnel.find((f) => f.id === 'discoverable')?.value ?? 0
+  const trials = funnel.find((f) => f.id === 'trial')?.value ?? 0
 
+  // Primary demo journey (academy-side steps) — kept as a Journey Rail.
   const steps = [
-    { label: t('إكمال ملف الأكاديمية', 'Complete academy profile'), done: state.onboardingDone, to: '/onboarding/academy' },
-    { label: t('إنشاء فريق جديد', 'Create a new team'), done: state.teams.some((x) => !SEED_TEAMS.includes(x.id)), to: '/academy/teams' },
-    { label: t('دعوة سلمان العتيبي وولي أمره', 'Invite Salman Al-Otaibi and his guardian'), done: !!salman && salman.status !== 'draft', to: '/academy/invitations' },
-    { label: t('موافقة ولي الأمر', 'Guardian consent granted'), done: !!salman?.consent.profile, to: '/academy/invitations' },
-    { label: t('رفع فيديو مباراة', 'Upload a match video'), done: newVideos.length > 0, to: '/media/upload' },
-    { label: t('مراجعة المدرب للمقاطع', 'Coach clip review'), done: newVideos.some((v) => !['processing', 'review'].includes(v.status)), to: '/coach/clips' },
-    { label: t('نشر الملخص على ملف اللاعب', 'Publish highlight to the player profile'), done: (salman?.videoIds.length ?? 0) > 0, to: '/media/publish' },
-    { label: t('مراجعة طلبات التواصل', 'Review scout contact requests'), done: openRequests.length === 0, to: '/academy/requests' },
+    { id: 'profile', label: t('ملف الأكاديمية', 'Academy profile'), done: state.onboardingDone, to: '/onboarding/academy' },
+    { id: 'team', label: t('فريق جديد', 'New team'), done: state.teams.some((x) => !SEED_TEAMS.includes(x.id)), to: '/academy/teams' },
+    { id: 'invite', label: t('دعوة سلمان وأسرته', 'Invite Salman & family'), done: !!salman && salman.status !== 'draft', to: '/academy/invitations' },
+    { id: 'consent', label: t('موافقة ولي الأمر', 'Guardian consent'), done: !!salman?.consent.profile, to: '/academy/invitations' },
+    { id: 'upload', label: t('رفع مباراة', 'Upload a match'), done: newVideos.length > 0, to: '/media/upload' },
+    { id: 'review', label: t('مراجعة المدرب', 'Coach review'), done: newVideos.some((v) => !['processing', 'review'].includes(v.status)), to: '/coach/clips' },
+    { id: 'publish', label: t('نشر الملخص', 'Publish highlight'), done: (salman?.videoIds.length ?? 0) > 0, to: '/media/publish' },
+    { id: 'requests', label: t('طلبات الكشّافين', 'Scout requests'), done: openRequests.length === 0, to: '/academy/requests' },
   ]
-  const doneCount = steps.filter((s) => s.done).length
-  const nextStep = steps.find((s) => !s.done)
+  const firstOpen = steps.findIndex((s) => !s.done)
+  const rail: RailStage[] = steps.map((s, i) => ({ id: s.id, label: s.label, to: s.to, state: s.done ? 'done' : i === firstOpen ? 'current' : 'upcoming' }))
+  const nextStep = steps[firstOpen]
 
-  const audit = state.audit.filter((a) => ['academy_owner', 'ops_manager', 'guardian', 'scout', 'coach', 'media_manager'].includes(a.role)).slice(0, 6)
-  const cup = state.tournaments.find((x) => x.id === 'tr-cup')
-  const cupTeamIds = cup?.teams.filter((x) => x.academyId === acadId).map((x) => x.id) ?? []
-  const fixtures = (cup?.fixtures ?? []).filter((f) => cupTeamIds.includes(f.home) || cupTeamIds.includes(f.away)).slice(0, 3)
-  const teamName = (id: string) => tl(cup?.teams.find((x) => x.id === id)?.name)
+  const notesThisMonth = (name: L) => state.coachNotes.filter((c) => c.date >= '2026-11-01' && c.author.en.includes(name.en)).length
+
+  const alerts = [
+    pendingConsents.length > 0 && { id: 'consent', icon: ShieldCheck, title: t(`${n(pendingConsents.length)} طلب موافقة بانتظار الأسر`, `${pendingConsents.length} consent requests awaiting families`), body: t('بدونها لا تُنشر لقطات اللاعبين ولا يراهم الكشّافون.', 'Without them, clips stay unpublished and scouts can’t see the players.'), to: '/academy/invitations', cta: t('المتتبع', 'Tracker') },
+    openRequests.length > 0 && { id: 'requests', icon: Inbox, title: t(`${n(openRequests.length)} طلب تواصل ينتظر مراجعتك`, `${openRequests.length} contact requests awaiting your review`), body: t('الكشّاف لا يصل للأسرة إلا بعد إحالتك.', 'Scouts reach families only after you forward.'), to: '/academy/requests', cta: t('راجع', 'Review') },
+    org && aiPct >= 50 && { id: 'ai', icon: Cpu, title: t(`استُهلك ${n(aiPct)}٪ من دقائق الذكاء الاصطناعي`, `${aiPct}% of AI minutes used`), body: t(`${n(org.aiMinutesQuota - org.aiMinutesUsed)} دقيقة متبقية تكفي ~${n(Math.floor((org.aiMinutesQuota - org.aiMinutesUsed) / 90))} مباريات.`, `${org.aiMinutesQuota - org.aiMinutesUsed} minutes left — about ${Math.floor((org.aiMinutesQuota - org.aiMinutesUsed) / 90)} matches.`), to: '/media', cta: t('الاستوديو', 'Studio') },
+    invitedStaff.length > 0 && { id: 'staff', icon: UserCog, title: t(`${n(invitedStaff.length)} دعوة طاقم لم تُفعَّل`, `${invitedStaff.length} staff invitation(s) not yet accepted`), body: invitedStaff.map((s) => tl(s.name)).join(t('، ', ', ')), to: '/academy/staff', cta: t('الطاقم', 'Staff') },
+  ].filter(Boolean) as { id: string; icon: typeof Inbox; title: string; body: string; to: string; cta: string }[]
+
+  const audit = state.audit.filter((a) => ['academy_owner', 'ops_manager', 'guardian', 'scout', 'coach', 'media_manager'].includes(a.role)).slice(0, 5)
+  const maxFunnel = Math.max(1, funnel[0]?.value ?? 1)
 
   return (
-    <>
-      <PageHeader
-        title={t('لوحة الأكاديمية', 'Academy dashboard')}
-        subtitle={academy ? `${tl(academy.name)} · ${tl(academy.city)}` : undefined}
-        crumbs={[{ label: t('الأكاديمية', 'Academy') }]}
-        actions={
-          <>
-            <LinkButton to="/academy/invitations" icon={UserPlus}>{t('دعوة لاعب', 'Invite player')}</LinkButton>
-            <LinkButton to="/academy/teams" variant="secondary" icon={Users}>{t('الفرق', 'Teams')}</LinkButton>
-          </>
-        }
-      />
-      <ScreenState requiredRoles={['academy_owner', 'ops_manager']} empty={<EmptyState icon={Users} title={t('لا يوجد لاعبون بعد', 'No players yet')} body={t('ابدأ بإنشاء فريق ودعوة أول لاعب.', 'Start by creating a team and inviting your first player.')} action={<LinkButton to="/academy/invitations">{t('دعوة لاعب', 'Invite player')}</LinkButton>} />}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <StatCard label={t('اللاعبون', 'Players')} value={n(players.length)} icon={UserRound} delta={6} hint={t('هذا الشهر', 'this month')} />
-          <StatCard label={t('الفرق النشطة', 'Active teams')} value={n(teams.length)} icon={Users} tone="cyan" />
-          <StatCard label={t('موافقات معلقة', 'Pending consents')} value={n(pending.length)} icon={ShieldCheck} tone="gold" />
-          <StatCard label={t('ملخصات منشورة', 'Published highlights')} value={n(published.length)} icon={Clapperboard} tone="navy" hint={`${n(videos.length)} ${t('فيديو', 'videos')}`} />
-          <StatCard label={t('طلبات الكشافين', 'Scout requests')} value={n(openRequests.length)} icon={Inbox} tone="gold" hint={t('بانتظار قرارك', 'awaiting you')} />
-        </div>
+    <StageGate requiredRoles={['academy_owner', 'ops_manager']}>
+      <div className="space-y-6">
+        <SpotlightHero
+          status={status}
+          identity={
+            <span className="relative grid size-[88px] place-items-center rounded-[28%] border border-white/20 text-white shadow-[var(--shadow-pop)]" style={{ background: `linear-gradient(150deg, hsl(${academy?.hue ?? 150} 60% 38%), var(--color-navy))` }} role="img" aria-label={tl(academy?.name)}>
+              <span className="text-[26px] font-black">{tl(academy?.short).replace(/^(ال|Al\s+)/, '').slice(0, 2)}</span>
+              {academy?.verified && <BadgeCheck className="absolute -bottom-2 -end-2 size-7 rounded-full bg-night p-0.5 text-emerald" aria-hidden />}
+            </span>
+          }
+          eyebrow={t(`مركز قيادة الأكاديمية · باقة ${academy?.plan === 'elite' ? 'النخبة' : academy?.plan === 'pro' ? 'الاحترافية' : 'البداية'}`, `Academy Command Center · ${academy?.plan ?? ''} plan`)}
+          title={tl(academy?.name)}
+          subtitle={t(`${academy?.city.ar ?? ''} · تأسست ${academy?.founded ?? ''} · ${academy?.verified ? 'أكاديمية موثّقة' : 'بانتظار التوثيق'} — مصنع مواهب من التسجيل حتى الاكتشاف.`, `${academy?.city.en ?? ''} · founded ${academy?.founded ?? ''} · ${academy?.verified ? 'verified academy' : 'verification pending'} — a talent pipeline from registration to discovery.`)}
+          objective={{
+            label: t('أولويتك الآن', 'Your priority now'),
+            title: undecided.length ? t(`${n(undecided.length)} أسرة لم تحسم الموافقة بعد`, `${undecided.length} ${undecided.length === 1 ? "family" : "families"} still to decide on consent`) : nextStep ? nextStep.label : t('كل الدعوات محسومة', 'All invitations are decided'),
+            cta: <LinkButton to={undecided.length ? '/academy/invitations' : nextStep?.to ?? '/academy/invitations'} size="sm" iconEnd={ArrowRight}>{t('تابع الآن', 'Follow up')}</LinkButton>,
+          }}
+          stats={[
+            { label: t('مواهب مسجّلة', 'Registered talent'), value: n(players.length), hint: t(`في ${n(health.length)} فرق`, `across ${health.length} teams`) },
+            { label: t('موافقة الأسر', 'Family consent'), value: `${n(consentRate)}%`, hint: t('ملفات يمكن تطويرها ونشرها', 'profiles you can develop & publish') },
+            { label: t('مرئيون للكشّافين', 'Discoverable'), value: n(discoverable), hint: t('في بحث الكشّافين الموثّقين', 'in verified scout search') },
+            { label: t('دعوات تجربة', 'Trial invitations'), value: n(trials), hint: t('نتائج المواهب هذا الموسم', 'talent outcomes this season') },
+          ]}
+          actions={
+            <>
+              <LinkButton to="/academy/invitations" size="sm" icon={UserPlus}>{t('ادعُ موهبة', 'Invite talent')}</LinkButton>
+              <LinkButton to="/academy/teams" size="sm" variant="outline-light" icon={Users}>{t('الفرق', 'Teams')}</LinkButton>
+              <LinkButton to={`/a/${acadId}`} size="sm" variant="outline-light" icon={ExternalLink}>{t('الصفحة العامة', 'Public page')}</LinkButton>
+            </>
+          }
+        />
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader
-              icon={Activity}
-              title={t('رحلة العرض الأساسية', 'Primary demo journey')}
-              subtitle={t(`أُنجز ${doneCount} من ${steps.length} خطوات`, `${doneCount} of ${steps.length} steps done`)}
-              action={nextStep && <LinkButton size="sm" to={nextStep.to} iconEnd={ArrowRight}>{t('الخطوة التالية', 'Next step')}</LinkButton>}
-            />
-            <div className="px-5 pb-5">
-              <ProgressBar value={doneCount} max={steps.length} label={t('تقدم الرحلة', 'Journey progress')} />
-              <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-                {steps.map((s, i) => (
-                  <li key={s.label}>
-                    <Link to={s.to} className={cn('flex items-center gap-3 rounded-xl border px-3 py-2.5 text-[14px] transition-colors hover:border-navy/30', s.done ? 'border-emerald/40 bg-emerald-soft/50' : 'border-line')}>
-                      {s.done ? <CheckCircle2 className="size-5 shrink-0 text-emerald-ink" aria-hidden /> : <Circle className="size-5 shrink-0 text-ink-2" aria-hidden />}
-                      <span className="text-[12px] font-bold text-ink-2 num">{i + 1}</span>
-                      <span className={cn('font-semibold', s.done && 'text-ink-2 line-through decoration-emerald/60')}>{s.label}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={MailCheck} title={t('حالة الموافقات', 'Consent status')} action={<LinkButton size="sm" variant="ghost" to="/academy/invitations">{t('المتتبع', 'Tracker')}</LinkButton>} />
-            <div className="space-y-4 px-5 pb-5">
-              {[
-                { label: t('موافقة الملف', 'Profile consent'), v: consented, tone: 'emerald' as const },
-                { label: t('موافقة النشر', 'Publishing consent'), v: players.filter((p) => p.consent.publishing).length, tone: 'cyan' as const },
-                { label: t('الظهور للكشافين', 'Scout visibility'), v: players.filter((p) => p.consent.scoutVisibility).length, tone: 'gold' as const },
-              ].map((row) => (
-                <div key={row.label}>
-                  <div className="flex justify-between text-[13px]">
-                    <span className="font-semibold">{row.label}</span>
-                    <span className="font-bold num">{n(row.v)} / {n(players.length)}</span>
-                  </div>
-                  <ProgressBar value={row.v} max={Math.max(players.length, 1)} tone={row.tone} className="mt-1.5" label={row.label} />
-                </div>
-              ))}
-              {pending.length > 0 && (
-                <p className="rounded-xl bg-warning-soft px-3 py-2 text-[13px] text-warning-ink">
-                  {t(`${pending.length} طلبات موافقة بانتظار أولياء الأمور`, `${pending.length} consent requests awaiting guardians`)}
-                </p>
-              )}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={Inbox} title={t('طلبات التواصل', 'Contact requests')} action={<LinkButton size="sm" variant="ghost" to="/academy/requests">{t('الكل', 'All')}</LinkButton>} />
-            <ul className="divide-y divide-line px-5 pb-3">
-              {requests.slice(0, 4).map((r) => {
-                const p = sel.player(state, r.playerId)
+        {/* Talent funnel */}
+        <StageSection id="funnel-h" kicker={t('مسار إنتاج المواهب', 'Talent production line')} title={t('من التسجيل إلى الاكتشاف', 'From registration to discovery')} meaning={t('كل مرحلة تشرح ما تعنيه، ومن أين تحرّكها للأمام.', 'Each stage says what it means and where you move it forward.')}>
+          <SigFrame status={status} empty={{ icon: Users, title: t('لا مواهب في المسار بعد', 'No talent in the pipeline yet'), body: t('ابدأ بدعوة أول لاعب وأسرته — ستظهر رحلته هنا مرحلة بمرحلة.', 'Start by inviting your first player and family — their journey appears here stage by stage.'), action: <LinkButton to="/academy/invitations" size="sm" icon={UserPlus}>{t('ادعُ موهبة', 'Invite talent')}</LinkButton> }}>
+            <ol className="grid gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+              {funnel.map((f, i) => {
+                // Share of all registered players — stages are not strictly nested, so never compare to the previous stage.
+                const conv = i > 0 && funnel[0].value ? Math.round((f.value / funnel[0].value) * 100) : null
+                const link = FUNNEL_LINK[f.id]
                 return (
-                  <li key={r.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-[14px] font-bold">{tl(p?.name)}</p>
-                      <p className="truncate text-[12.5px] text-ink-2">{tl(r.club)} · {d(r.createdAt)}</p>
-                    </div>
-                    <ContactStatusBadge status={r.status} />
+                  <li key={f.id}>
+                    <Link to={link.to} className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface-2 p-3.5 transition-colors hover:border-[var(--role-a)]/60">
+                      <span className="absolute inset-x-0 bottom-0 bg-[rgb(var(--role-a-rgb)/0.12)] transition-[height] duration-700" style={{ height: `${(f.value / maxFunnel) * 100}%` }} aria-hidden />
+                      <span className="relative flex items-center justify-between gap-2 text-[11px] font-bold text-ink-3">
+                        <span className="num">{n(i + 1)}</span>
+                        {conv !== null && <span className="rounded-full bg-night/60 px-1.5 num" title={t('من إجمالي المسجّلين', 'of all registered players')}>{n(conv)}%</span>}
+                      </span>
+                      <span className="relative mt-1 text-[28px] font-black leading-none num">{n(f.value)}</span>
+                      <span className="relative mt-1 text-[13px] font-extrabold">{tl(f.label)}</span>
+                      <span className="relative mt-0.5 text-[11.5px] leading-snug text-ink-2">{tl(f.meaning)}</span>
+                      <span className="relative mt-auto inline-flex items-center gap-1 pt-2.5 text-[11.5px] font-extrabold text-[var(--role-ink)]">{tl(link.cta)} <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden /></span>
+                    </Link>
                   </li>
                 )
               })}
-              {requests.length === 0 && <li className="py-6 text-center text-[13px] text-ink-2">{t('لا توجد طلبات', 'No requests')}</li>}
-            </ul>
-          </Card>
+            </ol>
+          </SigFrame>
+        </StageSection>
 
-          <Card className="lg:col-span-2">
-            <CardHeader icon={Activity} title={t('آخر النشاطات', 'Recent activity')} subtitle={t('من سجل التدقيق', 'From the audit log')} />
-            <div className="px-5 pb-5">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-6">
+            {/* Journey checklist */}
+            <StageSection id="journey-h" kicker={t('رحلة العرض الأساسية', 'Primary demo journey')} title={t(`أُنجز ${n(steps.filter((s) => s.done).length)} من ${n(steps.length)} خطوات الأكاديمية`, `${steps.filter((s) => s.done).length} of ${steps.length} academy steps done`)} meaning={t('خطوات الأكاديمية في رحلة سلمان من الدعوة حتى طلب الكشّاف.', 'The academy’s part in Salman’s journey, from invitation to the scout request.')} action={nextStep && <LinkButton size="sm" to={nextStep.to} iconEnd={ArrowRight}>{t('الخطوة التالية', 'Next step')}</LinkButton>}>
+              <JourneyRail status={status} stages={rail} label={t('رحلة العرض الأساسية', 'Primary demo journey')} />
+            </StageSection>
+
+            {/* Squad health */}
+            <StageSection id="health-h" kicker={t('صحة الفرق', 'Squad health')} title={t('الحضور والاستمرارية والجاهزية', 'Attendance, retention and readiness')} meaning={t('الحضور المنتظم يسبق التطور؛ الاستمرارية تعني أن الأسر تثق ببرنامجك.', 'Consistent attendance comes before development; retention means families trust your programme.')} action={<LinkButton to="/academy/teams" size="sm" variant="secondary">{t('كل الفرق', 'All teams')}</LinkButton>}>
+              <SigFrame status={status} empty={{ icon: Users, title: t('لا فرق بعد', 'No teams yet'), body: t('أنشئ فريقًا لتتابع حضوره واستمراريته هنا.', 'Create a team to track its attendance and retention here.'), action: <LinkButton to="/academy/teams" size="sm">{t('أنشئ فريقًا', 'Create a team')}</LinkButton> }}>
+                <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                  <MeaningStat icon={Activity} tone="emerald" label={t('متوسط الحضور', 'Average attendance')} value={`${n(avgAttendance)}%`} meaning={avgAttendance >= 85 ? t('برنامج منتظم — حافظ على الإيقاع', 'A steady programme — keep the rhythm') : t('تابع الفرق الأقل حضورًا هذا الأسبوع', 'Follow up with the lowest-attending teams this week')} />
+                  <MeaningStat icon={ShieldCheck} tone="cyan" label={t('معدل الاستمرارية', 'Retention')} value={`${n(avgRetention)}%`} meaning={t('لاعبون عادوا للموسم الجديد', 'players who returned for the new season')} />
+                </div>
+                <ul className="grid gap-3 md:grid-cols-2">
+                  {health.map((h) => (
+                    <li key={h.team.id}>
+                      <Link to={`/academy/teams/${h.team.id}`} className="block rounded-2xl border border-line bg-surface-2 p-3.5 transition-colors hover:border-line-strong">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0">
+                            <span className="block truncate text-[14px] font-extrabold">{tl(h.team.name)}</span>
+                            <span className="block truncate text-[11.5px] text-ink-3">{tl(h.team.coachName)}</span>
+                          </span>
+                          <span className="shrink-0 rounded-full bg-night/60 px-2 py-0.5 text-[11px] font-bold text-ink-2">{h.team.ageGroup}</span>
+                        </div>
+                        <div className="mt-3 space-y-2">
+                          <HealthBar label={t('الحضور', 'Attendance')} value={h.attendance} />
+                          <HealthBar label={t('الاستمرارية', 'Retention')} value={h.retention} tone="cyan" />
+                        </div>
+                        <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-2">
+                          <span><span className="font-extrabold text-ink num">{n(h.consented)}/{n(h.players)}</span> {t('بموافقة الأسرة', 'with family consent')}</span>
+                          <span className={cn(h.injuries > 0 && 'text-warning-ink')}><span className="font-extrabold num">{n(h.injuries)}</span> {t('إصابات', 'injuries')}</span>
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </SigFrame>
+            </StageSection>
+
+            {/* Programme performance & coach activity */}
+            <StageSection id="prog-h" kicker={t('أداء البرنامج', 'Programme performance')} title={t('نشاط المدربين وفريق الإعلام', 'Coach and media activity')} meaning={t('التقييمات واللقطات المعتمدة هي ما يحوّل التدريب إلى أدلة يراها الكشّافون.', 'Assessments and approved clips turn training into evidence scouts can see.')}>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <MeaningStat icon={NotebookPen} tone="cyan" label={t('تقييمات هذا الشهر', 'Assessments this month')} value={n(state.coachNotes.filter((c) => c.date >= '2026-11-01' && players.some((p) => p.id === c.playerId)).length)} meaning={t('ملاحظات موثّقة في تقارير التطور', 'documented in development reports')} />
+                <MeaningStat icon={Scissors} tone="gold" label={t('لقطات تمت مراجعتها', 'Clips reviewed')} value={`${n(reviewed)}/${n(academyClips.length)}`} meaning={t('اقتراحات الذكاء الاصطناعي بعد حكم المدرب', 'AI suggestions after a coach’s judgement')} />
+                <MeaningStat icon={Clapperboard} tone="emerald" label={t('ملخصات منشورة', 'Published highlights')} value={n(published)} meaning={t(`من ${n(videos.length)} فيديو في الاستوديو`, `of ${videos.length} videos in the studio`)} />
+              </div>
+              <ul className="mt-4 divide-y divide-line">
+                {coaches.map((c) => {
+                  const count = notesThisMonth(c.name)
+                  return (
+                    <li key={c.id} className="flex items-center gap-3 py-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-cyan-soft text-cyan-ink"><UserCog className="size-[18px]" aria-hidden /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-extrabold">{tl(c.name)}</span>
+                        <span className="block text-[11.5px] text-ink-3">{c.teams.map((id) => state.teams.find((x) => x.id === id)?.ageGroup).filter(Boolean).join(' · ') || t('بلا فريق', 'No team')} · {t(`آخر نشاط ${d(c.lastActive)}`, `active ${d(c.lastActive)}`)}</span>
+                      </span>
+                      <span className="text-end">
+                        <span className="block text-[16px] font-black num">{n(count)}</span>
+                        <span className="block text-[11px] text-ink-3">{t('تقييم هذا الشهر', 'assessments')}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </StageSection>
+
+            {/* Trial pipeline */}
+            <StageSection id="trial-h" kicker={t('مسار التجارب', 'Trial pipeline')} title={t('اهتمام الكشّافين بمواهبك', 'Scout interest in your talent')} meaning={t('لا يصل أي كشّاف لأسرة دون مراجعتك وموافقة ولي الأمر.', 'No scout reaches a family without your review and the guardian’s consent.')} action={<LinkButton to="/academy/requests" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('راجع الطلبات', 'Review requests')}</LinkButton>}>
+              <SigFrame status={status} empty={{ icon: Inbox, title: t('لا اهتمام من الكشّافين بعد', 'No scout interest yet'), body: t('انشر ملخصات معتمدة لمواهبك الموافَق عليها ليظهروا في بحث الكشّافين.', 'Publish approved highlights for consented players so they appear in scout search.') }}>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {PIPE.map((col) => {
+                    const items = requests.filter((r) => r.status === col.status)
+                    return (
+                      <div key={col.status} className="rounded-2xl border border-line bg-surface-2 p-3">
+                        <div className={cn('rounded-xl border px-2.5 py-1.5', col.cls)}>
+                          <p className="flex items-center justify-between text-[12px] font-extrabold"><span>{tl(col.label)}</span><span className="num">{n(items.length)}</span></p>
+                          <p className="text-[11px] opacity-80">{tl(col.meaning)}</p>
+                        </div>
+                        <ul className="mt-2 space-y-1.5">
+                          {items.slice(0, 3).map((r) => (
+                            <li key={r.id}>
+                              <Link to="/academy/requests" className="block rounded-xl px-2 py-1.5 hover:bg-white/[0.04]">
+                                <span className="block truncate text-[12.5px] font-bold">{tl(sel.player(state, r.playerId)?.name)}</span>
+                                <span className="block truncate text-[11px] text-ink-3">{tl(r.club)} · {d(r.createdAt)}</span>
+                              </Link>
+                            </li>
+                          ))}
+                          {items.length === 0 && <li className="px-2 py-1.5 text-[11.5px] text-ink-3">—</li>}
+                        </ul>
+                      </div>
+                    )
+                  })}
+                </div>
+              </SigFrame>
+            </StageSection>
+          </div>
+
+          <aside className="min-w-0 space-y-6" aria-label={t('التنبيهات والهوية', 'Alerts and identity')}>
+            <StageSection id="ops-h" kicker={t('تنبيهات تشغيلية', 'Operational alerts')} title={t('يحتاج قرارك', 'Needs your decision')}>
+              <SigFrame status={status} empty={{ icon: ShieldCheck, title: t('لا تنبيهات', 'No alerts'), body: t('سنخبرك عند وجود موافقات أو طلبات معلّقة.', 'We’ll tell you when consents or requests are pending.') }}>
+                {alerts.length === 0 ? (
+                  <p className="text-[13px] text-ink-2">{t('كل شيء محسوم.', 'Everything is decided.')}</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {alerts.map((a) => (
+                      <li key={a.id} className="flex items-start gap-3 rounded-2xl border border-line bg-surface-2 p-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning-ink"><a.icon className="size-[18px]" aria-hidden /></span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] font-extrabold leading-snug">{a.title}</p>
+                          <p className="mt-0.5 text-[11.5px] text-ink-2">{a.body}</p>
+                          <Link to={a.to} className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-extrabold text-[var(--role-ink)] hover:underline">{a.cta} <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden /></Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </SigFrame>
+            </StageSection>
+
+            {/* Consent overview */}
+            <StageSection id="consent-h" kicker={t('الموافقات', 'Consent')} title={t('ما سمحت به الأسر', 'What families have allowed')} action={<LinkButton size="sm" variant="ghost" to="/academy/invitations" icon={MailCheck}>{t('المتتبع', 'Tracker')}</LinkButton>}>
+              <div className="space-y-3">
+                {[
+                  { label: t('موافقة الملف', 'Profile consent'), v: players.filter((p) => p.consent.profile).length, meaning: t('يمكن تطوير الملف داخليًا', 'profile can be developed') },
+                  { label: t('موافقة النشر', 'Publishing consent'), v: players.filter((p) => p.consent.publishing).length, meaning: t('تُنشر لقطاتهم في الملخصات', 'clips can go into highlights') },
+                  { label: t('الظهور للكشّافين', 'Scout visibility'), v: players.filter((p) => p.consent.scoutVisibility).length, meaning: t('يظهرون في بحث الكشّافين', 'appear in scout search') },
+                ].map((row) => (
+                  <div key={row.label}>
+                    <div className="flex justify-between text-[12.5px]"><span className="font-bold">{row.label}</span><span className="font-extrabold num">{n(row.v)}/{n(players.length)}</span></div>
+                    <HealthBar value={players.length ? Math.round((row.v / players.length) * 100) : 0} label={row.label} hideLabel />
+                    <p className="mt-0.5 text-[11px] text-ink-3">{row.meaning}</p>
+                  </div>
+                ))}
+              </div>
+            </StageSection>
+
+            {/* Public identity */}
+            {academy && (
+              <StageSection id="identity-h" kicker={t('الهوية العامة', 'Public identity')} title={t('كيف يراكم الكشّافون والأسر', 'How scouts and families see you')}>
+                <div className="overflow-hidden rounded-2xl border border-line">
+                  <div className="p-4 text-white" style={{ background: `linear-gradient(135deg, hsl(${academy.hue} 55% 26%), var(--color-navy))` }}>
+                    <p className="flex items-center gap-1.5 text-[15px] font-extrabold">{tl(academy.name)} {academy.verified && <BadgeCheck className="size-4 text-emerald" aria-label={t('موثّقة', 'Verified')} />}</p>
+                    <p className="mt-0.5 text-[12px] text-white/70">{tl(academy.city)} · {t(`تأسست ${academy.founded}`, `Founded ${academy.founded}`)}</p>
+                  </div>
+                  <div className="space-y-3 bg-surface-2 p-4">
+                    <p className="line-clamp-3 text-[12.5px] text-ink-2">{tl(academy.about)}</p>
+                    <ul className="space-y-1.5">
+                      {academy.honours.map((h, i) => (
+                        <li key={i} className="flex items-start gap-2 text-[12.5px]"><Medal className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden /><span>{tl(h)}</span></li>
+                      ))}
+                    </ul>
+                    <p className="text-[11.5px] text-ink-3">{academy.verified ? t('شارة التوثيق تزيد ثقة الكشّافين في الأدلة المنشورة.', 'The verified badge raises scout trust in published evidence.') : t('أكمل التوثيق ليثق الكشّافون في أدلتك.', 'Complete verification so scouts trust your evidence.')}</p>
+                    <LinkButton to={`/a/${academy.id}`} size="sm" variant="secondary" icon={ExternalLink} block>{t('معاينة الصفحة العامة', 'Preview public page')}</LinkButton>
+                  </div>
+                </div>
+              </StageSection>
+            )}
+
+            <StageSection id="activity-h" kicker={t('سجل النشاط', 'Activity')} title={t('آخر ما حدث', 'What just happened')} meaning={t('من سجل التدقيق', 'From the audit log')}>
               <Timeline
                 items={audit.map((a) => ({
                   id: a.id,
@@ -146,39 +317,22 @@ export default function AcademyDashboardPage() {
                   tone: a.category === 'consent' ? 'ok' : a.category === 'contact' ? 'warn' : 'info',
                 }))}
               />
-            </div>
-          </Card>
-
-          <Card className="lg:col-span-2">
-            <CardHeader icon={Clapperboard} title={t('أحدث الفيديوهات', 'Latest videos')} action={<LinkButton size="sm" variant="ghost" to="/media">{t('الاستوديو', 'Studio')}</LinkButton>} />
-            <div className="grid gap-3 px-5 pb-5 sm:grid-cols-3">
-              {videos.slice(0, 3).map((v) => (
-                <VideoCard key={v.id} video={v} to={v.status === 'review' ? `/coach/clips/${v.id}` : v.status === 'published' ? '/media/published' : `/media/editor/${v.id}`} />
-              ))}
-              {videos.length === 0 && <p className="text-[13px] text-ink-2">{t('لا توجد فيديوهات', 'No videos yet')}</p>}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={CalendarDays} title={t('القادم', 'Coming up')} />
-            <ul className="space-y-3 px-5 pb-5">
-              {fixtures.map((f) => (
-                <li key={f.id} className="rounded-xl border border-line p-3">
-                  <Badge tone="gold">{tl(cup?.name)}</Badge>
-                  <p className="mt-1.5 text-[14px] font-bold">{teamName(f.home)} × {teamName(f.away)}</p>
-                  <p className="text-[12.5px] text-ink-2">{tl(f.round)} · {d(f.date)} · <span className="num">{f.time}</span></p>
-                </li>
-              ))}
-              {teams.slice(0, 3).map((tm) => (
-                <li key={tm.id} className="rounded-xl bg-canvas p-3">
-                  <p className="text-[14px] font-bold">{t('تدريب', 'Training')} — {tl(tm.name)}</p>
-                  <p className="text-[12.5px] text-ink-2">{tl(tm.trainingDays)} · {tl(tm.coachName)}</p>
-                </li>
-              ))}
-            </ul>
-          </Card>
+            </StageSection>
+          </aside>
         </div>
-      </ScreenState>
-    </>
+      </div>
+    </StageGate>
+  )
+}
+
+function HealthBar({ label, value, tone = 'emerald', hideLabel }: { label: string; value: number; tone?: 'emerald' | 'cyan'; hideLabel?: boolean }) {
+  const { n } = useI18n()
+  return (
+    <div>
+      {!hideLabel && <div className="flex justify-between text-[11px] font-bold text-ink-3"><span>{label}</span><span className="num text-ink-2">{n(value)}%</span></div>}
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+        <div className={cn('h-full rounded-full', tone === 'cyan' ? 'bg-cyan' : 'bg-emerald')} style={{ width: `${value}%` }} />
+      </div>
+    </div>
   )
 }

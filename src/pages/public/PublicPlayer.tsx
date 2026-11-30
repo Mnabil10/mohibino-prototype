@@ -1,34 +1,28 @@
-import { useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
-import { Award, BadgeCheck, CalendarDays, Footprints, Lock, MapPin, MessageSquareShare, Ruler, Share2, ShieldCheck, Shirt, Sparkles, Trophy, TrendingUp } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
+import { Award, BadgeCheck, Eye, Film, Lock, MapPin, MessageSquareShare, NotebookPen, ScanSearch, Share2, ShieldCheck, Sparkles, Target, TrendingUp, Trophy } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
+import { ATTR_LABEL, developmentLevel, evidenceFor, potential, scoutingReadiness } from '../../lib/experience'
 import type { RoleId } from '../../lib/roles'
-import type { Player } from '../../lib/types'
-import { Avatar, Badge, Button, Card, CardHeader, LinkButton, Tabs, cn } from '../../components/ui/primitives'
-import { Callout, EmptyState, ScreenState, useToast } from '../../components/ui/feedback'
-import { AttributeBars, RadarChart, Timeline } from '../../components/ui/data'
+import type { Attributes } from '../../lib/types'
+import { Badge, Button, LinkButton, Tabs, cn } from '../../components/ui/primitives'
+import { Callout, EmptyState, useToast } from '../../components/ui/feedback'
 import { SimulatedYouTube, VideoThumb, VisibilityBadge } from '../../components/ui/domain'
 import { Breadcrumbs } from '../../components/layout/shell'
 import { useSwitchRole } from '../../components/layout/prototype'
+import { JerseyBadge, MeaningStat, ProgressStory, SpotlightHero, StageSection, useSigStatus } from '../../components/signature/core'
+import { HighlightReel, TalentPassport } from '../../components/signature/talent'
+import { useSpotlightMoment } from '../../components/signature/moment'
 
+/* Visibility rules — unchanged from v1. */
 const PREVIEW_ROLES: RoleId[] = ['guardian', 'player', 'academy_owner', 'ops_manager', 'coach', 'media_manager']
 const SCOUT_VIEW_ROLES: RoleId[] = ['scout', 'academy_owner', 'ops_manager', 'coach', 'media_manager', 'guardian', 'player']
+/** Roles that see the professional "potential vs current" read. */
+const POTENTIAL_ROLES: RoleId[] = ['scout', 'academy_owner', 'ops_manager', 'coach']
 
 type Tab = 'overview' | 'highlights' | 'achievements' | 'development'
-
-function useAttrLabels() {
-  const { t } = useI18n()
-  return [
-    ['pace', t('السرعة', 'Pace')],
-    ['technique', t('المهارة', 'Technique')],
-    ['vision', t('الرؤية', 'Vision')],
-    ['physical', t('البدنية', 'Physical')],
-    ['finishing', t('الإنهاء', 'Finishing')],
-    ['defending', t('الدفاع', 'Defending')],
-  ] as const
-}
 
 function Wrapper({ children, name }: { children: ReactNode; name?: string }) {
   const { t } = useI18n()
@@ -40,67 +34,125 @@ function Wrapper({ children, name }: { children: ReactNode; name?: string }) {
   )
 }
 
+/** A closed passport cover: shows that a passport exists without revealing anything inside it. */
+function SealedPassport({ title, body, action, icon: Icon = Lock }: { title: ReactNode; body: ReactNode; action?: ReactNode; icon?: typeof Lock }) {
+  return (
+    <section className="relative mx-auto max-w-lg overflow-hidden rounded-[28px] border border-line-strong tunnel-bg p-8 text-center text-white shadow-[var(--shadow-pop)]">
+      <div className="spotlight-cone opacity-70" aria-hidden />
+      <p className="relative font-en text-[10.5px] font-extrabold tracking-[0.28em] text-white/50">MOHIBINO · TALENT PASSPORT</p>
+      <span className="relative mx-auto mt-6 grid size-20 place-items-center rounded-[26%] border border-white/15 bg-white/[0.06]">
+        <Icon className="size-9 text-white/70" aria-hidden />
+      </span>
+      <div className="relative">{title}</div>
+      <p className="relative mx-auto mt-2 max-w-sm text-[14px] text-white/70">{body}</p>
+      {action && <div className="relative mt-6">{action}</div>}
+    </section>
+  )
+}
+
 export default function PublicPlayer() {
   const { playerId } = useParams()
-  const { state } = useStore()
+  const loc = useLocation()
+  const { state, actions } = useStore()
   const { t, tl, n, d } = useI18n()
   const toast = useToast()
   const switchRole = useSwitchRole()
-  const attrLabels = useAttrLabels()
+  const { celebrate } = useSpotlightMoment()
+  const status = useSigStatus()
   const [tab, setTab] = useState<Tab>('overview')
-  const player = sel.player(state, playerId)
   const [videoId, setVideoId] = useState<string | undefined>(undefined)
+  const revealed = useRef(false)
+
+  const player = sel.player(state, playerId)
+  const academy = player ? sel.academy(state, player.academyId) : undefined
+  const team = player ? sel.team(state, player.teamId) : undefined
+  const isPrivate = !player || !player.consent.profile || player.visibility === 'private' || player.status !== 'active'
+  const preview = !!player && isPrivate && PREVIEW_ROLES.includes(state.role)
+  const limited = !!player && !isPrivate && player.visibility === 'scouts' && !SCOUT_VIEW_ROLES.includes(state.role)
+  const discoverable = !!player && sel.discoverable(state).some((p) => p.id === player.id)
+  const momentId = `reveal-${player?.id ?? ''}`
+  const canReveal = !!player && state.role === 'scout' && discoverable && state.demoState === 'normal'
+
+  const reveal = (markSeen: boolean) => {
+    if (!player) return
+    const lv = developmentLevel(player)
+    celebrate({
+      id: momentId,
+      kind: 'reveal',
+      eyebrow: t('موهبة جديدة تحت العدسة', 'New prospect under the lens'),
+      title: tl(player.name),
+      body: tl(lv.level.meaning),
+      identity: { name: tl(player.name), jersey: player.jersey, hue: player.hue, caption: `${tl(POSITION_LABEL[player.position])} · ${team?.ageGroup ?? ''} · ${tl(academy?.short)}` },
+      stat: { value: Math.round(lv.rating), label: t('تقييم المركز', 'Position rating') },
+      next: { label: t('افتح جواز الموهبة', 'Open Talent Passport'), to: loc.pathname },
+      onClose: markSeen ? () => actions.markMomentSeen(momentId) : undefined,
+    })
+  }
+
+  // Cinematic reveal the first time a scout opens a new prospect (once; StrictMode-safe).
+  const seen = state.experience.seenMoments.includes(momentId)
+  useEffect(() => {
+    if (!canReveal || seen || revealed.current) return
+    revealed.current = true
+    reveal(true)
+    // oxlint-disable-next-line react/exhaustive-deps -- fire once per prospect; reveal() reads fresh state
+  }, [canReveal, seen])
 
   if (!player) {
     return (
       <Wrapper>
         <h1 className="sr-only">{t('ملف غير موجود', 'Profile not found')}</h1>
-        <Card as="div"><EmptyState title={t('الملف غير موجود', 'Profile not found')} body={t('قد يكون الرابط غير صحيح أو أُزيل الملف.', 'The link may be wrong or the profile was removed.')} action={<LinkButton to="/search">{t('تصفح اللاعبين', 'Browse players')}</LinkButton>} /></Card>
+        <div className="panel">
+          <EmptyState title={t('الملف غير موجود', 'Profile not found')} body={t('قد يكون الرابط غير صحيح أو أُزيل الملف.', 'The link may be wrong or the profile was removed.')} action={<LinkButton to="/search">{t('تصفح اللاعبين', 'Browse players')}</LinkButton>} />
+        </div>
       </Wrapper>
     )
   }
 
-  const academy = sel.academy(state, player.academyId)
-  const team = sel.team(state, player.teamId)
-  const isPrivate = !player.consent.profile || player.visibility === 'private' || player.status !== 'active'
-  const preview = isPrivate && PREVIEW_ROLES.includes(state.role)
-  const limited = !isPrivate && player.visibility === 'scouts' && !SCOUT_VIEW_ROLES.includes(state.role)
-
   if (isPrivate && !preview) {
     return (
       <Wrapper>
-        <h1 className="sr-only">{t('ملف خاص', 'Private profile')}</h1>
-        <Card as="div">
-          <EmptyState icon={Lock} title={t('هذا الملف خاص', 'This profile is private')} body={t('لم يمنح ولي الأمر موافقة على ظهور هذا الملف للعامة. تحمي موهبينو خصوصية القاصرين افتراضيًا.', 'The guardian hasn’t consented to this profile being public. MOHIBINO protects minors’ privacy by default.')} action={<LinkButton to="/search" variant="secondary">{t('تصفح ملفات أخرى', 'Browse other profiles')}</LinkButton>} />
-        </Card>
+        <SealedPassport
+          title={<h1 className="mt-5 text-[22px] font-black">{t('هذا الملف خاص', 'This profile is private')}</h1>}
+          body={t('لم يمنح ولي الأمر موافقة على ظهور هذا الملف للعامة. تحمي موهبينو خصوصية القاصرين افتراضيًا.', 'The guardian hasn’t consented to this profile being public. MOHIBINO protects minors’ privacy by default.')}
+          action={<LinkButton to="/search" variant="outline-light">{t('تصفح ملفات أخرى', 'Browse other profiles')}</LinkButton>}
+        />
       </Wrapper>
     )
   }
 
   if (limited) {
+    const [first, ...rest] = tl(player.name).split(' ')
     return (
       <Wrapper name={tl(player.name)}>
-        <Card as="div" className="mx-auto max-w-lg overflow-hidden">
-          <div className="pitch-bg h-24" />
-          <div className="relative -mt-10 px-6 pb-6 text-center">
-            <Avatar name={player.name.en} hue={player.hue} size={80} ring className="mx-auto" />
-            <h1 className="mt-3 text-[22px] font-extrabold">{tl(player.name).split(' ')[0]} {tl(player.name).split(' ').slice(1).join(' ').charAt(0)}.</h1>
-            <p className="text-ink-2">{tl(POSITION_LABEL[player.position])} · {tl(academy?.short)}</p>
-            <div className="mt-5 text-start">
-              <Callout tone="info" icon={ShieldCheck} title={t('الملف الكامل متاح للكشافين الموثقين', 'Full profile visible to verified scouts')}>
-                {t('اختار ولي الأمر أن يظهر الملف الكامل للكشافين الموثقين فقط.', 'The guardian chose to show the full profile to verified scouts only.')}
-              </Callout>
-            </div>
-            <Button className="mt-5" variant="dark" onClick={() => switchRole('scout', `/p/${player.id}`)}>{t('الدخول ككشّاف موثّق', 'Sign in as a verified scout')}</Button>
-          </div>
-        </Card>
+        <SealedPassport
+          icon={ShieldCheck}
+          title={
+            <>
+              <h1 className="mt-5 text-[24px] font-black">{first} {rest.join(' ').charAt(0)}.</h1>
+              <p className="mt-1 text-[14px] text-white/70">{tl(POSITION_LABEL[player.position])} · {tl(academy?.short)}</p>
+              <p className="mt-4 text-[14px] font-extrabold text-emerald-ink">{t('الملف الكامل متاح للكشافين الموثقين', 'Full profile visible to verified scouts')}</p>
+            </>
+          }
+          body={t('اختار ولي الأمر أن يظهر الملف الكامل للكشافين الموثقين فقط.', 'The guardian chose to show the full profile to verified scouts only.')}
+          action={<Button onClick={() => switchRole('scout', `/p/${player.id}`)}>{t('الدخول ككشّاف موثّق', 'Sign in as a verified scout')}</Button>}
+        />
       </Wrapper>
     )
   }
 
+  /* ---------------- Full profile ---------------- */
+
+  const level = developmentLevel(player)
+  const readiness = scoutingReadiness(state, player)
+  const ev = evidenceFor(state, player)
+  const pot = potential(player)
+  const showPotential = POTENTIAL_ROLES.includes(state.role)
   const videos = player.videoIds.map((id) => sel.video(state, id)).filter((v): v is NonNullable<typeof v> => !!v && v.status === 'published')
   const current = videos.find((v) => v.id === videoId) ?? videos[0]
-  const values = attrLabels.map(([k]) => player.attributes[k as keyof Player['attributes']])
+  const reelClips = current ? state.clips.filter((c) => current.highlightClipIds.includes(c.id)) : []
+  const playersById = Object.fromEntries(state.players.map((p) => [p.id, p]))
+  const goalsLabel = player.position === 'GK' ? t('شباك نظيفة', 'Clean sheets') : t('أهداف', 'Goals')
 
   const share = () => {
     void navigator.clipboard?.writeText(window.location.href).catch(() => {})
@@ -108,146 +160,181 @@ export default function PublicPlayer() {
   }
 
   const facts = [
-    { icon: CalendarDays, k: t('العمر', 'Age'), v: `${n(player.age)} ${t('سنة', 'yrs')}` },
-    { icon: Shirt, k: t('رقم القميص', 'Jersey'), v: `#${player.jersey}` },
-    { icon: Footprints, k: t('القدم', 'Foot'), v: player.foot === 'left' ? t('اليسرى', 'Left') : player.foot === 'both' ? t('كلتاهما', 'Both') : t('اليمنى', 'Right') },
-    { icon: Ruler, k: t('الطول', 'Height'), v: `${player.heightCm} ${t('سم', 'cm')}` },
+    { k: t('العمر', 'Age'), v: <>{n(player.age)} <span className="text-[11px] text-white/55">{t('سنة', 'yrs')}</span></> },
+    { k: t('القميص', 'Jersey'), v: <span className="font-en">#{player.jersey}</span> },
+    { k: t('القدم', 'Foot'), v: player.foot === 'left' ? t('اليسرى', 'Left') : player.foot === 'both' ? t('كلتاهما', 'Both') : t('اليمنى', 'Right') },
+    { k: t('الطول', 'Height'), v: <>{n(player.heightCm)} <span className="text-[11px] text-white/55">{t('سم', 'cm')}</span></> },
   ]
 
   const stats = [
-    [t('مباريات', 'Matches'), player.stats.matches],
-    [t('دقائق', 'Minutes'), n(player.stats.minutes)],
-    [player.position === 'GK' ? t('شباك نظيفة', 'Clean sheets') : t('أهداف', 'Goals'), player.position === 'GK' ? player.stats.cleanSheets : player.stats.goals],
-    [t('صناعة', 'Assists'), player.stats.assists],
-    [t('دقة التمرير', 'Pass acc.'), `${player.stats.passAcc}%`],
-    [t('أقصى سرعة', 'Top speed'), `${player.stats.topSpeed}`],
-  ] as const
+    { k: t('مباريات', 'Matches'), v: n(player.stats.matches), m: t('هذا الموسم', 'this season') },
+    { k: t('دقائق', 'Minutes'), v: n(player.stats.minutes), m: t('ثقة المدرب بالمشاركة', 'coach trust in selection') },
+    { k: goalsLabel, v: n(player.position === 'GK' ? player.stats.cleanSheets : player.stats.goals), m: t('مساهمة حاسمة', 'decisive contribution') },
+    { k: t('صناعة', 'Assists'), v: n(player.stats.assists), m: t('يصنع لزملائه', 'creates for teammates') },
+    { k: t('دقة التمرير', 'Pass acc.'), v: `${n(player.stats.passAcc)}%`, m: t('يحافظ على الكرة', 'keeps possession') },
+    { k: t('أقصى سرعة', 'Top speed'), v: <>{n(player.stats.topSpeed)} <span className="text-[11px] text-ink-3">{t('كم/س', 'km/h')}</span></>, m: t('مسجّلة في المباريات', 'recorded in matches') },
+  ]
 
   return (
     <Wrapper name={tl(player.name)}>
-      {preview && (
-        <div className="mb-4">
+      <div className="space-y-6">
+        {preview && (
           <Callout tone="warn" icon={Lock} title={t('معاينة — هذا الملف غير منشور للعامة', 'Preview — this profile is not public')}>
             {t('تراه لأنك ضمن الأكاديمية أو الأسرة. سيظهر للعامة أو للكشافين فقط بعد موافقة ولي الأمر.', 'You see it because you belong to the academy or family. It becomes visible only after guardian consent.')}
           </Callout>
-        </div>
-      )}
-      <ScreenState>
-        {/* Hero */}
-        <Card as="div" className="overflow-hidden">
-          <div className="relative pitch-bg px-5 pb-20 pt-6 sm:px-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        )}
+
+        {/* Broadcast player introduction */}
+        <SpotlightHero
+          status={status}
+          identity={<JerseyBadge number={player.jersey} name={player.name.en} hue={player.hue} size={104} />}
+          eyebrow={
+            <span className="inline-flex flex-wrap items-center gap-2">
+              {t('تقديم اللاعب', 'Player introduction')} · {team?.ageGroup}
               <VisibilityBadge v={player.visibility} />
-              <Button size="sm" variant="outline-light" icon={Share2} onClick={share}>{t('مشاركة', 'Share')}</Button>
-            </div>
-            <span className="pointer-events-none absolute bottom-2 end-6 text-[96px] font-extrabold leading-none text-white/10 num" aria-hidden>{player.jersey}</span>
-          </div>
-          <div className="relative -mt-14 px-5 pb-6 sm:px-8">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <Avatar name={player.name.en} hue={player.hue} size={104} ring />
-              <div className="min-w-0 flex-1 sm:pt-16">
-                <h1 className="text-[26px] font-extrabold leading-tight sm:text-[30px]">{tl(player.name)}</h1>
-                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-2">
-                  <Badge tone="emerald">{tl(POSITION_LABEL[player.position])}</Badge>
-                  {player.secondary && <Badge>{tl(POSITION_LABEL[player.secondary])}</Badge>}
-                  {academy && (
-                    <Link to={`/a/${academy.id}`} className="inline-flex items-center gap-1 font-bold text-cyan-ink hover:underline">
-                      {tl(academy.name)} {academy.verified && <BadgeCheck className="size-4 text-cyan" aria-label={t('أكاديمية موثقة', 'Verified academy')} />}
-                    </Link>
-                  )}
-                  <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden /> {tl(player.city)}</span>
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Button icon={MessageSquareShare} onClick={() => switchRole('scout', `/scout/contact/${player.id}`)}>{t('طلب تواصل', 'Request contact')}</Button>
-              </div>
-            </div>
-            <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {facts.map((f) => (
-                <div key={f.k} className="flex items-center gap-3 rounded-2xl bg-canvas p-3">
-                  <f.icon className="size-5 text-ink-2" aria-hidden />
-                  <div>
-                    <dt className="text-[11.5px] text-ink-2">{f.k}</dt>
-                    <dd className="text-[14px] font-extrabold num">{f.v}</dd>
-                  </div>
+            </span>
+          }
+          title={tl(player.name)}
+          subtitle={
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-bold text-white">{tl(POSITION_LABEL[player.position])}{player.secondary && <> · {tl(POSITION_LABEL[player.secondary])}</>}</span>
+              {academy && (
+                <Link to={`/a/${academy.id}`} className="inline-flex items-center gap-1 font-bold text-cyan-ink hover:underline">
+                  {tl(academy.name)} {academy.verified && <BadgeCheck className="size-4 text-cyan" aria-label={t('أكاديمية موثقة', 'Verified academy')} />}
+                </Link>
+              )}
+              <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden /> {tl(player.city)}</span>
+            </span>
+          }
+          stats={[
+            { label: t('مستوى التطور', 'Development level'), value: tl(level.level.name), hint: tl(level.level.meaning) },
+            { label: t('تقييم المركز', 'Position rating'), value: <>{n(level.rating)} <span className="text-[12px] text-emerald-ink">+{n(level.seasonGain)}</span></>, hint: t('منذ بداية الموسم', 'since season start') },
+            { label: t('أدلة موثّقة', 'Verified evidence'), value: n(ev.count), hint: t('لقطات وتقييمات وإنجازات', 'clips, assessments, achievements') },
+            { label: t('متوسط التقييم', 'Average rating'), value: n(player.stats.rating), hint: t(`في ${n(player.stats.matches)} مباراة`, `across ${player.stats.matches} matches`) },
+          ]}
+          actions={
+            <>
+              <Button icon={MessageSquareShare} onClick={() => switchRole('scout', `/scout/contact/${player.id}`)}>{t('طلب تواصل عبر الأكاديمية', 'Request contact via academy')}</Button>
+              <Button variant="outline-light" icon={Share2} onClick={share}>{t('مشاركة', 'Share')}</Button>
+              {canReveal && <Button variant="outline-light" icon={Sparkles} onClick={() => reveal(false)}>{t('أعد مشهد التقديم', 'Replay reveal')}</Button>}
+            </>
+          }
+          aside={
+            <dl className="grid w-full min-w-[220px] grid-cols-2 gap-2 sm:w-64" aria-label={t('بطاقة اللاعب', 'Player card')}>
+              {facts.map((f, i) => (
+                <div key={i} style={{ '--i': i } as CSSProperties} className="rounded-2xl border border-white/10 bg-night/50 px-3 py-2.5 text-center">
+                  <dt className="text-[11px] font-bold text-white/55">{f.k}</dt>
+                  <dd className="mt-0.5 text-[17px] font-black text-white num">{f.v}</dd>
                 </div>
               ))}
             </dl>
-          </div>
-        </Card>
+          }
+        />
 
         <Tabs
-          className="mt-6"
           label={t('أقسام الملف', 'Profile sections')}
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: 'overview', label: t('نظرة عامة', 'Overview') },
-            { id: 'highlights', label: t('الملخصات', 'Highlights'), count: videos.length },
+            { id: 'overview', label: t('جواز الموهبة', 'Talent Passport') },
+            { id: 'highlights', label: t('شريط اللقطات', 'Highlight Reel'), count: videos.length },
             { id: 'achievements', label: t('الإنجازات', 'Achievements'), count: player.achievements.length },
-            { id: 'development', label: t('التطور', 'Development') },
+            { id: 'development', label: t('قصة التطور', 'Progress story') },
           ]}
         />
 
-        <div className="mt-6">
-          {tab === 'overview' && (
-            <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-              <div className="space-y-6">
-                <Card>
-                  <CardHeader title={t('نبذة', 'About')} />
-                  <div className="px-5 pb-5">
-                    <p className="text-[14.5px] leading-relaxed">{tl(player.bio)}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">{player.tags.map((tg) => <Badge key={tg.en} tone="info">{tl(tg)}</Badge>)}</div>
-                  </div>
-                </Card>
-                <Card>
-                  <CardHeader title={t('إحصائيات الموسم', 'Season statistics')} subtitle={`${tl(team?.name)} · ${team?.season ?? ''}`} />
-                  <dl className="grid grid-cols-2 gap-3 px-5 pb-5 sm:grid-cols-3">
-                    {stats.map(([k, v]) => (
-                      <div key={k} className="rounded-2xl border border-line p-3 text-center">
-                        <dt className="text-[12px] text-ink-2">{k}</dt>
-                        <dd className="mt-0.5 text-[22px] font-extrabold num">{v}</dd>
+        {tab === 'overview' && (
+          <div className="space-y-6">
+            <TalentPassport state={state} player={player} academy={academy} team={team} readiness={readiness.score} status={status} />
+
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div className="min-w-0 space-y-6">
+                <StageSection id="about-h" kicker={t('بكلماته', 'In his words')} title={t('نبذة', 'About')}>
+                  <p className="text-[14.5px] leading-relaxed">{tl(player.bio)}</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">{player.tags.map((tg) => <Badge key={tg.en} tone="info">{tl(tg)}</Badge>)}</div>
+                </StageSection>
+
+                <StageSection id="season-h" kicker={`${tl(team?.name)} · ${team?.season ?? ''}`} title={t('إحصائيات الموسم', 'Season statistics')} meaning={t('أرقام مسجّلة من مباريات رسمية، يراجعها طاقم الأكاديمية.', 'Recorded from official matches and checked by academy staff.')}>
+                  <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {stats.map((s) => (
+                      <div key={s.k} className="rounded-2xl border border-line bg-surface-2 p-3">
+                        <dt className="text-[12px] font-bold text-ink-2">{s.k}</dt>
+                        <dd className="mt-0.5 text-[22px] font-black num leading-tight">{s.v}</dd>
+                        <dd className="text-[11px] text-ink-3">{s.m}</dd>
                       </div>
                     ))}
                   </dl>
-                  <div className="mx-5 mb-5 flex items-center justify-between rounded-2xl bg-emerald-soft p-4">
-                    <span className="text-[14px] font-bold text-emerald-ink">{t('متوسط التقييم', 'Average rating')}</span>
-                    <span className="text-[26px] font-extrabold num text-emerald-ink">{player.stats.rating.toFixed(1)}</span>
-                  </div>
-                </Card>
+                </StageSection>
+
                 {current && (
-                  <Card>
-                    <CardHeader title={t('أحدث ملخص', 'Latest highlight')} action={<Button size="sm" variant="ghost" onClick={() => setTab('highlights')}>{t('كل الملخصات', 'All highlights')}</Button>} />
-                    <div className="px-5 pb-5"><SimulatedYouTube video={current} /></div>
-                  </Card>
+                  <StageSection id="latest-h" kicker={t('أحدث ملخص', 'Latest highlight')} title={tl(current.highlightTitle ?? current.title)} action={<Button size="sm" variant="secondary" onClick={() => setTab('highlights')}>{t('شريط اللقطات', 'Highlight Reel')}</Button>}>
+                    <SimulatedYouTube video={current} />
+                  </StageSection>
                 )}
               </div>
-              <div className="space-y-6">
-                <Card>
-                  <CardHeader title={t('الخصائص الفنية', 'Attributes')} subtitle={t('تقييم المدرب — آخر تحديث', 'Coach assessment — last updated') + ' ' + d(player.development[0]?.date ?? '2026-11-10')} />
-                  <div className="px-5 pb-5">
-                    <RadarChart values={values} labels={attrLabels.map(([, lb]) => lb)} />
-                    <div className="mt-4"><AttributeBars items={attrLabels.map(([k, lb]) => ({ label: lb, value: player.attributes[k as keyof Player['attributes']] }))} /></div>
+
+              <aside className="min-w-0 space-y-6" aria-label={t('الأدلة والتواصل', 'Evidence and contact')}>
+                {showPotential && (
+                  <StageSection id="pot-h" kicker={t('قراءة احترافية', 'Professional read')} title={t('الإمكانات مقابل الجاهزية الحالية', 'Potential vs current readiness')} meaning={t('تقدير مبني على العمر ومسار التطور — يُستكمل بمشاهدة اللقطات.', 'Estimate based on age and development path — confirm by watching the clips.')}>
+                    <div className="space-y-3">
+                      {[
+                        { k: t('الجاهزية الحالية', 'Current readiness'), v: pot.current, cls: 'bg-emerald' },
+                        { k: t('الإمكانات المتوقعة', 'Projected potential'), v: pot.potential, cls: 'bg-gold' },
+                      ].map((r) => (
+                        <div key={r.k}>
+                          <div className="flex justify-between text-[12.5px]"><span className="font-bold text-ink-2">{r.k}</span><span className="font-black num">{n(r.v)}</span></div>
+                          <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-line"><div className={cn('sweep h-full rounded-full', r.cls)} style={{ width: `${r.v}%` }} /></div>
+                        </div>
+                      ))}
+                      <p className="rounded-xl border border-gold/30 bg-gold-soft p-3 text-[12.5px] text-ink-2">
+                        <ScanSearch className="me-1 inline size-4 text-gold" aria-hidden />
+                        {t(`هامش نمو متوقع ${n(pot.growth)} نقطة قبل سن ١٨.`, `Projected growth margin of ${n(pot.growth)} pts before age 18.`)}
+                      </p>
+                    </div>
+                  </StageSection>
+                )}
+
+                <StageSection id="ev-h" kicker={t('أدلة يعتمدها المدرب', 'Coach-verified evidence')} title={t('ما الذي يثبت هذه الأرقام؟', 'What backs these numbers?')}>
+                  <div className="grid gap-2.5">
+                    <MeaningStat icon={Film} tone="emerald" label={t('لقطات موثّقة', 'Verified clips')} value={n(ev.clips.length)} meaning={t('اعتمدها المدرب من مباريات حقيقية', 'Approved by the coach from real matches')} />
+                    <MeaningStat icon={Target} tone="cyan" label={t('تقييمات رسمية', 'Formal assessments')} value={n(ev.evaluations.length)} meaning={t('مقارنة بنقطة بداية الموسم', 'Measured against the season start')} />
+                    <MeaningStat icon={NotebookPen} tone="sky" label={t('ملاحظات المدرب', 'Coach notes')} value={n(ev.notes.length)} meaning={t('ملاحظات فنية وتكتيكية مؤرّخة', 'Dated technical and tactical notes')} />
+                    <MeaningStat icon={Eye} tone="gold" label={t('جاهزية الكشّافين', 'Scouting readiness')} value={`${n(readiness.score)}%`} meaning={readiness.next ? tl(readiness.next.label) : t('ملف مكتمل الأدلة', 'Evidence complete')} />
                   </div>
-                </Card>
+                </StageSection>
+
                 <Callout tone="info" icon={ShieldCheck} title={t('التواصل عبر الأكاديمية وولي الأمر', 'Contact goes through the academy and guardian')}>
                   {t('لا تُعرض بيانات تواصل اللاعب أو أسرته. يمكن للكشافين الموثقين إرسال طلب تراجعه الأكاديمية ثم ولي الأمر.', 'The player’s and family’s contact details are never shown. Verified scouts can send a request reviewed by the academy, then the guardian.')}
                 </Callout>
-              </div>
+              </aside>
             </div>
-          )}
+          </div>
+        )}
 
-          {tab === 'highlights' && (
-            videos.length === 0 ? (
-              <Card as="div"><EmptyState icon={Sparkles} title={t('لا توجد ملخصات منشورة بعد', 'No published highlights yet')} body={t('تظهر الملخصات هنا بعد مراجعة المدرب وموافقة ولي الأمر على النشر.', 'Highlights appear here after coach review and guardian publishing consent.')} /></Card>
-            ) : (
-              <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-                <div>{current && <SimulatedYouTube video={current} />}</div>
+        {tab === 'highlights' && (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-6">
+              <HighlightReel
+                status={status}
+                video={current}
+                clips={reelClips}
+                playersById={playersById}
+                focusPlayerId={player.id}
+                emptyAction={<p className="text-[12.5px] text-ink-2">{t('تظهر الملخصات بعد مراجعة المدرب وموافقة ولي الأمر على النشر.', 'Highlights appear after coach review and guardian publishing consent.')}</p>}
+              />
+              {current && (
+                <StageSection id="yt-h" kicker={t('منشور على يوتيوب', 'Published on YouTube')} title={t('الملخص الكامل', 'Full highlight')}>
+                  <SimulatedYouTube video={current} />
+                </StageSection>
+              )}
+            </div>
+            {videos.length > 0 && (
+              <StageSection id="list-h" title={t('قائمة الملخصات', 'Highlight list')} meaning={t('الأماكن الذهبية في الشريط هي لحظات هذا اللاعب.', 'Gold segments on the reel are this player’s moments.')}>
                 <ul className="space-y-3" aria-label={t('قائمة الملخصات', 'Highlight list')}>
                   {videos.map((v) => (
                     <li key={v.id}>
-                      <button type="button" onClick={() => setVideoId(v.id)} aria-pressed={current?.id === v.id} className={cn('flex w-full gap-3 rounded-2xl border p-2 text-start transition-colors', current?.id === v.id ? 'border-emerald bg-emerald-soft/50' : 'border-line bg-surface hover:bg-canvas')}>
-                        <VideoThumb video={v} className="w-32 shrink-0" />
+                      <button type="button" onClick={() => setVideoId(v.id)} aria-pressed={current?.id === v.id} className={cn('flex w-full gap-3 rounded-2xl border p-2 text-start transition-colors', current?.id === v.id ? 'border-emerald/60 bg-emerald-soft' : 'border-line bg-surface-2 hover:border-line-strong')}>
+                        <VideoThumb video={v} className="w-28 shrink-0" />
                         <span className="min-w-0 py-1">
                           <span className="line-clamp-2 block text-[13.5px] font-extrabold">{tl(v.highlightTitle ?? v.title)}</span>
                           <span className="mt-1 block text-[12px] text-ink-2">{d(v.publishedAt ?? v.date)} · <span className="num">{n(v.views ?? 0)}</span> {t('مشاهدة', 'views')}</span>
@@ -256,54 +343,49 @@ export default function PublicPlayer() {
                     </li>
                   ))}
                 </ul>
-              </div>
-            )
-          )}
+              </StageSection>
+            )}
+          </div>
+        )}
 
-          {tab === 'achievements' && (
-            player.achievements.length === 0 ? (
-              <Card as="div"><EmptyState icon={Trophy} title={t('لا توجد إنجازات مسجلة', 'No achievements recorded')} /></Card>
-            ) : (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {player.achievements.map((a) => (
-                  <Card as="li" key={a.id} className="flex items-start gap-3 p-5">
-                    <span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', a.kind === 'award' ? 'bg-gold-soft text-gold-ink' : a.kind === 'selection' ? 'bg-cyan-soft text-cyan-ink' : 'bg-emerald-soft text-emerald-ink')}>
-                      {a.kind === 'award' ? <Trophy className="size-5" aria-hidden /> : a.kind === 'selection' ? <Award className="size-5" aria-hidden /> : <TrendingUp className="size-5" aria-hidden />}
-                    </span>
-                    <div>
-                      <h3 className="text-[15px] font-extrabold">{tl(a.title)}</h3>
-                      <p className="text-[13px] text-ink-2">{d(a.date)}</p>
-                    </div>
-                  </Card>
-                ))}
-              </ul>
-            )
-          )}
+        {tab === 'achievements' && (
+          player.achievements.length === 0 ? (
+            <div className="panel"><EmptyState icon={Trophy} title={t('لا توجد إنجازات مسجلة بعد', 'No achievements recorded yet')} body={t('تُسجَّل الإنجازات عندما توثّقها الأكاديمية — جائزة، اختيار، أو محطة في المسيرة.', 'Achievements are recorded when the academy verifies them — an award, a selection or a career milestone.')} /></div>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger">
+              {player.achievements.map((a, i) => (
+                <li key={a.id} style={{ '--i': i } as CSSProperties} className="panel relative overflow-hidden p-5">
+                  <div className={cn('pointer-events-none absolute -top-12 end-[-20%] size-40 rounded-full blur-2xl', a.kind === 'award' ? 'bg-gold/20' : a.kind === 'selection' ? 'bg-cyan/20' : 'bg-emerald/20')} aria-hidden />
+                  <span className={cn('relative grid size-12 place-items-center rounded-2xl', a.kind === 'award' ? 'bg-gold-soft text-gold-ink' : a.kind === 'selection' ? 'bg-cyan-soft text-cyan-ink' : 'bg-emerald-soft text-emerald-ink')}>
+                    {a.kind === 'award' ? <Trophy className="size-6" aria-hidden /> : a.kind === 'selection' ? <Award className="size-6" aria-hidden /> : <TrendingUp className="size-6" aria-hidden />}
+                  </span>
+                  <p className="relative mt-3 text-[11.5px] font-extrabold text-ink-3">{a.kind === 'award' ? t('جائزة', 'Award') : a.kind === 'selection' ? t('اختيار', 'Selection') : t('محطة', 'Milestone')} · {d(a.date)}</p>
+                  <h3 className="relative mt-1 text-[16px] font-extrabold leading-snug">{tl(a.title)}</h3>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
 
-          {tab === 'development' && (
-            <Card>
-              <CardHeader title={t('سجل التطور', 'Development history')} subtitle={t('ملخصات تقييمات المدرب المعتمدة للنشر', 'Coach assessment summaries approved for publishing')} />
-              <div className="px-5 pb-6">
-                <Timeline
-                  items={player.development.map((e) => ({
-                    id: e.id,
-                    tone: 'ok' as const,
-                    title: tl(e.title),
-                    meta: (
-                      <>
-                        {d(e.date)} — {tl(e.note)}{' '}
-                        {Object.entries(e.delta).map(([k, v]) => (
-                          <Badge key={k} tone="emerald" className="ms-1">{attrLabels.find(([a]) => a === k)?.[1]} +{v}</Badge>
-                        ))}
-                      </>
-                    ),
-                  }))}
-                />
-              </div>
-            </Card>
-          )}
-        </div>
-      </ScreenState>
+        {tab === 'development' && (
+          <StageSection id="dev-h" kicker={t('قصة التطور', 'Progress story')} title={t('كيف تغيّر هذا الموسم', 'How he changed this season')} meaning={t('ملخصات تقييمات المدرب المعتمدة للنشر', 'Coach assessment summaries approved for publishing')}>
+            <ProgressStory
+              status={status}
+              from={{ label: t('بداية الموسم', 'Season start'), value: n(Math.round((level.rating - level.seasonGain) * 10) / 10) }}
+              to={{ label: t('الآن', 'Now'), value: n(level.rating) }}
+              chapters={player.development.map((e, i) => ({
+                id: e.id,
+                date: e.date,
+                title: tl(e.title),
+                note: tl(e.note),
+                tone: i === 0 ? 'emerald' : 'cyan',
+                deltas: Object.entries(e.delta).map(([k, v]) => ({ label: tl(ATTR_LABEL[k as keyof Attributes]), value: v ?? 0 })),
+              }))}
+            />
+          </StageSection>
+        )}
+      </div>
     </Wrapper>
   )
 }
+

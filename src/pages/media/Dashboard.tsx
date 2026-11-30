@@ -114,7 +114,7 @@ export default function MediaDashboardPage() {
                       <ul className="space-y-2">
                         {items.map((v) => (
                           <li key={v.id}>
-                            <button type="button" onClick={() => open(v)} className="flex w-full items-center gap-3 rounded-xl bg-surface p-2 text-start border border-line hover:border-navy/30 hover:shadow-sm">
+                            <button type="button" onClick={() => open(v)} className="flex w-full items-center gap-3 rounded-xl bg-surface p-2 text-start border border-line hover:border-line-strong hover:shadow-sm">
                               <VideoThumb video={v} className="w-24 shrink-0 [&_span.grid]:scale-75" />
                               <span className="min-w-0">
                                 <span className="line-clamp-2 text-[13px] font-bold leading-snug">{tl(v.highlightTitle ?? v.title)}</span>

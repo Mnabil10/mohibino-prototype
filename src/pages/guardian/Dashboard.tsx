@@ -80,7 +80,7 @@ export default function GuardianDashboardPage() {
                 <ul className="space-y-2 px-5 pb-5">
                   {contact.map((r) => (
                     <li key={r.id}>
-                      <Link to="/guardian/activity" className="flex items-center gap-3 rounded-xl border border-line p-3 hover:bg-canvas">
+                      <Link to="/guardian/activity" className="flex items-center gap-3 rounded-xl border border-line p-3 hover:bg-surface-2">
                         <span className="min-w-0 flex-1">
                           <span className="block text-[14px] font-bold">{tl(r.club)}</span>
                           <span className="block text-[12.5px] text-ink-2">{tl(sel.player(state, r.playerId)?.name)} · {d(r.createdAt)}</span>

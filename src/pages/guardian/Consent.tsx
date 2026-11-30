@@ -35,7 +35,7 @@ function RequestList() {
     const child = sel.player(state, r.playerId)
     return (
       <li>
-        <Link to={`/guardian/consent/${r.id}`} className="flex items-center gap-3 px-5 py-3.5 hover:bg-canvas">
+        <Link to={`/guardian/consent/${r.id}`} className="flex items-center gap-3 px-5 py-3.5 hover:bg-surface-2">
           <Avatar name={child?.name.en ?? ''} hue={child?.hue} size={40} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-bold">{tl(r.title)}</span>

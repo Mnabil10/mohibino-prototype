@@ -181,7 +181,7 @@ export default function AcademyOnboarding() {
               <legend className="mb-2 text-[13px] font-bold">{t('الباقة', 'Plan')}</legend>
               <div className="grid gap-3 md:grid-cols-3">
                 {plans.map((p) => (
-                  <label key={p.id} className={cn('relative cursor-pointer rounded-2xl border-2 p-4 transition-colors', plan === p.id ? 'border-emerald bg-emerald-soft/50' : 'border-line hover:border-navy/30')}>
+                  <label key={p.id} className={cn('relative cursor-pointer rounded-2xl border-2 p-4 transition-colors', plan === p.id ? 'border-emerald bg-emerald-soft/50' : 'border-line hover:border-line-strong')}>
                     <input type="radio" name="plan" value={p.id} checked={plan === p.id} onChange={() => setPlan(p.id)} className="sr-only" />
                     {p.id === 'pro' && <Badge tone="gold" className="absolute -top-2.5 end-3">{t('الأكثر اختيارًا', 'Most popular')}</Badge>}
                     <span className="block text-[16px] font-extrabold">{p.name}</span>

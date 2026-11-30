@@ -3,6 +3,7 @@ import { Bell, Check, Plus, Search, Settings, ShieldCheck, Sparkles, Star, Trash
 import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
 import { PageHeader, Breadcrumbs } from '../../components/layout/shell'
+import SignatureGallery from './SignatureGallery'
 import {
   Avatar, Badge, Button, Card, CardHeader, Checkbox, Chip, DateField, Field, IconButton, Input, Logo, LogoMark, MultiSelect, OtpInput, PasswordInput,
   ProgressBar, RadioGroup, SearchInput, Select, SimTag, Stepper, Tabs, Textarea, Toggle,
@@ -18,16 +19,20 @@ const COLORS: { name: string; token: string; hex: string; text?: string }[] = [
   { name: 'Emerald', token: 'emerald', hex: '#00D46A' },
   { name: 'Electric Cyan', token: 'cyan', hex: '#00AEEF' },
   { name: 'Gold Spark', token: 'gold', hex: '#FFB800' },
-  { name: 'Background', token: 'canvas', hex: '#F4F7F9' },
-  { name: 'Surface', token: 'surface', hex: '#FFFFFF' },
-  { name: 'Main Text', token: 'ink', hex: '#0B1220', text: 'white' },
-  { name: 'Secondary Text', token: 'ink-2', hex: '#566880', text: 'white' },
-  { name: 'Border', token: 'line', hex: '#DCE4EA' },
-  { name: 'Success', token: 'success', hex: '#16A34A', text: 'white' },
-  { name: 'Warning', token: 'warning', hex: '#D97706', text: 'white' },
-  { name: 'Error', token: 'error', hex: '#DC2626', text: 'white' },
-  { name: 'Emerald ink (AA text)', token: 'emerald-ink', hex: '#007A3D', text: 'white' },
-  { name: 'Cyan ink (AA text)', token: 'cyan-ink', hex: '#00668C', text: 'white' },
+  { name: 'Night', token: 'night', hex: '#020A1A', text: 'white' },
+  { name: 'Canvas', token: 'canvas', hex: '#04102A', text: 'white' },
+  { name: 'Surface', token: 'surface', hex: '#0A1D3F', text: 'white' },
+  { name: 'Surface 2', token: 'surface-2', hex: '#0F2650', text: 'white' },
+  { name: 'Surface 3', token: 'surface-3', hex: '#16315F', text: 'white' },
+  { name: 'Main Text', token: 'ink', hex: '#EDF3FB' },
+  { name: 'Secondary Text', token: 'ink-2', hex: '#9FB3CF' },
+  { name: 'Border', token: 'line', hex: '#1D3866', text: 'white' },
+  { name: 'Success', token: 'success', hex: '#22C55E' },
+  { name: 'Warning', token: 'warning', hex: '#F59E0B' },
+  { name: 'Error', token: 'error', hex: '#EF4444', text: 'white' },
+  { name: 'Emerald ink (text on dark)', token: 'emerald-ink', hex: '#3FE895' },
+  { name: 'Cyan ink (text on dark)', token: 'cyan-ink', hex: '#5CCCF6' },
+  { name: 'Gold ink (text on dark)', token: 'gold-ink', hex: '#FFCC4D' },
 ]
 
 function Section({ id, title, children, note }: { id: string; title: string; children: ReactNode; note?: string }) {
@@ -64,7 +69,7 @@ export default function DesignSystem() {
   const clips = state.clips.filter((c) => c.videoId === 'v-friendly')
 
   const nav = [
-    ['brand', t('الهوية', 'Brand')], ['colors', t('الألوان', 'Colours')], ['type', t('الخطوط', 'Typography')], ['buttons', t('الأزرار', 'Buttons')], ['forms', t('النماذج', 'Forms')],
+    ['signature', t('المكوّنات المميزة', 'Signature')], ['brand', t('الهوية', 'Brand')], ['colors', t('الألوان', 'Colours')], ['type', t('الخطوط', 'Typography')], ['buttons', t('الأزرار', 'Buttons')], ['forms', t('النماذج', 'Forms')],
     ['nav', t('التنقل', 'Navigation')], ['badges', t('الشارات', 'Badges')], ['cards', t('البطاقات', 'Cards')], ['data', t('البيانات', 'Data')], ['states', t('الحالات', 'States')],
     ['overlays', t('النوافذ', 'Overlays')], ['video', t('الفيديو والذكاء الاصطناعي', 'Video & AI')],
   ]
@@ -72,7 +77,7 @@ export default function DesignSystem() {
   return (
     <>
       <PageHeader
-        title={t('نظام التصميم', 'Design system')}
+        title={t('نظام تجربة موهبينو', 'Mohibino experience system')}
         subtitle={t('الرموز والمكونات القابلة لإعادة الاستخدام التي بُنيت بها كل شاشات النموذج. جميع الأمثلة تفاعلية وتعمل بالعربية (RTL) والإنجليزية (LTR).', 'Tokens and reusable components every prototype screen is built from. All examples are interactive and work in Arabic (RTL) and English (LTR).')}
         crumbs={[{ label: t('الرئيسية', 'Home'), to: '/' }, { label: t('نظام التصميم', 'Design system') }]}
       />
@@ -80,7 +85,7 @@ export default function DesignSystem() {
         <ul className="flex gap-2">
           {nav.map(([id, label]) => (
             <li key={id}>
-              <button type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })} className="whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-bold hover:border-navy/40">
+              <button type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })} className="whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-bold hover:border-line-strong">
                 {label}
               </button>
             </li>
@@ -89,14 +94,17 @@ export default function DesignSystem() {
       </nav>
 
       <div className="space-y-14">
+        <Section id="signature" title={t('المكوّنات المميزة لموهبينو', 'Mohibino signature components')} note={t('كل مكوّن بكل حالاته: جاهز، تحميل، فارغ، خطأ، وتقليل الحركة — وبضوء كل دور.', 'Every component in every state — ready, loading, empty, error, reduced motion — under each role light.')}>
+          <SignatureGallery />
+        </Section>
         <Section id="brand" title={t('الهوية البصرية', 'Brand')} note={t('العلامة: بوابة على شكل M، موهبة صاعدة في المساحة السالبة، ونجمة ذهبية للاكتشاف. لا دروع ولا تيجان ولا كؤوس.', 'Mark: an M-shaped open portal, a rising talent in the negative space and a gold discovery star. No shields, crowns or trophies.')}>
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="grid place-items-center p-8"><Logo /></Card>
             <Card className="grid place-items-center bg-navy p-8"><Logo inverted /></Card>
             <Card className="flex items-center justify-center gap-6 p-8">
-              <LogoMark size={64} className="text-navy" />
-              <LogoMark size={40} className="text-navy" />
-              <LogoMark size={24} className="text-navy" />
+              <LogoMark size={64} className="text-ink" />
+              <LogoMark size={40} className="text-ink" />
+              <LogoMark size={24} className="text-ink" />
             </Card>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">

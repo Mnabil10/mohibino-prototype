@@ -217,8 +217,8 @@ export default function InvitationsPage() {
           </div>
           <div>
             <p className="mb-2 flex items-center gap-2 text-[13px] font-bold">{t('معاينة الرسالة', 'Message preview')} <SimTag /></p>
-            <div className="rounded-2xl bg-[#e7f6ec] p-3">
-              <div className="rounded-xl rounded-ss-none bg-white p-3 text-[13px] leading-relaxed shadow-sm">
+            <div className="rounded-2xl bg-night p-3">
+              <div className="rounded-xl rounded-ss-none bg-surface-3 p-3 text-[13px] leading-relaxed shadow-sm">
                 <p className="flex items-center gap-1 font-bold text-emerald-ink"><MessageCircle className="size-4" aria-hidden /> MOHIBINO</p>
                 <p className="mt-1">
                   {t(

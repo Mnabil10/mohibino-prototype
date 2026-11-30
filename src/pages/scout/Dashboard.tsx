@@ -92,7 +92,7 @@ export default function ScoutDashboard() {
               <ul className="px-5 pb-4 divide-y divide-line">
                 {state.shortlists.slice(0, 4).map((s) => (
                   <li key={s.id}>
-                    <Link to={`/scout/shortlists/${s.id}`} className="flex items-center justify-between gap-2 py-2.5 hover:text-navy">
+                    <Link to={`/scout/shortlists/${s.id}`} className="flex items-center justify-between gap-2 py-2.5 hover:text-ink">
                       <span className="min-w-0 truncate text-[14px] font-bold">{tl(s.name)}</span>
                       <span className="flex -space-x-2 rtl:space-x-reverse">
                         {s.playerIds.slice(0, 3).map((id) => {

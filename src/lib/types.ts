@@ -303,6 +303,18 @@ export type CoachNote = {
   rating: number
 }
 
+/** Experience-layer state added by the cinematic redesign. */
+export type ExperienceState = {
+  playerOnboarded: boolean
+  goals: (keyof Attributes)[]
+  /** Spotlight Moments already shown (shown once, replayable from the screen). */
+  seenMoments: string[]
+  /** Scout watchlist with follow-up reminder dates. */
+  watchlist: { playerId: string; remindOn: string }[]
+  /** Scout evaluation notebook entries keyed by player. */
+  scoutNotes: Record<string, string>
+}
+
 export type DemoState = 'normal' | 'loading' | 'empty' | 'error' | 'denied'
 
 export type AppState = {
@@ -331,4 +343,5 @@ export type AppState = {
   reports: ModerationReport[]
   organizations: Organization[]
   coachNotes: CoachNote[]
+  experience: ExperienceState
 }

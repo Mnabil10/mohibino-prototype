@@ -106,7 +106,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 id={titleId} className="text-[18px] font-extrabold text-ink">{title}</h2>
             {description && <p className="mt-1 text-[13.5px] text-ink-2">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 shrink-0 place-items-center rounded-xl text-ink-2 hover:bg-canvas">
+          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 shrink-0 place-items-center rounded-xl text-ink-2 hover:bg-surface-2">
             <X className="size-5" aria-hidden />
           </button>
         </div>
@@ -129,7 +129,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-surface shadow-[var(--shadow-pop)] animate-rise">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <h2 id={titleId} className="text-[17px] font-extrabold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 place-items-center rounded-xl text-ink-2 hover:bg-canvas">
+          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 place-items-center rounded-xl text-ink-2 hover:bg-surface-2">
             <X className="size-5" aria-hidden />
           </button>
         </div>
@@ -259,9 +259,9 @@ export function ScreenState({ children, empty, requiredRoles }: { children: Reac
 export function Callout({ tone = 'info', title, children, icon, action }: { tone?: 'info' | 'ok' | 'warn' | 'err' | 'gold'; title?: ReactNode; children?: ReactNode; icon?: LucideIcon; action?: ReactNode }) {
   const map = {
     info: { cls: 'bg-cyan-soft border-cyan/30 text-cyan-ink', Icon: Info },
-    ok: { cls: 'bg-success-soft border-success/30 text-[#11793a]', Icon: CheckCircle2 },
+    ok: { cls: 'bg-success-soft border-success/30 text-success-ink', Icon: CheckCircle2 },
     warn: { cls: 'bg-warning-soft border-warning/30 text-warning-ink', Icon: AlertTriangle },
-    err: { cls: 'bg-error-soft border-error/30 text-[#a51c1c]', Icon: XCircle },
+    err: { cls: 'bg-error-soft border-error/30 text-error-ink', Icon: XCircle },
     gold: { cls: 'bg-gold-soft border-gold/40 text-gold-ink', Icon: Info },
   }[tone]
   const Icon = icon ?? map.Icon

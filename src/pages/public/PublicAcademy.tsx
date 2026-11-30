@@ -143,7 +143,7 @@ export default function PublicAcademy() {
                   <ul className="space-y-2 px-5 pb-5">
                     {tournaments.map((tr) => (
                       <li key={tr.id}>
-                        <Link to={`/t/${tr.id}`} className="flex items-center justify-between rounded-xl border border-line p-3 hover:bg-canvas">
+                        <Link to={`/t/${tr.id}`} className="flex items-center justify-between rounded-xl border border-line p-3 hover:bg-surface-2">
                           <span className="text-[14px] font-bold">{tl(tr.name)}</span>
                           <span className="text-[12px] text-ink-2">{d(tr.start)}</span>
                         </Link>
