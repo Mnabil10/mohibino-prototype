@@ -169,7 +169,7 @@ function ContactWorkflow({ playerId }: { playerId: string }) {
       <>
         <PageHeader title={t('طلب قائم بالفعل', 'A request is already open')} subtitle={tl(player.name)} crumbs={crumbs} />
         <ScreenState requiredRoles={['scout']}>
-          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <Card className="p-5"><RequestStatus req={open} /></Card>
             {summary}
           </div>
@@ -186,7 +186,7 @@ function ContactWorkflow({ playerId }: { playerId: string }) {
       <PageHeader title={t('طلب تواصل عبر الأكاديمية', 'Request contact via the academy')} subtitle={t('يُرسل الطلب للأكاديمية أولًا، ثم لولي الأمر. لن يتلقى اللاعب أي رسالة مباشرة.', 'The request goes to the academy first, then the guardian. The player never receives a direct message.')} crumbs={crumbs} />
       <ScreenState requiredRoles={['scout']}>
         <Stepper steps={steps} current={submitted ? 3 : step} className="mb-6" />
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card className="p-5 sm:p-6">
             {submitted ? (
               <div className="space-y-5">

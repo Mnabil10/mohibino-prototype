@@ -21,7 +21,7 @@ export default function TeamsPage() {
   const [branch, setBranch] = useState('all')
   const [open, setOpen] = useState(false)
   const [err, setErr] = useState(false)
-  const [form, setForm] = useState({ nameAr: 'النخبة تحت ١٦', nameEn: 'Nokhba U16', ageGroup: 'U16', branchId: branches[0]?.id ?? '', coach: 'ك. ماجد الشهري', days: 'الأحد، الثلاثاء، الخميس' })
+  const [form, setForm] = useState({ nameAr: 'النخبة تحت ١٦', nameEn: 'Nokhba U16', ageGroup: 'U16', branchId: branches[0]?.id ?? '', coach: 'ك. ماجد سليمان', days: 'الأحد، الثلاثاء، الخميس' })
 
   const teams = state.teams.filter((x) => x.academyId === acadId && (branch === 'all' || x.branchId === branch))
   const count = (id: string) => state.players.filter((p) => p.teamId === id).length
@@ -128,7 +128,7 @@ export default function TeamsPage() {
             <Select id="tm-br" value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })} options={branches.map((b) => ({ value: b.id, label: tl(b.name) }))} />
           </Field>
           <Field label={t('المدرب', 'Coach')} htmlFor="tm-coach">
-            <Select id="tm-coach" value={form.coach} onChange={(e) => setForm({ ...form, coach: e.target.value })} options={[{ value: 'ك. ماجد الشهري', label: t('ك. ماجد الشهري', 'Coach Majed Al-Shehri') }, { value: 'ك. عادل الحربي', label: t('ك. عادل الحربي', 'Coach Adel Al-Harbi') }]} />
+            <Select id="tm-coach" value={form.coach} onChange={(e) => setForm({ ...form, coach: e.target.value })} options={[{ value: 'ك. ماجد سليمان', label: t('ك. ماجد سليمان', 'Coach Maged Soliman') }, { value: 'ك. عادل فوزي', label: t('ك. عادل فوزي', 'Coach Adel Fawzy') }]} />
           </Field>
           <Field label={t('أيام التدريب', 'Training days')} htmlFor="tm-days">
             <Input id="tm-days" value={form.days} onChange={(e) => setForm({ ...form, days: e.target.value })} />

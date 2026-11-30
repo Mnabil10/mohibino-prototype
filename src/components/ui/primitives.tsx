@@ -61,9 +61,9 @@ type Size = 'sm' | 'md' | 'lg'
 const variantCls: Record<Variant, string> = {
   primary: 'bg-emerald text-navy hover:bg-[#00c262] shadow-sm',
   secondary: 'bg-surface-2 text-ink border border-line hover:border-line-strong hover:bg-surface-3',
-  ghost: 'text-ink hover:bg-white/[0.06]',
+  ghost: 'text-ink hover:bg-ink/[0.06]',
   danger: 'bg-error text-white hover:bg-[#c01f1f]',
-  dark: 'bg-night text-white border border-line hover:bg-navy-2',
+  dark: 'bg-navy text-white border border-navy-3 hover:bg-navy-2',
   gold: 'bg-gold text-navy hover:bg-[#f0ad00]',
   'outline-light': 'border border-white/30 text-white hover:bg-white/10',
 }
@@ -118,7 +118,7 @@ const toneCls: Record<Tone, string> = {
   err: 'bg-error-soft text-error-ink',
   info: 'bg-cyan-soft text-cyan-ink',
   gold: 'bg-gold-soft text-gold-ink',
-  navy: 'bg-night text-white border border-line',
+  navy: 'bg-navy text-white',
   emerald: 'bg-emerald-soft text-emerald-ink',
 }
 
@@ -473,7 +473,7 @@ export function ProgressBar({ value, max = 100, tone = 'emerald', label, classNa
   const pct = Math.max(0, Math.min(100, (value / max) * 100))
   const color = { emerald: 'bg-emerald', cyan: 'bg-cyan', gold: 'bg-gold', warn: 'bg-warning', err: 'bg-error' }[tone]
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} className={cn('h-2 w-full overflow-hidden rounded-full bg-night/70 border border-line/60', className)}>
+    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} className={cn('h-2 w-full overflow-hidden rounded-full bg-inset border border-line/60', className)}>
       <div className={cn('h-full rounded-full transition-[width] duration-500', color)} style={{ width: `${pct}%` }} />
     </div>
   )

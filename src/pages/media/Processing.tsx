@@ -113,7 +113,7 @@ export default function MediaProcessingPage() {
     <>
       <PageHeader title={tl(video.title)} subtitle={t('تحليل محاكى بالذكاء الاصطناعي — كل الاقتراحات تتطلب مراجعة بشرية.', 'Simulated AI analysis — every suggestion requires human review.')} crumbs={crumbs} badge={<VideoStatusBadge status={video.status} />} />
       <ScreenState requiredRoles={['media_manager', 'academy_owner']}>
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-6">
             <Card className="p-5">
               <AiProgress progress={video.progress} />

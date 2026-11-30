@@ -3,7 +3,7 @@
 Branch: `redesign/cinematic-experience` (local only, **not pushed, not deployed**).
 Run locally: `npm install` then `npm run dev`, and open `http://localhost:5173/mohibino-prototype/`.
 
-Screenshots are in [`screenshots/`](screenshots/). They were captured from the running app at 1440 × 900 (desktop) and 390 × 844 (mobile), in Arabic RTL and English LTR, and they show the settled frame after motion. Some captures use a demo state fast-forwarded to the end of the 17-step journey, which gives Salman a consented profile and a published highlight, so the reel and readiness show real content. The "before journey" captures (onboarding, the first player home) use the clean seed.
+Screenshots are in [`screenshots/`](screenshots/). They were captured from the running app at 1440 × 900 (desktop) and 390 × 844 (mobile), in Arabic RTL and English LTR, and they show the settled frame after motion. Some captures use a demo state fast-forwarded to the end of the 17-step journey, which gives Selim a consented profile and a published highlight, so the reel and readiness show real content. The "before journey" captures (onboarding, the first player home) use the clean seed.
 
 ## Screenshot index
 
@@ -58,7 +58,7 @@ The gallery of every signature component in every state (ready, loading, empty, 
 
 ## Decisions that need your call before Phase 5
 
-1. **Brand asset.** No approved logo file exists in the repository or in our conversation. Every screen uses the existing inline `LogoMark` (the M-portal mark built from the original brief), and I did not create a new one. If an official SVG exists, drop it in and it swaps in one place.
-2. **Dark-only vs. day theme.** The system is dark ("floodlit night"). A light "day" token set is cheap to add for the guardian and admin areas if you want calmer daylight screens.
-3. **Scouts-only limited Talent Passport.** For viewers who aren't verified scouts, the profile keeps v1's privacy rule and shows a sealed passport cover instead of skills. Confirm this rule.
-4. **Rollout order.** The proposed waves are in `03-rollout-plan.md`, starting with Family trust (guardian).
+1. **Brand asset — resolved.** The official assets from commit `7cff73e` are the only logo sources (`LogoMark`, `LogoLockup`, favicon).
+2. **Dark-only vs. day theme — resolved.** A hybrid system: night for cinematic roles, day for guardian, admin, support, academy operations and forms; the academy has a dark hero over light content.
+3. **Talent Passport privacy — resolved.** Tiered: public teaser, verified scouts only with active scout-visibility consent, full for family and academy; contact never shown.
+4. **Rollout order (open).** The proposed waves are in `03-rollout-plan.md`, starting with Family trust (guardian).

@@ -73,7 +73,7 @@ export default function TournamentFixtures() {
       />
       <div className="mb-5"><TournamentPicker tournaments={state.tournaments} value={tr.id} onChange={setTid} /></div>
       <ScreenState requiredRoles={['organizer']} empty={<EmptyState title={t('لا توجد مباريات', 'No fixtures')} />}>
-        <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-5 min-w-0">
             {byDate.length === 0 && <Card><EmptyState compact title={t('لا توجد مباريات بعد', 'No fixtures yet')} action={<Button onClick={openAdd}>{t('إضافة مباراة', 'Add fixture')}</Button>} /></Card>}
             {byDate.map((date) => (

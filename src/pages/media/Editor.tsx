@@ -146,7 +146,7 @@ function Editor({ videoId, crumbs }: { videoId: string; crumbs: { label: string;
             <EmptyState icon={Scissors} title={t('لا توجد لقطات معتمدة', 'No approved clips')} body={t('اطلب من المدرب اعتماد لقطات من هذا الفيديو.', 'Ask the coach to approve clips from this video.')} action={<Button onClick={() => switchRole('coach', `/coach/clips/${video.id}`)}>{t('فتح مراجعة المدرب', 'Open coach review')}</Button>} />
           </Card>
         ) : (
-          <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="space-y-6 min-w-0">
               <Card>
                 <CardHeader

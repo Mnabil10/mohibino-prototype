@@ -165,7 +165,7 @@ export default function InvitationsPage() {
           </>
         }
       >
-        <div className="grid gap-5 md:grid-cols-[1fr_280px]">
+        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_280px]">
           <div className="space-y-4">
             {drafts.length > 0 && (
               <RadioGroup
@@ -217,7 +217,7 @@ export default function InvitationsPage() {
           </div>
           <div>
             <p className="mb-2 flex items-center gap-2 text-[13px] font-bold">{t('معاينة الرسالة', 'Message preview')} <SimTag /></p>
-            <div className="rounded-2xl bg-night p-3">
+            <div className="rounded-2xl bg-inset p-3">
               <div className="rounded-xl rounded-ss-none bg-surface-3 p-3 text-[13px] leading-relaxed shadow-sm">
                 <p className="flex items-center gap-1 font-bold text-emerald-ink"><MessageCircle className="size-4" aria-hidden /> MOHIBINO</p>
                 <p className="mt-1">

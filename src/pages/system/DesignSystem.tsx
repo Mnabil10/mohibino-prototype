@@ -5,7 +5,7 @@ import { useStore } from '../../lib/store'
 import { PageHeader, Breadcrumbs } from '../../components/layout/shell'
 import SignatureGallery from './SignatureGallery'
 import {
-  Avatar, Badge, Button, Card, CardHeader, Checkbox, Chip, DateField, Field, IconButton, Input, Logo, LogoMark, MultiSelect, OtpInput, PasswordInput,
+  Avatar, Badge, Button, Card, CardHeader, Checkbox, Chip, DateField, Field, IconButton, Input, Logo, LogoLockup, LogoMark, MultiSelect, OtpInput, PasswordInput,
   ProgressBar, RadioGroup, SearchInput, Select, SimTag, Stepper, Tabs, Textarea, Toggle,
 } from '../../components/ui/primitives'
 import { Callout, ConfirmDialog, Drawer, EmptyState, ErrorState, LoadingSkeleton, Modal, PermissionDenied, useToast } from '../../components/ui/feedback'
@@ -97,14 +97,14 @@ export default function DesignSystem() {
         <Section id="signature" title={t('المكوّنات المميزة لموهبينو', 'Mohibino signature components')} note={t('كل مكوّن بكل حالاته: جاهز، تحميل، فارغ، خطأ، وتقليل الحركة — وبضوء كل دور.', 'Every component in every state — ready, loading, empty, error, reduced motion — under each role light.')}>
           <SignatureGallery />
         </Section>
-        <Section id="brand" title={t('الهوية البصرية', 'Brand')} note={t('العلامة: بوابة على شكل M، موهبة صاعدة في المساحة السالبة، ونجمة ذهبية للاكتشاف. لا دروع ولا تيجان ولا كؤوس.', 'Mark: an M-shaped open portal, a rising talent in the negative space and a gold discovery star. No shields, crowns or trophies.')}>
+        <Section id="brand" title={t('الهوية البصرية', 'Brand')} note={t('الشعار المعتمد فقط: أيقونة التطبيق والشعار الثنائي اللغة من public/brand. الشعار الكامل للأسطح الفاتحة، والأيقونة مع الاسم للأسطح الداكنة.', 'Approved assets only: the app icon and the bilingual primary lockup from public/brand. Full lockup on light surfaces; icon with the name on dark surfaces.')}>
           <div className="grid gap-4 md:grid-cols-3">
-            <Card className="grid place-items-center p-8"><Logo /></Card>
+            <div data-theme="day" className="grid place-items-center rounded-[var(--radius-card)] border border-line bg-white p-8"><LogoLockup height={64} /></div>
             <Card className="grid place-items-center bg-navy p-8"><Logo inverted /></Card>
             <Card className="flex items-center justify-center gap-6 p-8">
-              <LogoMark size={64} className="text-ink" />
-              <LogoMark size={40} className="text-ink" />
-              <LogoMark size={24} className="text-ink" />
+              <LogoMark size={64} />
+              <LogoMark size={40} />
+              <LogoMark size={24} />
             </Card>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -227,7 +227,7 @@ export default function DesignSystem() {
               <ContactStatusBadge status="pending_academy" /><ContactStatusBadge status="approved" /><ContactStatusBadge status="declined" />
             </div>
             <div className="flex items-center gap-2">
-              {['Salman Al-Otaibi', 'Yousef Al-Harbi', 'Faisal Al-Shammari'].map((n, i) => <Avatar key={n} name={n} hue={i * 90 + 20} />)}
+              {['Selim Mostafa', 'Youssef Hassan', 'Fares Adel'].map((n, i) => <Avatar key={n} name={n} hue={i * 90 + 20} />)}
             </div>
           </Card>
         </Section>

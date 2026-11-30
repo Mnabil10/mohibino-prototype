@@ -29,7 +29,7 @@ export default function BranchesPage() {
       setErr(true)
       return
     }
-    const city = sel.academy(state, acadId)?.city ?? l('الرياض', 'Riyadh')
+    const city = sel.academy(state, acadId)?.city ?? l('القاهرة', 'Cairo')
     actions.addBranch({
       academyId: acadId,
       name: l(form.nameAr, form.nameEn || form.nameAr),

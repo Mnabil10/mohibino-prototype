@@ -184,7 +184,7 @@ export default function Landing() {
         <div className="relative mx-auto flex min-h-[min(88vh,820px)] max-w-5xl flex-col items-center justify-center px-4 pb-16 pt-14 text-center sm:px-6">
           <div className="relative animate-[reveal_0.9s_var(--ease-out)_0.15s_both]">
             <div className="absolute -inset-8 rounded-full bg-emerald/25 blur-3xl" aria-hidden />
-            <LogoMark size={112} className="relative text-white drop-shadow-[0_10px_40px_rgb(0_212_106/0.35)]" />
+            <LogoMark size={112} className="relative drop-shadow-[0_10px_40px_rgb(0_212_106/0.35)]" />
           </div>
           <p className="mt-6 font-en text-[13px] font-extrabold tracking-[0.32em] text-white/60 animate-[rise_0.5s_var(--ease-out)_0.35s_both]">MOHIBINO · موهبينو</p>
           <h1 id="hero-title" className="display mt-4 text-[38px] font-black sm:text-[58px] lg:text-[68px] animate-[rise_0.6s_var(--ease-out)_0.45s_both]">

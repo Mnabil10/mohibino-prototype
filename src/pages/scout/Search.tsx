@@ -383,7 +383,7 @@ function ProspectCard({ player: p, ageGroup, academyShort, isNew, inLens, watche
           ))}
         </ul>
 
-        <dl className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl border border-line bg-night/40 p-2 text-center" aria-label={t('قوة الأدلة', 'Evidence strength')}>
+        <dl className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl border border-line bg-inset p-2 text-center" aria-label={t('قوة الأدلة', 'Evidence strength')}>
           <div><dt className="flex items-center justify-center gap-1 text-[10.5px] font-bold text-ink-3"><Film className="size-3" aria-hidden />{t('لقطات', 'Clips')}</dt><dd className="text-[14px] font-black num">{n(ev.clips.length)}</dd></div>
           <div><dt className="flex items-center justify-center gap-1 text-[10.5px] font-bold text-ink-3"><Target className="size-3" aria-hidden />{t('تقييمات', 'Assess.')}</dt><dd className="text-[14px] font-black num">{n(ev.evaluations.length)}</dd></div>
           <div><dt className="flex items-center justify-center gap-1 text-[10.5px] font-bold text-ink-3"><NotebookPen className="size-3" aria-hidden />{t('ملاحظات', 'Notes')}</dt><dd className="text-[14px] font-black num">{n(ev.notes.length)}</dd></div>

@@ -74,7 +74,7 @@ export default function SignUp() {
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('رقم الجوال', 'Mobile number')} htmlFor="su-phone" error={errors.phone} required>
-            <Input id="su-phone" dir="ltr" inputMode="tel" placeholder="+966 5X XXX XXXX" value={form.phone} onChange={set('phone')} aria-invalid={!!errors.phone} className="text-start" />
+            <Input id="su-phone" dir="ltr" inputMode="tel" placeholder="+20 1X XXXX XXXX" value={form.phone} onChange={set('phone')} aria-invalid={!!errors.phone} className="text-start" />
           </Field>
           <Field label={t('البريد الإلكتروني (اختياري)', 'Email (optional)')} htmlFor="su-email" error={errors.email}>
             <Input id="su-email" dir="ltr" type="email" value={form.email} onChange={set('email')} aria-invalid={!!errors.email} className="text-start" />

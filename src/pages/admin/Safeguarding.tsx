@@ -84,7 +84,7 @@ export default function AdminSafeguarding() {
 
         <Card className="mt-6">
           <CardHeader title={t('سجل التدقيق', 'Audit log')} subtitle={t(`${filtered.length} سجل`, `${filtered.length} entries`)} icon={ScrollText} />
-          <div className="grid gap-3 border-y border-line p-4 sm:grid-cols-[1fr_220px]">
+          <div className="grid gap-3 border-y border-line p-4 sm:grid-cols-[minmax(0,1fr)_220px]">
             <SearchInput label={t('بحث في السجل', 'Search log')} placeholder={t('ابحث بالمنفذ أو الإجراء أو الهدف…', 'Search actor, action or target…')} value={q} onChange={(v) => { setQ(v); setPage(1) }} />
             <Select aria-label={t('الفئة', 'Category')} value={cat} onChange={(e) => { setCat(e.target.value); setPage(1) }} options={[{ value: '', label: t('كل الفئات', 'All categories') }, ...(Object.keys(catLabel) as AuditEntry['category'][]).map((k) => ({ value: k, label: catLabel[k][1] }))]} />
           </div>

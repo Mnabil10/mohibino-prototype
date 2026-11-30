@@ -65,7 +65,7 @@ export default function PlayerProfileEditPage() {
     <>
       <PageHeader title={t('تعديل الملف الرياضي', 'Edit sports profile')} subtitle={t('حدّث معلوماتك الرياضية. بعض الحقول تديرها الأكاديمية أو ولي الأمر.', 'Update your sports information. Some fields are managed by the academy or your guardian.')} crumbs={[{ label: t('لوحتي', 'My dashboard'), to: '/player' }, { label: t('الملف الرياضي', 'Sports profile') }]} />
       <ScreenState requiredRoles={['player']}>
-        <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-6 min-w-0">
             <Card>
               <CardHeader title={t('المعلومات الرياضية', 'Sports information')} icon={UserCircle} />

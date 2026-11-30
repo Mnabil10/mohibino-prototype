@@ -1,13 +1,25 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Bell, ChevronLeft, Home, LogOut, Map, Menu, Palette } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
-import { ROLES, rolesForArea, type Area } from '../../lib/roles'
+import { ROLES, rolesForArea, themeForRole, type Area, type RoleId, type Theme } from '../../lib/roles'
 import { Avatar, IconButton, LinkButton, Logo, cn } from '../ui/primitives'
 import { ActionDock, CommandBar } from './command'
 import { Drawer, PermissionDenied } from '../ui/feedback'
 import { useSwitchRole } from './prototype'
+
+/* ---------------- Theme ---------------- */
+
+/** Sets the hybrid theme (and role light) on <html> so portals — modals, drawers — follow it too. */
+export function useDocumentTheme(theme: Theme, role?: RoleId) {
+  useLayoutEffect(() => {
+    const el = document.documentElement
+    el.dataset.theme = theme
+    if (role) el.dataset.role = role
+    else delete el.dataset.role
+  }, [theme, role])
+}
 
 /* ---------------- Page header & breadcrumbs ---------------- */
 
@@ -61,7 +73,7 @@ function RailLink({ to, end, icon: Icon, children, onNavigate }: { to: string; e
       className={({ isActive }) =>
         cn(
           'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-bold transition-colors',
-          isActive ? 'bg-[rgb(var(--role-a-rgb)/0.14)] text-white' : 'text-ink-2 hover:bg-white/[0.05] hover:text-ink',
+          isActive ? 'bg-[rgb(var(--role-a-rgb)/0.14)] text-white' : 'text-ink-2 hover:bg-ink/[0.06] hover:text-ink',
         )
       }
     >
@@ -92,10 +104,10 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         <p className="px-3 pb-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-3">{t('مرجع النموذج', 'Prototype')}</p>
         <RailLink to="/journeys" icon={Map} onNavigate={onNavigate}>{t('خريطة الرحلات', 'Journey map')}</RailLink>
         <RailLink to="/design-system" icon={Palette} onNavigate={onNavigate}>{t('نظام التجربة', 'Experience system')}</RailLink>
-        <Link to="/" onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-bold text-ink-2 hover:bg-white/[0.05] hover:text-ink">
+        <Link to="/" onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-bold text-ink-2 hover:bg-ink/[0.06] hover:text-ink">
           <Home className="size-[18px]" aria-hidden /> {t('الموقع العام', 'Public website')}
         </Link>
-        <Link to="/auth/role" onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-bold text-ink-2 hover:bg-white/[0.05] hover:text-ink">
+        <Link to="/auth/role" onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-bold text-ink-2 hover:bg-ink/[0.06] hover:text-ink">
           <LogOut className="size-[18px] rtl:-scale-x-100" aria-hidden /> {t('تبديل الدور', 'Switch role')}
         </Link>
       </nav>
@@ -134,11 +146,12 @@ export function AppShell({ area }: { area: Area }) {
   const loc = useLocation()
   const role = ROLES[state.role]
   const allowed = role.areas.includes(area)
+  useDocumentTheme(themeForRole(state.role), state.role)
 
   return (
     <div data-role={state.role} className="min-h-[calc(100vh-var(--tb))] bg-canvas lg:grid lg:grid-cols-[256px_1fr]">
       {/* Stadium rail (desktop) */}
-      <aside className="sticky top-[var(--tb)] hidden h-[calc(100vh-var(--tb))] flex-col gap-4 overflow-y-auto border-e border-line bg-night px-3 py-5 scrollbar-thin lg:flex">
+      <aside data-theme="night" data-role={state.role} className="sticky top-[var(--tb)] hidden h-[calc(100vh-var(--tb))] flex-col gap-4 overflow-y-auto border-e border-line bg-night px-3 py-5 scrollbar-thin lg:flex">
         <Link to={role.home} className="px-2" aria-label={t('موهبينو — الرئيسية', 'MOHIBINO — home')}>
           <Logo inverted />
         </Link>
@@ -162,7 +175,7 @@ export function AppShell({ area }: { area: Area }) {
       <ActionDock onMore={() => setMenu(true)} />
 
       <Drawer open={menu} onClose={() => setMenu(false)} title={t('القائمة', 'Menu')}>
-        <div data-role={state.role} className="-mx-5 -my-4 flex min-h-full flex-col gap-4 bg-night p-4">
+        <div data-theme="night" data-role={state.role} className="-mx-5 -my-4 flex min-h-full flex-col gap-4 bg-night p-4">
           <RoleCard />
           <SideNav onNavigate={() => setMenu(false)} />
         </div>
@@ -252,6 +265,7 @@ export function PublicFooter() {
 }
 
 export function PublicLayout() {
+  useDocumentTheme('night')
   return (
     <div className="flex min-h-[calc(100vh-var(--tb))] flex-col">
       <PublicHeader />
@@ -267,6 +281,7 @@ export function PublicLayout() {
 
 export function AuthLayout() {
   const { t } = useI18n()
+  useDocumentTheme('day')
   return (
     <div className="grid min-h-[calc(100vh-var(--tb))] lg:grid-cols-[1fr_minmax(0,1.1fr)]">
       <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden pitch-bg p-10 text-white">
@@ -292,6 +307,9 @@ export function ReferenceLayout() {
   const { t } = useI18n()
   const { state } = useStore()
   const { tl } = useI18n()
+  const { pathname } = useLocation()
+  // Forms (academy onboarding) and day roles' notifications use the calm theme.
+  useDocumentTheme(pathname.startsWith('/onboarding') || (pathname === '/notifications' && themeForRole(state.role) === 'day') ? 'day' : 'night', state.role)
   return (
     <div className="min-h-[calc(100vh-var(--tb))]">
       <header className="sticky top-[var(--tb)] z-40 border-b border-line bg-surface/95 backdrop-blur">

@@ -11,11 +11,11 @@ import { BarChart, DataTable, ProgressCard } from '../../components/ui/data'
 type Plan = { id: Organization['plan']; name: L; price: number; players: string; ai: string; storage: string; features: L[]; popular?: boolean }
 
 const PLANS: Plan[] = [
-  { id: 'starter', name: { ar: 'البداية', en: 'Starter' }, price: 490, players: '60', ai: '300', storage: '200 GB', features: [{ ar: 'ملفات لاعبين وموافقات', en: 'Player profiles & consent' }, { ar: 'فريقان', en: '2 teams' }, { ar: 'نشر على يوتيوب', en: 'YouTube publishing' }] },
-  { id: 'pro', name: { ar: 'أكاديمية برو', en: 'Academy Pro' }, price: 1290, players: '250', ai: '1,200', storage: '1 TB', popular: true, features: [{ ar: 'فرق غير محدودة', en: 'Unlimited teams' }, { ar: 'مراجعة مقاطع الذكاء الاصطناعي', en: 'AI clip review' }, { ar: 'تقارير تطور اللاعبين', en: 'Development reports' }, { ar: 'طلبات الكشافين', en: 'Scout requests' }] },
-  { id: 'elite', name: { ar: 'النخبة', en: 'Elite' }, price: 2890, players: '∞', ai: '3,000', storage: '5 TB', features: [{ ar: 'فروع متعددة', en: 'Multi-branch' }, { ar: 'تحليلات متقدمة', en: 'Advanced analytics' }, { ar: 'مدير حساب مخصص', en: 'Dedicated success manager' }] },
-  { id: 'club', name: { ar: 'نادٍ / كشافة', en: 'Club / Scouting' }, price: 990, players: '—', ai: '—', storage: '—', features: [{ ar: 'بحث متقدم ومقارنة', en: 'Advanced search & compare' }, { ar: 'قوائم مختصرة', en: 'Shortlists' }, { ar: 'طلبات تواصل موثقة', en: 'Verified contact requests' }] },
-  { id: 'event', name: { ar: 'فعاليات', en: 'Events' }, price: 1890, players: '—', ai: '2,000', storage: '2 TB', features: [{ ar: 'إدارة البطولات', en: 'Tournament management' }, { ar: 'تغطية إعلامية', en: 'Media coverage' }, { ar: 'صفحة بطولة عامة', en: 'Public tournament page' }] },
+  { id: 'starter', name: { ar: 'البداية', en: 'Starter' }, price: 2900, players: '60', ai: '300', storage: '200 GB', features: [{ ar: 'ملفات لاعبين وموافقات', en: 'Player profiles & consent' }, { ar: 'فريقان', en: '2 teams' }, { ar: 'نشر على يوتيوب', en: 'YouTube publishing' }] },
+  { id: 'pro', name: { ar: 'أكاديمية برو', en: 'Academy Pro' }, price: 7900, players: '250', ai: '1,200', storage: '1 TB', popular: true, features: [{ ar: 'فرق غير محدودة', en: 'Unlimited teams' }, { ar: 'مراجعة مقاطع الذكاء الاصطناعي', en: 'AI clip review' }, { ar: 'تقارير تطور اللاعبين', en: 'Development reports' }, { ar: 'طلبات الكشافين', en: 'Scout requests' }] },
+  { id: 'elite', name: { ar: 'النخبة', en: 'Elite' }, price: 17900, players: '∞', ai: '3,000', storage: '5 TB', features: [{ ar: 'فروع متعددة', en: 'Multi-branch' }, { ar: 'تحليلات متقدمة', en: 'Advanced analytics' }, { ar: 'مدير حساب مخصص', en: 'Dedicated success manager' }] },
+  { id: 'club', name: { ar: 'نادٍ / كشافة', en: 'Club / Scouting' }, price: 5900, players: '—', ai: '—', storage: '—', features: [{ ar: 'بحث متقدم ومقارنة', en: 'Advanced search & compare' }, { ar: 'قوائم مختصرة', en: 'Shortlists' }, { ar: 'طلبات تواصل موثقة', en: 'Verified contact requests' }] },
+  { id: 'event', name: { ar: 'فعاليات', en: 'Events' }, price: 9900, players: '—', ai: '2,000', storage: '2 TB', features: [{ ar: 'إدارة البطولات', en: 'Tournament management' }, { ar: 'تغطية إعلامية', en: 'Media coverage' }, { ar: 'صفحة بطولة عامة', en: 'Public tournament page' }] },
 ]
 
 export default function AdminPlans() {
@@ -41,7 +41,7 @@ export default function AdminPlans() {
                 <h2 className="text-[16px] font-extrabold">{tl(p.name)}</h2>
                 {p.popular && <Badge tone="emerald">{t('الأكثر طلبًا', 'Most popular')}</Badge>}
               </div>
-              <p className="mt-2"><span className="text-[26px] font-extrabold num">{n(p.price)}</span> <span className="text-[12.5px] text-ink-2">{t('ر.س / شهريًا', 'SAR / month')}</span></p>
+              <p className="mt-2"><span className="text-[26px] font-extrabold num">{n(p.price)}</span> <span className="text-[12.5px] text-ink-2">{t('ج.م / شهريًا', 'EGP / month')}</span></p>
               <dl className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-canvas p-2 text-center text-[11px]">
                 <div><dt className="text-ink-2">{t('لاعبون', 'Players')}</dt><dd className="font-extrabold num">{p.players}</dd></div>
                 <div><dt className="text-ink-2">{t('دقائق AI', 'AI min')}</dt><dd className="font-extrabold num">{p.ai}</dd></div>
@@ -57,7 +57,7 @@ export default function AdminPlans() {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-2">
-            <CardHeader title={t('الاشتراكات', 'Subscriptions')} subtitle={t(`إيراد شهري متكرر تقديري: ${n(mrr)} ر.س`, `Estimated MRR: SAR ${n(mrr)}`)} />
+            <CardHeader title={t('الاشتراكات', 'Subscriptions')} subtitle={t(`إيراد شهري متكرر تقديري: ${n(mrr)} ج.م`, `Estimated MRR: EGP ${n(mrr)}`)} />
             <DataTable<Organization>
               caption={t('اشتراكات المنظمات', 'Organization subscriptions')}
               rows={orgs}
@@ -66,7 +66,7 @@ export default function AdminPlans() {
               columns={[
                 { key: 'org', header: t('المنظمة', 'Organization'), mobileHidden: true, render: (o) => <span className="font-bold">{tl(o.name)}</span> },
                 { key: 'plan', header: t('الباقة', 'Plan'), render: (o) => tl(planOf(o)?.name) },
-                { key: 'price', header: t('شهريًا', 'Monthly'), render: (o) => <span className="num">{n(planOf(o)?.price ?? 0)} {t('ر.س', 'SAR')}</span> },
+                { key: 'price', header: t('شهريًا', 'Monthly'), render: (o) => <span className="num">{n(planOf(o)?.price ?? 0)} {t('ج.م', 'EGP')}</span> },
                 { key: 'renew', header: t('التجديد', 'Renewal'), render: (o) => (o.status === 'active' ? t('تلقائي', 'Auto') : <Badge tone="warn">{t('معلق', 'On hold')}</Badge>) },
                 { key: 'act', header: t('الحصة', 'Quota'), render: (o) => (o.aiMinutesQuota ? <Button size="sm" variant="secondary" icon={SlidersHorizontal} onClick={() => { setAdjust(o); setQuota(String(o.aiMinutesQuota)) }}>{t('تعديل الحصة', 'Adjust quota')}</Button> : <span className="text-ink-2">—</span>) },
               ]}

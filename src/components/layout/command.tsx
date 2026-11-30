@@ -234,13 +234,13 @@ export function CommandBar({ onMenu }: { onMenu: () => void }) {
             <kbd className="hidden rounded-md border border-line px-1.5 text-[10.5px] font-bold text-ink-3 lg:inline" dir="ltr">Ctrl K</kbd>
           </button>
           <div className="relative">
-            <button type="button" onClick={() => setTray((v) => !v)} aria-expanded={tray} aria-haspopup="dialog" aria-label={t(`الإشعارات: ${urgent} تحتاج قرارك، ${unread} غير مقروءة`, `Notifications: ${urgent} need action, ${unread} unread`)} className="relative grid size-10 place-items-center rounded-xl text-ink hover:bg-white/[0.06]">
+            <button type="button" onClick={() => setTray((v) => !v)} aria-expanded={tray} aria-haspopup="dialog" aria-label={t(`الإشعارات: ${urgent} تحتاج قرارك، ${unread} غير مقروءة`, `Notifications: ${urgent} need action, ${unread} unread`)} className="relative grid size-10 place-items-center rounded-xl text-ink hover:bg-ink/[0.06]">
               <Bell className="size-[18px]" aria-hidden />
               {unread > 0 && <span className={cn('absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold num', urgent ? 'bg-warning text-navy' : 'bg-cyan text-navy')}>{unread}</span>}
             </button>
             {tray && <NotificationTray onClose={() => setTray(false)} />}
           </div>
-          <Link to="/auth/role" className="flex items-center gap-2 rounded-xl p-1 hover:bg-white/[0.06]" title={t('تبديل الدور (محاكاة)', 'Switch role (simulated)')} aria-label={t(`${role.persona.ar} — ${role.label.ar}. تبديل الدور`, `${role.persona.en} — ${role.label.en}. Switch role`)}>
+          <Link to="/auth/role" className="flex items-center gap-2 rounded-xl p-1 hover:bg-ink/[0.06]" title={t('تبديل الدور (محاكاة)', 'Switch role (simulated)')} aria-label={t(`${role.persona.ar} — ${role.label.ar}. تبديل الدور`, `${role.persona.en} — ${role.label.en}. Switch role`)}>
             <Avatar name={role.persona.en} hue={(state.role.length * 47) % 360} size={34} />
             <span className="hidden min-w-0 xl:block">
               <span className="block truncate text-[13px] font-bold leading-tight">{tl(role.persona)}</span>

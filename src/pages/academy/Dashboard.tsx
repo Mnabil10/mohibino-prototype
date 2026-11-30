@@ -64,7 +64,7 @@ export default function AcademyDashboardPage() {
   const steps = [
     { id: 'profile', label: t('ملف الأكاديمية', 'Academy profile'), done: state.onboardingDone, to: '/onboarding/academy' },
     { id: 'team', label: t('فريق جديد', 'New team'), done: state.teams.some((x) => !SEED_TEAMS.includes(x.id)), to: '/academy/teams' },
-    { id: 'invite', label: t('دعوة سلمان وأسرته', 'Invite Salman & family'), done: !!salman && salman.status !== 'draft', to: '/academy/invitations' },
+    { id: 'invite', label: t('دعوة سليم وأسرته', 'Invite Selim & family'), done: !!salman && salman.status !== 'draft', to: '/academy/invitations' },
     { id: 'consent', label: t('موافقة ولي الأمر', 'Guardian consent'), done: !!salman?.consent.profile, to: '/academy/invitations' },
     { id: 'upload', label: t('رفع مباراة', 'Upload a match'), done: newVideos.length > 0, to: '/media/upload' },
     { id: 'review', label: t('مراجعة المدرب', 'Coach review'), done: newVideos.some((v) => !['processing', 'review'].includes(v.status)), to: '/coach/clips' },
@@ -135,7 +135,7 @@ export default function AcademyDashboardPage() {
                       <span className="absolute inset-x-0 bottom-0 bg-[rgb(var(--role-a-rgb)/0.12)] transition-[height] duration-700" style={{ height: `${(f.value / maxFunnel) * 100}%` }} aria-hidden />
                       <span className="relative flex items-center justify-between gap-2 text-[11px] font-bold text-ink-3">
                         <span className="num">{n(i + 1)}</span>
-                        {conv !== null && <span className="rounded-full bg-night/60 px-1.5 num" title={t('من إجمالي المسجّلين', 'of all registered players')}>{n(conv)}%</span>}
+                        {conv !== null && <span className="rounded-full bg-inset px-1.5 num" title={t('من إجمالي المسجّلين', 'of all registered players')}>{n(conv)}%</span>}
                       </span>
                       <span className="relative mt-1 text-[28px] font-black leading-none num">{n(f.value)}</span>
                       <span className="relative mt-1 text-[13px] font-extrabold">{tl(f.label)}</span>
@@ -152,7 +152,7 @@ export default function AcademyDashboardPage() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-6">
             {/* Journey checklist */}
-            <StageSection id="journey-h" kicker={t('رحلة العرض الأساسية', 'Primary demo journey')} title={t(`أُنجز ${n(steps.filter((s) => s.done).length)} من ${n(steps.length)} خطوات الأكاديمية`, `${steps.filter((s) => s.done).length} of ${steps.length} academy steps done`)} meaning={t('خطوات الأكاديمية في رحلة سلمان من الدعوة حتى طلب الكشّاف.', 'The academy’s part in Salman’s journey, from invitation to the scout request.')} action={nextStep && <LinkButton size="sm" to={nextStep.to} iconEnd={ArrowRight}>{t('الخطوة التالية', 'Next step')}</LinkButton>}>
+            <StageSection id="journey-h" kicker={t('رحلة العرض الأساسية', 'Primary demo journey')} title={t(`أُنجز ${n(steps.filter((s) => s.done).length)} من ${n(steps.length)} خطوات الأكاديمية`, `${steps.filter((s) => s.done).length} of ${steps.length} academy steps done`)} meaning={t('خطوات الأكاديمية في رحلة سليم من الدعوة حتى طلب الكشّاف.', 'The academy’s part in Selim’s journey, from invitation to the scout request.')} action={nextStep && <LinkButton size="sm" to={nextStep.to} iconEnd={ArrowRight}>{t('الخطوة التالية', 'Next step')}</LinkButton>}>
               <JourneyRail status={status} stages={rail} label={t('رحلة العرض الأساسية', 'Primary demo journey')} />
             </StageSection>
 
@@ -172,7 +172,7 @@ export default function AcademyDashboardPage() {
                             <span className="block truncate text-[14px] font-extrabold">{tl(h.team.name)}</span>
                             <span className="block truncate text-[11.5px] text-ink-3">{tl(h.team.coachName)}</span>
                           </span>
-                          <span className="shrink-0 rounded-full bg-night/60 px-2 py-0.5 text-[11px] font-bold text-ink-2">{h.team.ageGroup}</span>
+                          <span className="shrink-0 rounded-full bg-inset px-2 py-0.5 text-[11px] font-bold text-ink-2">{h.team.ageGroup}</span>
                         </div>
                         <div className="mt-3 space-y-2">
                           <HealthBar label={t('الحضور', 'Attendance')} value={h.attendance} />

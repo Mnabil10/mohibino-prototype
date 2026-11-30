@@ -34,6 +34,7 @@
   --color-surface-3: #16315f;
   --color-line: #1d3866;
   --color-line-strong: #2b4c82;
+  --color-inset: rgb(2 10 26 / 0.5);
 
   /* Text — AA or better on surface and canvas */
   --color-ink: #edf3fb;     /* 15.4:1 on surface */
@@ -235,14 +236,81 @@ html[lang='en'] .display { line-height: 1.08; letter-spacing: -0.02em; }
 /* Stagger helper: style={{'--i': n}} */
 .stagger > * { animation: rise 0.42s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
 
-/* ---------- Role identity ---------- */
-[data-role] { --role-a: var(--color-emerald); --role-b: var(--color-gold); --role-a-rgb: 0 212 106; --role-ink: var(--color-emerald-ink); }
-[data-role='coach'] { --role-a: var(--color-cyan); --role-b: var(--color-emerald); --role-a-rgb: 0 174 239; --role-ink: var(--color-cyan-ink); }
-[data-role='media_manager'] { --role-a: var(--color-cyan); --role-b: var(--color-gold); --role-a-rgb: 0 174 239; --role-ink: var(--color-cyan-ink); }
-[data-role='scout'] { --role-a: var(--color-gold); --role-b: var(--color-cyan); --role-a-rgb: 255 184 0; --role-ink: var(--color-gold-ink); }
-[data-role='organizer'] { --role-a: var(--color-gold); --role-b: var(--color-emerald); --role-a-rgb: 255 184 0; --role-ink: var(--color-gold-ink); }
-[data-role='guardian'] { --role-a: var(--color-sky); --role-b: var(--color-gold); --role-a-rgb: 143 220 250; --role-ink: var(--color-sky); }
-[data-role='platform_admin'], [data-role='support'] { --role-a: var(--color-cyan); --role-b: var(--color-emerald); --role-a-rgb: 0 174 239; --role-ink: var(--color-cyan-ink); }
+/* ---------- Role identity ----------
+   Each role keeps one accent light in both themes. --role-ink is the
+   text-safe tint of that light and is resolved per theme below. */
+[data-role] { --role-a: #00d46a; --role-b: #ffb800; --role-a-rgb: 0 212 106; --role-ink-night: #3fe895; --role-ink-day: #007a3d; }
+[data-role='coach'] { --role-a: #00aeef; --role-b: #00d46a; --role-a-rgb: 0 174 239; --role-ink-night: #5cccf6; --role-ink-day: #00668c; }
+[data-role='media_manager'] { --role-a: #00aeef; --role-b: #ffb800; --role-a-rgb: 0 174 239; --role-ink-night: #5cccf6; --role-ink-day: #00668c; }
+[data-role='scout'] { --role-a: #ffb800; --role-b: #00aeef; --role-a-rgb: 255 184 0; --role-ink-night: #ffcc4d; --role-ink-day: #8a5a00; }
+[data-role='organizer'] { --role-a: #ffb800; --role-b: #00d46a; --role-a-rgb: 255 184 0; --role-ink-night: #ffcc4d; --role-ink-day: #8a5a00; }
+[data-role='guardian'] { --role-a: #4cc3f2; --role-b: #ffb800; --role-a-rgb: 76 195 242; --role-ink-night: #8fdcfa; --role-ink-day: #0b6fa4; }
+[data-role='platform_admin'], [data-role='support'] { --role-a: #00aeef; --role-b: #00d46a; --role-a-rgb: 0 174 239; --role-ink-night: #5cccf6; --role-ink-day: #00668c; }
+
+/* ---------- Hybrid themes ----------
+   night (default, :root) — public site, player, coach, media, scout, tournament.
+   day   (html[data-theme=day]) — guardian, admin, support, academy operations, forms.
+   [data-theme=night] re-applies the cinematic layer inside a day page
+   (stadium rail, Spotlight Hero, Talent Passport cover). */
+:root, [data-role] { --role-ink: var(--role-ink-night, #3fe895); }
+
+[data-theme='day'] {
+  color-scheme: light;
+  --color-canvas: #f3f6fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f7fb;
+  --color-surface-3: #e7eef6;
+  --color-line: #dbe4ee;
+  --color-line-strong: #c2d0de;
+  --color-inset: #eef3f8;
+  --color-ink: #0b1220;
+  --color-ink-2: #46586f;
+  --color-ink-3: #5f7189;
+  --color-emerald-ink: #007a3d;
+  --color-emerald-soft: rgb(0 212 106 / 0.13);
+  --color-cyan-ink: #00668c;
+  --color-cyan-soft: rgb(0 174 239 / 0.12);
+  --color-gold-ink: #8a5a00;
+  --color-gold-soft: rgb(255 184 0 / 0.16);
+  --color-sky: #0b6fa4;
+  --color-success-ink: #15803d;
+  --color-warning-ink: #9a4f00;
+  --color-error-ink: #b91c1c;
+  --shadow-card: 0 1px 2px rgb(6 26 58 / 0.06), 0 6px 20px rgb(6 26 58 / 0.05);
+  --shadow-pop: 0 18px 50px rgb(6 26 58 / 0.18);
+}
+[data-theme='day'], [data-theme='day'] [data-role] { --role-ink: var(--role-ink-day, #007a3d); }
+
+[data-theme='night'] {
+  color-scheme: dark;
+  --color-canvas: #04102a;
+  --color-surface: #0a1d3f;
+  --color-surface-2: #0f2650;
+  --color-surface-3: #16315f;
+  --color-line: #1d3866;
+  --color-line-strong: #2b4c82;
+  --color-inset: rgb(2 10 26 / 0.5);
+  --color-ink: #edf3fb;
+  --color-ink-2: #9fb3cf;
+  --color-ink-3: #7389ab;
+  --color-emerald-ink: #3fe895;
+  --color-emerald-soft: rgb(0 212 106 / 0.14);
+  --color-cyan-ink: #5cccf6;
+  --color-cyan-soft: rgb(0 174 239 / 0.14);
+  --color-gold-ink: #ffcc4d;
+  --color-gold-soft: rgb(255 184 0 / 0.14);
+  --color-sky: #8fdcfa;
+  --color-success-ink: #5ee08f;
+  --color-warning-ink: #fbbf5a;
+  --color-error-ink: #ff8a8a;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px rgb(0 0 0 / 0.28);
+  --shadow-pop: 0 24px 60px rgb(0 0 0 / 0.55);
+  color: var(--color-ink);
+}
+[data-theme='night'], [data-theme='day'] [data-theme='night'], [data-theme='day'] [data-theme='night'] [data-role] { --role-ink: var(--role-ink-night, #3fe895); }
+
+[data-theme='day'] .skeleton { background: linear-gradient(90deg, #e6edf4 0px, #f3f7fa 120px, #e6edf4 240px); background-size: 800px 100%; }
+html[data-theme='day'] body { background: var(--color-canvas); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

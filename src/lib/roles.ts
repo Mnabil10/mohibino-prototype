@@ -64,7 +64,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   academy_owner: {
     id: 'academy_owner',
     label: l('مالك الأكاديمية', 'Academy Owner'),
-    persona: l('فهد السبيعي', 'Fahad Al-Subaie'),
+    persona: l('أحمد منصور', 'Ahmed Mansour'),
     description: l('يدير الأكاديمية والفرق والدعوات والموافقات', 'Runs the academy, teams, invitations and approvals'),
     home: '/academy',
     areas: ['academy', 'coach', 'media'],
@@ -74,7 +74,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   ops_manager: {
     id: 'ops_manager',
     label: l('مدير العمليات', 'Operations Manager'),
-    persona: l('نورة القحطاني', 'Noura Al-Qahtani'),
+    persona: l('منى عبد العزيز', 'Mona Abdelaziz'),
     description: l('يتابع التسجيل والدعوات والجداول اليومية', 'Handles registration, invitations and daily schedules'),
     home: '/academy',
     areas: ['academy'],
@@ -84,7 +84,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   coach: {
     id: 'coach',
     label: l('المدرب', 'Coach'),
-    persona: l('ك. ماجد الشهري', 'Coach Majed Al-Shehri'),
+    persona: l('ك. ماجد سليمان', 'Coach Maged Soliman'),
     description: l('يقيّم اللاعبين ويراجع مقاطع الذكاء الاصطناعي', 'Assesses players and reviews AI clips'),
     home: '/coach',
     areas: ['coach'],
@@ -94,7 +94,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   media_manager: {
     id: 'media_manager',
     label: l('مدير المحتوى', 'Media Manager'),
-    persona: l('ريم الدوسري', 'Reem Al-Dossary'),
+    persona: l('ريم سامي', 'Reem Samy'),
     description: l('يرفع المباريات ويبني الملخصات وينشرها', 'Uploads matches, builds and publishes highlights'),
     home: '/media',
     areas: ['media'],
@@ -104,7 +104,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   player: {
     id: 'player',
     label: l('اللاعب', 'Player'),
-    persona: l('سلمان العتيبي', 'Salman Al-Otaibi'),
+    persona: l('سليم مصطفى', 'Selim Mostafa'),
     description: l('يتابع ملفه الرياضي ومقاطعه وإنجازاته', 'Follows his sports profile, clips and achievements'),
     home: '/player',
     areas: ['player'],
@@ -119,7 +119,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   guardian: {
     id: 'guardian',
     label: l('ولي الأمر', 'Parent / Guardian'),
-    persona: l('عبدالله العتيبي', 'Abdullah Al-Otaibi'),
+    persona: l('مصطفى عبد الحميد', 'Mostafa Abdelhamid'),
     description: l('يمنح الموافقات ويتحكم بالخصوصية وطلبات التواصل', 'Grants consent, controls privacy and contact requests'),
     home: '/guardian',
     areas: ['guardian'],
@@ -134,7 +134,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   scout: {
     id: 'scout',
     label: l('الكشّاف / النادي', 'Scout / Club'),
-    persona: l('خالد المطيري', 'Khalid Al-Mutairi'),
+    persona: l('خالد عز الدين', 'Khaled Ezzeldin'),
     description: l('يكتشف المواهب ويقارنها ويطلب التواصل عبر الأكاديمية', 'Discovers, compares and requests contact via academies'),
     home: '/scout',
     areas: ['scout'],
@@ -150,7 +150,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   organizer: {
     id: 'organizer',
     label: l('منظم البطولات', 'Tournament Organizer'),
-    persona: l('سعد الغامدي', 'Saad Al-Ghamdi'),
+    persona: l('شريف الدسوقي', 'Sherif El-Desouky'),
     description: l('ينشئ البطولات ويدير الجداول والمحتوى', 'Creates tournaments, manages fixtures and media'),
     home: '/tournament',
     areas: ['tournament'],
@@ -165,7 +165,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   platform_admin: {
     id: 'platform_admin',
     label: l('مدير المنصة', 'Platform Admin'),
-    persona: l('هيفاء الزهراني', 'Haifa Al-Zahrani'),
+    persona: l('هبة الزيات', 'Heba El-Zayat'),
     description: l('يدير المنظمات والاشتراكات واستخدام الذكاء الاصطناعي', 'Manages organizations, plans and AI usage'),
     home: '/admin',
     areas: ['admin'],
@@ -181,7 +181,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   support: {
     id: 'support',
     label: l('الدعم والامتثال', 'Support & Compliance'),
-    persona: l('تركي العنزي', 'Turki Al-Anazi'),
+    persona: l('طارق البنا', 'Tarek El-Banna'),
     description: l('يراجع البلاغات والموافقات وسجل التدقيق', 'Reviews reports, consents and the audit log'),
     home: '/admin/safeguarding',
     areas: ['admin'],
@@ -201,3 +201,8 @@ export const ROLE_LIST = Object.values(ROLES)
 export function rolesForArea(area: Area): RoleId[] {
   return ROLE_LIST.filter((r) => r.areas.includes(area)).map((r) => r.id)
 }
+
+/** Hybrid experience: calm "day" surfaces for decision- and data-heavy roles, cinematic "night" for the rest. */
+export type Theme = 'day' | 'night'
+const DAY_ROLES: RoleId[] = ['guardian', 'platform_admin', 'support', 'academy_owner', 'ops_manager']
+export const themeForRole = (role: RoleId): Theme => (DAY_ROLES.includes(role) ? 'day' : 'night')

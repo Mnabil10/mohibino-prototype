@@ -51,7 +51,7 @@ export default function Otp() {
       <h1 className="mt-5 text-[26px] font-extrabold">{t('أدخل رمز التحقق', 'Enter verification code')}</h1>
       <p className="mt-1 text-[14px] text-ink-2">
         {t('أرسلنا رمزًا من ٦ أرقام إلى', 'We sent a 6-digit code to')}{' '}
-        <b className="text-ink num" dir="ltr">{via === 'email' ? 'f•••@academy.example' : '+966 5• ••• •412'}</b>
+        <b className="text-ink num" dir="ltr">{via === 'email' ? 'f•••@academy.example' : '+20 1• •••• •412'}</b>
       </p>
       <form onSubmit={verify} noValidate className="mt-8 space-y-5">
         <OtpInput value={code} onChange={(v) => { setCode(v); if (error) setError('') }} label={t('رمز التحقق', 'Verification code')} />

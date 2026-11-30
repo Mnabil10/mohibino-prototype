@@ -262,11 +262,11 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         return {
           ...s,
           contactRequests: [
-            { id, ...input, scoutName: l('خالد المطيري', 'Khalid Al-Mutairi'), club: l('نادي المدار الرياضي', 'Al Madar Sports Club'), status: 'pending_academy', createdAt: nowIso(), history: [{ at: nowIso(), actor: l('خالد المطيري — نادي المدار', 'Khalid Al-Mutairi — Al Madar'), action: l('أرسل طلب تواصل عبر الأكاديمية', 'Submitted a contact request via the academy'), tone: 'info' }] },
+            { id, ...input, scoutName: l('خالد عز الدين', 'Khaled Ezzeldin'), club: l('نادي المدار الرياضي', 'Al Madar Sports Club'), status: 'pending_academy', createdAt: nowIso(), history: [{ at: nowIso(), actor: l('خالد عز الدين — نادي المدار', 'Khaled Ezzeldin — Al Madar'), action: l('أرسل طلب تواصل عبر الأكاديمية', 'Submitted a contact request via the academy'), tone: 'info' }] },
             ...s.contactRequests,
           ],
           notifications: notify(s, { roles: ['academy_owner', 'ops_manager'], title: l('طلب تواصل جديد', 'New contact request'), body: l(`نادي المدار يطلب التواصل بخصوص ${pn.ar}`, `Al Madar requests contact about ${pn.en}`), link: `/academy/requests`, tone: 'warn' }),
-          audit: audit(s, { actor: l('خالد المطيري', 'Khalid Al-Mutairi'), role: 'scout', category: 'contact', action: l(`أرسل طلب تواصل إلى ${academy?.short.ar ?? 'الأكاديمية'}`, `Submitted contact request to ${academy?.short.en ?? 'academy'}`), target: pn }),
+          audit: audit(s, { actor: l('خالد عز الدين', 'Khaled Ezzeldin'), role: 'scout', category: 'contact', action: l(`أرسل طلب تواصل إلى ${academy?.short.ar ?? 'الأكاديمية'}`, `Submitted contact request to ${academy?.short.en ?? 'academy'}`), target: pn }),
         }
       })
       return id
@@ -330,7 +330,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
 
 function maskPhone(p: string) {
   const digits = p.replace(/\D/g, '')
-  return digits.length >= 3 ? `+966 5• ••• •${digits.slice(-3)}` : '+966 5• ••• ••••'
+  return digits.length >= 3 ? `+20 1• •••• •${digits.slice(-3)}` : '+20 1• •••• ••••'
 }
 
 export type Actions = ReturnType<typeof buildActions>

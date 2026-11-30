@@ -92,9 +92,39 @@ Routes are unchanged; only labels moved. One route was added: `/onboarding/playe
 
 ---
 
-## 4. Design tokens
+## 4. Hybrid theme system (approved decision)
 
-Defined in `src/index.css` (`@theme`). **Token names are unchanged from v1**, and only the values moved from "daylight admin" to "floodlit night". Every one of the 58 existing screens therefore inherits the new atmosphere without per-page rewrites. Phase 5 then replaces structure, not colours.
+| Theme | Where | Why |
+|---|---|---|
+| **Night**, cinematic (default) | Public website, player, coach, media, scout, tournament, player onboarding | Emotional, stage-like experiences |
+| **Day**, calm light | Guardian, platform admin, support & compliance, academy operations, sign-in / sign-up / OTP forms, academy onboarding | Trust, long reading, decisions, dense data |
+| **Hybrid** | Academy Command Center and every day-theme screen | Dark cinematic Spotlight Hero, with light operational content below |
+
+* `html[data-theme]` is set by each layout (`useDocumentTheme`), so portals (modals, drawers, OTP) follow the theme.
+* `[data-theme="night"]` re-applies the cinematic layer inside a day page: the stadium rail, the Spotlight Hero and the Talent Passport cover.
+* Every role keeps its accent light in both themes. `--role-ink` resolves to a dark tint on day surfaces and a light tint on night surfaces, so accent text stays AA.
+* The mapping lives in `themeForRole()` in `src/lib/roles.ts`.
+
+## 4b. Talent Passport privacy tiers (approved decision)
+
+| Viewer | Sees |
+|---|---|
+| Public visitors (and organisers or platform roles on the public site) | A safe sealed teaser: first name and last initial, position, age group, academy, development level |
+| Verified scouts | Full sporting evidence (skills, clips, assessments, potential) **only while guardian scout-visibility consent is active**; otherwise the sealed passport |
+| Family and academy staff (player, guardian, owner, ops, coach, media) | Full passport, with a preview banner while it isn't live |
+
+Personal contact details are never shown at any tier. Contact requests always go scout → academy review → guardian decision, and every step is audit-logged. Covered by tests in `src/test/routes.test.tsx`.
+
+## 4c. Market content
+
+Prototype content is **Egypt-first**:
+* Places: Cairo, Giza, Alexandria, Damanhour, Kafr El Sheikh, Tanta, El Mahalla El Kubra, Mansoura, Ismailia.
+* Fictional Egyptian names; `+20` masked numbers; illustrative EGP pricing; `ar-EG` locale with Latin digits.
+* The data model, copy tone and locale handling stay market-neutral, so GCC launch content is a seed swap, not a redesign.
+
+## 5. Design tokens
+
+Defined in `src/index.css` (`@theme`, plus `[data-theme]` overrides). **Token names are unchanged from v1.** The default (night) values are listed below; the day values swap the surfaces, text and inks for light equivalents. Every one of the 58 existing screens therefore inherits the new atmosphere without per-page rewrites. Phase 5 then replaces structure, not colours.
 
 ### Colour & lighting layers
 
@@ -151,11 +181,11 @@ Lucide only, at 18 px in navigation and 16 px inline. Forward arrows are always 
 
 * No stock photos of identifiable minors. Players are represented by **jersey identity** (number, colour derived from their seeded hue, surname), which is privacy-safe and consistent.
 * Video stages use abstract pitch-line art until a real thumbnail is available (lazy, with a fixed aspect ratio, so no layout shift).
-* Brand: the existing `LogoMark` / `Logo` component is the only logo used. **No real approved logo file was found in the repository or the conversation.** The current mark is the inline SVG built from the original brief (M-portal, rising figure, gold star). To use the official asset, replace the SVG inside `LogoMark` (one place) or drop `public/brand/logo.svg` and point `LogoMark` to it.
+* Brand: only the approved assets are used. `public/brand/mohibino-app-icon.svg` (the mark, rendered by `LogoMark`, also used as `public/favicon.svg`) and `public/brand/mohibino-primary-bilingual.svg` (the full bilingual lockup with navy artwork, rendered by `LogoLockup` on light surfaces). On dark surfaces `Logo inverted` shows the app icon with the brand name beside it, following the approved-logo commit `7cff73e`. No code-drawn marks remain.
 
 ---
 
-## 5. Motion system
+## 6. Motion system
 
 | Token | Value | Use |
 |---|---|---|
@@ -189,7 +219,7 @@ Rules:
 
 ---
 
-## 6. Signature component library
+## 7. Signature component library
 
 Code: `src/components/signature/core.tsx`, `talent.tsx` and `moment.tsx`, plus `src/components/layout/command.tsx`. Data meaning: `src/lib/experience.ts`.
 
@@ -233,7 +263,7 @@ Moments shown are stored in `state.experience.seenMoments`, so they appear once 
 
 ---
 
-## 7. Responsive rules
+## 8. Responsive rules
 
 | Width | Layout |
 |---|---|
@@ -243,17 +273,17 @@ Moments shown are stored in `state.experience.seenMoments`, so they appear once 
 
 Container: `max-w-[1400px]`. Hero padding is 20 / 28 / 36 px. Touch targets are ≥ 44 px on mobile, and dock items are 56 px tall.
 
-## 8. Accessibility rules
+## 9. Accessibility rules
 
 * Contrast: all text tokens are ≥ 4.5 : 1 on their surfaces, and accent inks are ≥ 7 : 1.
 * Focus: a 3 px cyan outline on everything focusable, never removed.
 * Structure: one `h1` per screen (inside the Spotlight Hero), labelled `section`s, `nav` landmarks for rail, dock and reference, and a skip link.
 * Dialogs (Spotlight Moment, Command search, notification tray): role, label, focus moved in and returned, Esc to close, and a focus trap.
 * Journey Rail uses `aria-current="step"` plus a screen-reader summary. Rings and bars use `role="img"` or `progressbar` with values.
-* Motion: see §5. No information is conveyed by motion or colour alone. Status always has text.
+* Motion: see §6. No information is conveyed by motion or colour alone. Status always has text.
 * Bidi: numbers via `n()`, Latin fragments in `<bdi>`, logical properties only.
 
-## 9. Empty / loading / error language
+## 10. Empty / loading / error language
 
 | State | Rule | Example |
 |---|---|---|
@@ -262,7 +292,7 @@ Container: `max-w-[1400px]`. Hero padding is 20 / 28 / 36 px. Touch targets are 
 | Error | Local, recoverable, says the rest of the page works | «تعذّر تحميل هذا الجزء — بقية الصفحة تعمل.» |
 | Waiting on someone | Say who owns the step, and offer a polite nudge through the academy | «بيد ولي الأمر · ذكّر عبر الأكاديمية» |
 
-## 10. Microcopy direction
+## 11. Microcopy direction
 
 Professional, warm, credible. Prefer verbs and consequences over nouns and labels.
 

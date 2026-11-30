@@ -20,6 +20,7 @@ export default function SignatureGallery() {
   const [status, setStatus] = useState<SigStatus>('ready')
   const [role, setRole] = useState<RoleId>('player')
   const [still, setStill] = useState(false)
+  const [theme, setTheme] = useState<'night' | 'day'>('night')
   const p = state.players.find((x) => x.id === 'p-yousef')!
   const academy = state.academies.find((a) => a.id === p.academyId)
   const team = state.teams.find((x) => x.id === p.teamId)
@@ -40,7 +41,7 @@ export default function SignatureGallery() {
   )
 
   return (
-    <div data-role={role} className={cn('space-y-8', still && 'reduce-motion')}>
+    <div data-role={role} data-theme={theme} className={cn('space-y-8 rounded-[28px] bg-canvas p-3 text-ink sm:p-4', still && 'reduce-motion')}>
       <div className="panel flex flex-wrap items-center gap-4 p-4">
         <fieldset className="flex flex-wrap items-center gap-2">
           <legend className="sr-only">{t('حالة المكوّنات', 'Component state')}</legend>
@@ -53,6 +54,13 @@ export default function SignatureGallery() {
           {t('ضوء الدور', 'Role light')}
           <select value={role} onChange={(e) => setRole(e.target.value as RoleId)} className="h-9 rounded-lg border border-line bg-surface-2 px-2 text-[13px] text-ink">
             {ROLE_LIST.map((r) => <option key={r.id} value={r.id}>{tl(r.label)}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-[12px] font-bold text-ink-2">
+          {t('السمة', 'Theme')}
+          <select value={theme} onChange={(e) => setTheme(e.target.value as 'night' | 'day')} className="h-9 rounded-lg border border-line bg-surface-2 px-2 text-[13px] text-ink">
+            <option value="night">{t('ليلي سينمائي', 'Night — cinematic')}</option>
+            <option value="day">{t('نهاري هادئ', 'Day — calm')}</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-[12px] font-bold text-ink-2">

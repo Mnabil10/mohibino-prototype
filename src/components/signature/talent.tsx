@@ -84,7 +84,7 @@ export function TalentPassport({ state, player, academy, team, readiness, status
                 </div>
               ))}
             </dl>
-            <div className="rounded-2xl border border-line bg-night/50 p-4">
+            <div className="rounded-2xl border border-line bg-inset p-4">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-[12px] font-bold text-ink-2">{t('مستوى التطور', 'Development level')}</p>
                 <p className="text-[12px] font-bold text-ink-3"><span className="num font-black text-ink">{n(Math.round(shownRating * 10) / 10)}</span> / 100</p>
@@ -354,7 +354,7 @@ export function ScoutLens({ state, players, onRemove, status = 'ready', classNam
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-3 rounded-xl border border-line bg-night/40 p-2.5">
+                  <div className="mt-3 rounded-xl border border-line bg-inset p-2.5">
                     <p className="text-[11px] font-bold text-ink-3">{t('قوة الأدلة', 'Evidence strength')}</p>
                     <p className="text-[12.5px] font-extrabold">{t(`${n(ev.count)} دليل`, `${ev.count} items`)} <span className="font-semibold text-ink-2">· {t(`${n(ev.clips.length)} لقطة`, `${ev.clips.length} clips`)}</span></p>
                   </div>

@@ -139,7 +139,7 @@ export function SpotlightHero({ eyebrow, title, subtitle, identity, objective, s
   if (status === 'loading')
     return <Skeleton className={cn('rounded-[28px]', compact ? 'h-48' : 'h-72', className)} />
   return (
-    <section className={cn('relative isolate overflow-hidden rounded-[28px] border border-line tunnel-bg text-white', className)}>
+    <section data-theme="night" className={cn('relative isolate overflow-hidden rounded-[28px] border border-line tunnel-bg text-white', className)}>
       <div className="spotlight-cone animate-[spotlight_1.1s_var(--ease-spot)_both]" style={{ insetInline: 'auto', insetInlineStart: '-14%', width: '72%' }} aria-hidden />
       <div className="pointer-events-none absolute -top-32 start-[-6%] size-[460px] rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.11),transparent_62%)]" aria-hidden />
       <div className="pointer-events-none absolute -bottom-40 end-[-10%] size-[520px] rounded-full bg-[radial-gradient(circle,rgb(var(--role-a-rgb,0_212_106)/0.16),transparent_62%)]" aria-hidden />

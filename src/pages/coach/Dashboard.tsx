@@ -18,7 +18,7 @@ const DRILLS: { id: string; title: L; focus: L; min: number; tone: string }[] = 
   { id: 'd1', title: l('تفعيل وحركية — روندو ٥ ضد ٢', 'Activation — 5v2 rondo'), focus: l('سرعة القرار تحت الضغط', 'Decision speed under pressure'), min: 15, tone: 'bg-sky' },
   { id: 'd2', title: l('الإنهاء تحت الضغط — ٣ محطات', 'Finishing under pressure — 3 stations'), focus: l('القدم الضعيفة والتسديد من لمسة', 'Weaker foot and first-time shots'), min: 25, tone: 'bg-cyan' },
   { id: 'd3', title: l('مباراة مصغّرة ٧ ضد ٧ بتحوّل سريع', '7v7 small-sided game with fast transitions'), focus: l('الضغط العكسي خلال ٥ ثوانٍ', 'Counter-press within 5 seconds'), min: 30, tone: 'bg-emerald' },
-  { id: 'd4', title: l('تبريد ومراجعة فيديو قصيرة', 'Cool-down and short video review'), focus: l('لقطتان من ودية صقور الحجاز', 'Two clips from the Hijaz Falcons friendly'), min: 10, tone: 'bg-gold' },
+  { id: 'd4', title: l('تبريد ومراجعة فيديو قصيرة', 'Cool-down and short video review'), focus: l('لقطتان من ودية صقور الدلتا', 'Two clips from the Delta Falcons friendly'), min: 10, tone: 'bg-gold' },
 ]
 
 const FLAG: Record<ReadinessFlag, { label: L; meaning: L; cls: string; rank: number }> = {

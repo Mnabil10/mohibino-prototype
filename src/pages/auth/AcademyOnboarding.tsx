@@ -74,9 +74,9 @@ export default function AcademyOnboarding() {
   }
 
   const plans: { id: Plan; name: string; price: string; features: string[] }[] = [
-    { id: 'starter', name: t('البداية', 'Starter'), price: t('٤٩٠ ر.س / شهر', 'SAR 490 / mo'), features: [t('حتى ٦٠ لاعبًا', 'Up to 60 players'), t('٣٠٠ دقيقة ذكاء اصطناعي', '300 AI minutes'), t('فرع واحد', '1 branch')] },
-    { id: 'pro', name: t('احترافي', 'Pro'), price: t('١٢٩٠ ر.س / شهر', 'SAR 1,290 / mo'), features: [t('حتى ٢٥٠ لاعبًا', 'Up to 250 players'), t('١٢٠٠ دقيقة ذكاء اصطناعي', '1,200 AI minutes'), t('٣ فروع', '3 branches')] },
-    { id: 'elite', name: t('النخبة', 'Elite'), price: t('٢٩٩٠ ر.س / شهر', 'SAR 2,990 / mo'), features: [t('لاعبون بلا حد', 'Unlimited players'), t('٣٠٠٠ دقيقة ذكاء اصطناعي', '3,000 AI minutes'), t('دعم مخصص', 'Dedicated support')] },
+    { id: 'starter', name: t('البداية', 'Starter'), price: t('٢٬٩٠٠ ج.م / شهر', 'EGP 2,900 / mo'), features: [t('حتى ٦٠ لاعبًا', 'Up to 60 players'), t('٣٠٠ دقيقة ذكاء اصطناعي', '300 AI minutes'), t('فرع واحد', '1 branch')] },
+    { id: 'pro', name: t('احترافي', 'Pro'), price: t('٧٬٩٠٠ ج.م / شهر', 'EGP 7,900 / mo'), features: [t('حتى ٢٥٠ لاعبًا', 'Up to 250 players'), t('١٢٠٠ دقيقة ذكاء اصطناعي', '1,200 AI minutes'), t('٣ فروع', '3 branches')] },
+    { id: 'elite', name: t('النخبة', 'Elite'), price: t('١٧٬٩٠٠ ج.م / شهر', 'EGP 17,900 / mo'), features: [t('لاعبون بلا حد', 'Unlimited players'), t('٣٠٠٠ دقيقة ذكاء اصطناعي', '3,000 AI minutes'), t('دعم مخصص', 'Dedicated support')] },
   ]
 
   if (done) {

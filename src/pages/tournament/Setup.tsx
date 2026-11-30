@@ -47,7 +47,7 @@ export default function TournamentSetup() {
   const [newTeam, setNewTeam] = useState('')
   const [filming, setFilming] = useState(true)
   const [featured, setFeatured] = useState(true)
-  const cities: Record<string, L> = { riyadh: l('الرياض', 'Riyadh'), jeddah: l('جدة', 'Jeddah'), dammam: l('الدمام', 'Dammam'), abha: l('أبها', 'Abha') }
+  const cities: Record<string, L> = { riyadh: l('القاهرة', 'Cairo'), jeddah: l('طنطا', 'Tanta'), dammam: l('الإسكندرية', 'Alexandria'), abha: l('المنصورة', 'Mansoura') }
   const steps = [t('الأساسيات', 'Basics'), t('النظام', 'Format'), t('الفرق', 'Teams'), t('الإعلام والموافقات', 'Media & consent'), t('المراجعة', 'Review')]
   const totalTeams = academies.length + custom.length
   const basicsValid = b.nameAr.trim() && b.nameEn.trim() && b.start && b.end && b.end >= b.start

@@ -9,7 +9,7 @@
  * motion the card appears instantly and never auto-continues.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { ArrowRight, Award, BadgeCheck, Eye, Sparkles, Star, Trophy, X, type LucideIcon } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { cn } from '../ui/primitives'
@@ -52,6 +52,15 @@ export function SpotlightMomentProvider({ children }: { children: ReactNode }) {
     m?.onClose?.()
     requestAnimationFrame(() => returnFocus.current?.focus?.())
   }, [])
+  // A moment belongs to the screen that triggered it: leaving that screen ends it.
+  const { pathname } = useLocation()
+  const openedOn = useRef<string | null>(null)
+  useEffect(() => {
+    if (!moment) { openedOn.current = null; return }
+    if (openedOn.current === null) { openedOn.current = pathname; return }
+    if (openedOn.current !== pathname) close()
+  }, [pathname, moment, close])
+
   return (
     <Ctx.Provider value={{ celebrate, active: !!moment }}>
       {children}

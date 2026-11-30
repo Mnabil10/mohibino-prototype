@@ -87,7 +87,7 @@ export default function MediaUploadPage() {
         crumbs={[{ label: t('المحتوى', 'Media'), to: '/media' }, { label: t('رفع فيديو', 'Upload') }]}
       />
       <ScreenState requiredRoles={['media_manager', 'academy_owner']}>
-        <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-6">
             <Card>
               <CardHeader title={t('ملف الفيديو', 'Video file')} icon={FileVideo} />
@@ -138,7 +138,7 @@ export default function MediaUploadPage() {
                 </Field>
                 {kind === 'match' ? (
                   <Field label={t('الخصم', 'Opponent')} htmlFor="opp" required error={errors.opponent}>
-                    <Input id="opp" value={opponent} aria-invalid={!!errors.opponent} onChange={(e) => setOpponent(e.target.value)} placeholder={t('مثال: صقور الحجاز', 'e.g. Hijaz Falcons')} />
+                    <Input id="opp" value={opponent} aria-invalid={!!errors.opponent} onChange={(e) => setOpponent(e.target.value)} placeholder={t('مثال: صقور الدلتا', 'e.g. Delta Falcons')} />
                   </Field>
                 ) : (
                   <div />

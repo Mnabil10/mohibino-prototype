@@ -43,7 +43,7 @@ export default function SignIn() {
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         <Tabs label={t('طريقة الدخول', 'Sign-in method')} value={mode} onChange={(m) => { setMode(m); setId(''); setErrors({}) }} tabs={[{ id: 'phone', label: t('رقم الجوال', 'Mobile number') }, { id: 'email', label: t('البريد الإلكتروني', 'Email') }]} />
         <Field label={mode === 'phone' ? t('رقم الجوال', 'Mobile number') : t('البريد الإلكتروني', 'Email')} htmlFor="si-id" error={errors.id}>
-          <Input id="si-id" dir="ltr" inputMode={mode === 'phone' ? 'tel' : 'email'} placeholder={mode === 'phone' ? '+966 5X XXX XXXX' : 'name@academy.example'} value={id} onChange={(e) => setId(e.target.value)} aria-invalid={!!errors.id} className="text-start" />
+          <Input id="si-id" dir="ltr" inputMode={mode === 'phone' ? 'tel' : 'email'} placeholder={mode === 'phone' ? '+20 1X XXXX XXXX' : 'name@academy.example'} value={id} onChange={(e) => setId(e.target.value)} aria-invalid={!!errors.id} className="text-start" />
         </Field>
         <Field label={t('كلمة المرور', 'Password')} htmlFor="si-pw" error={errors.pw}>
           <PasswordInput id="si-pw" value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={!!errors.pw} autoComplete="current-password" />

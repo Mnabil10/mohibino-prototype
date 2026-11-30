@@ -77,7 +77,7 @@ export default function GuardianPrivacyPage() {
         ) : (
           <>
             <Tabs label={t('اختر الابن', 'Choose child')} value={p.id} onChange={setActive} tabs={children.map((c) => ({ id: c.id, label: tl(c.name) }))} className="mb-6" />
-            <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
               <div className="space-y-6 min-w-0">
                 <Card>
                   <CardHeader title={t('الموافقات', 'Consents')} icon={SlidersHorizontal} />

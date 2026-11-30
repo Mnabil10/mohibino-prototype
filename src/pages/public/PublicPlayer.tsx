@@ -17,8 +17,14 @@ import { HighlightReel, TalentPassport } from '../../components/signature/talent
 import { useSpotlightMoment } from '../../components/signature/moment'
 
 /* Visibility rules — unchanged from v1. */
-const PREVIEW_ROLES: RoleId[] = ['guardian', 'player', 'academy_owner', 'ops_manager', 'coach', 'media_manager']
-const SCOUT_VIEW_ROLES: RoleId[] = ['scout', 'academy_owner', 'ops_manager', 'coach', 'media_manager', 'guardian', 'player']
+/**
+ * Tiered Talent Passport privacy
+ *  1. Family & academy staff (the player's own circle): full passport; preview banner while not live.
+ *  2. Verified scouts: full sporting evidence ONLY while guardian scout-visibility consent is active.
+ *  3. Everyone else (public visitors, organisers, platform roles on the public site): a sealed teaser.
+ * Personal contact details are never shown at any tier; contact always goes academy → guardian.
+ */
+const CIRCLE_ROLES: RoleId[] = ['guardian', 'player', 'academy_owner', 'ops_manager', 'coach', 'media_manager']
 /** Roles that see the professional "potential vs current" read. */
 const POTENTIAL_ROLES: RoleId[] = ['scout', 'academy_owner', 'ops_manager', 'coach']
 
@@ -66,9 +72,12 @@ export default function PublicPlayer() {
   const player = sel.player(state, playerId)
   const academy = player ? sel.academy(state, player.academyId) : undefined
   const team = player ? sel.team(state, player.teamId) : undefined
+  const inCircle = CIRCLE_ROLES.includes(state.role)
   const isPrivate = !player || !player.consent.profile || player.visibility === 'private' || player.status !== 'active'
-  const preview = !!player && isPrivate && PREVIEW_ROLES.includes(state.role)
-  const limited = !!player && !isPrivate && player.visibility === 'scouts' && !SCOUT_VIEW_ROLES.includes(state.role)
+  const scoutCleared = !!player && !isPrivate && state.role === 'scout' && player.consent.scoutVisibility
+  const preview = !!player && isPrivate && inCircle
+  /** Tier 3, or a scout without active scout-visibility consent: sealed teaser. */
+  const limited = !!player && !isPrivate && !inCircle && !scoutCleared
   const discoverable = !!player && sel.discoverable(state).some((p) => p.id === player.id)
   const momentId = `reveal-${player?.id ?? ''}`
   const canReveal = !!player && state.role === 'scout' && discoverable && state.demoState === 'normal'
@@ -123,19 +132,28 @@ export default function PublicPlayer() {
 
   if (limited) {
     const [first, ...rest] = tl(player.name).split(' ')
+    const lvl = developmentLevel(player)
+    const scoutBlocked = state.role === 'scout'
     return (
-      <Wrapper name={tl(player.name)}>
+      <Wrapper name={`${first} ${rest.join(' ').charAt(0)}.`}>
         <SealedPassport
           icon={ShieldCheck}
           title={
             <>
               <h1 className="mt-5 text-[24px] font-black">{first} {rest.join(' ').charAt(0)}.</h1>
-              <p className="mt-1 text-[14px] text-white/70">{tl(POSITION_LABEL[player.position])} · {tl(academy?.short)}</p>
-              <p className="mt-4 text-[14px] font-extrabold text-emerald-ink">{t('الملف الكامل متاح للكشافين الموثقين', 'Full profile visible to verified scouts')}</p>
+              <p className="mt-1 text-[14px] text-white/70">{tl(POSITION_LABEL[player.position])} · {team?.ageGroup} · {tl(academy?.short)}</p>
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[12.5px] font-bold">{t('مستوى التطور', 'Development level')}: <span className="text-emerald-ink">{tl(lvl.level.name)}</span></p>
+              <p className="mt-4 text-[14px] font-extrabold text-emerald-ink">
+                {scoutBlocked ? t('لم يفعّل ولي الأمر الظهور للكشّافين بعد', 'The guardian hasn’t enabled scout visibility yet') : t('الأدلة الرياضية الكاملة متاحة للكشّافين الموثّقين فقط', 'Full sporting evidence is for verified scouts only')}
+              </p>
             </>
           }
-          body={t('اختار ولي الأمر أن يظهر الملف الكامل للكشافين الموثقين فقط.', 'The guardian chose to show the full profile to verified scouts only.')}
-          action={<Button onClick={() => switchRole('scout', `/p/${player.id}`)}>{t('الدخول ككشّاف موثّق', 'Sign in as a verified scout')}</Button>}
+          body={
+            scoutBlocked
+              ? t('سيظهر جواز الموهبة كاملًا — المهارات واللقطات والتقييمات — عندما يمنح ولي الأمر موافقة الظهور للكشّافين. لا تُعرض أي بيانات تواصل شخصية.', 'The full passport — skills, clips and assessments — appears once the guardian grants scout-visibility consent. No personal contact details are ever shown.')
+              : t('هذا عرض تشويقي آمن. المهارات والأدلة متاحة للكشّافين الموثّقين بموافقة ولي الأمر، وأي تواصل يمر عبر الأكاديمية ثم الأسرة.', 'This is a safe teaser. Skills and evidence are available to verified scouts with guardian consent, and any contact goes through the academy and then the family.')
+          }
+          action={scoutBlocked ? <LinkButton to="/scout/search" variant="outline-light">{t('العودة إلى الاكتشاف', 'Back to discovery')}</LinkButton> : <Button onClick={() => switchRole('scout', `/p/${player.id}`)}>{t('الدخول ككشّاف موثّق', 'Sign in as a verified scout')}</Button>}
         />
       </Wrapper>
     )

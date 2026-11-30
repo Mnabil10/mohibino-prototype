@@ -89,7 +89,7 @@ export default function MediaPublishPage() {
               </Callout>
             </div>
           )}
-          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-6 min-w-0">
               <SimulatedYouTube video={video} />
               <div className="grid grid-cols-3 gap-3">
@@ -148,7 +148,7 @@ export default function MediaPublishPage() {
             {t('أكمل المعالجة ومراجعة المدرب وبناء الملخص في المحرر أولًا.', 'Finish processing, coach review and building the highlight in the editor first.')}
           </Callout>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-6 min-w-0">
               <Card>
                 <CardHeader title={t('الوجهة', 'Destination')} subtitle={t('يوتيوب هو منصة العرض العامة؛ موهبينو يحتفظ بالملف والصلاحيات.', 'YouTube is the public showcase; MOHIBINO keeps the profile and permissions.')} icon={MonitorPlay} />

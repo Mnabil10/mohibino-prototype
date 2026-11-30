@@ -48,7 +48,7 @@ export default function NotesPage() {
         crumbs={[{ label: t('المدرب', 'Coach'), to: '/coach' }, { label: t('الملاحظات', 'Notes') }]}
       />
       <ScreenState requiredRoles={['coach', 'academy_owner']} empty={<EmptyState icon={NotebookPen} title={t('لا توجد ملاحظات بعد', 'No notes yet')} />}>
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div>
             <Card className="mb-4 p-4">
               <div className="grid gap-3 sm:grid-cols-2">

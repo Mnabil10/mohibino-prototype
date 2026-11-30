@@ -159,8 +159,12 @@ export function AcademyCard({ academy, to }: { academy: Academy; to: string }) {
   )
 }
 
-export function VideoThumb({ video, className, children }: { video: Pick<Video, 'hue' | 'durationSec' | 'title'>; className?: string; children?: ReactNode }) {
+export function VideoThumb({ video, className, children }: { video: Pick<Video, 'hue' | 'durationSec' | 'title'> & Partial<Pick<Video, 'status' | 'highlightClipIds'>>; className?: string; children?: ReactNode }) {
   const { tl } = useI18n()
+  const { state } = useStore()
+  // A published video is shown by its highlight length, not the full match.
+  const highlightSec = video.status === 'published' && video.highlightClipIds?.length ? state.clips.filter((c) => video.highlightClipIds!.includes(c.id)).reduce((sum, c) => sum + (c.end - c.start), 0) : 0
+  const shownSec = highlightSec || video.durationSec
   return (
     <div className={cn('relative aspect-video overflow-hidden rounded-xl', className)} style={{ background: `linear-gradient(135deg, hsl(${video.hue} 60% 22%), #061A3A)` }} role="img" aria-label={tl(video.title)}>
       <svg viewBox="0 0 160 90" className="absolute inset-0 h-full w-full opacity-25" aria-hidden preserveAspectRatio="none">
@@ -175,7 +179,7 @@ export function VideoThumb({ video, className, children }: { video: Pick<Video, 
           <Play className="size-5 fill-current ms-0.5" aria-hidden />
         </span>
       </span>
-      <span className="absolute bottom-2 end-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white num"><bdi dir="ltr">{fmtTime(video.durationSec)}</bdi></span>
+      <span className="absolute bottom-2 end-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white num"><bdi dir="ltr">{fmtTime(shownSec)}</bdi></span>
       {children}
     </div>
   )

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useDocumentTheme } from '../../components/layout/shell'
 import { Link, useNavigate } from 'react-router'
 import { ArrowRight, CalendarClock, Check, Clapperboard, Dumbbell, Eye, Globe, Lock, ShieldCheck, Sparkles, Target, Trophy } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
@@ -32,6 +33,7 @@ function ChipRadio({ name, checked, onChange, children, className }: { name: str
 
 /** Player onboarding — North Star #2: from the tunnel onto the stage. */
 export default function PlayerOnboardingPage() {
+  useDocumentTheme('night', 'player')
   const { state, actions } = useStore()
   const { t, tl, n, d, lang, toggleLang } = useI18n()
   const navigate = useNavigate()

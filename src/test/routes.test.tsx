@@ -9,9 +9,12 @@ import { DeviceProvider } from '../components/layout/prototype'
 import { AppRoutes } from '../App'
 import { SCREENS } from '../lib/routes'
 import type { RoleId } from '../lib/roles'
+import type { AppState } from '../lib/types'
 
-function renderAt(path: string, role: RoleId = 'academy_owner', lang: 'ar' | 'en' = 'ar') {
-  localStorage.setItem('mohibino.state.v1', JSON.stringify({ ...createSeed(), role }))
+function renderAt(path: string, role: RoleId = 'academy_owner', lang: 'ar' | 'en' = 'ar', mutate?: (s: AppState) => void) {
+  const seed = { ...createSeed(), role }
+  mutate?.(seed)
+  localStorage.setItem('mohibino.state.v1', JSON.stringify(seed))
   localStorage.setItem('mohibino.lang', lang)
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -68,5 +71,32 @@ describe('permission and language', () => {
   it('renders the 404 page for unknown routes', async () => {
     renderAt('/does-not-exist')
     expect(await screen.findByText(/لم نجد هذه الصفحة/)).toBeInTheDocument()
+  })
+})
+
+describe('tiered Talent Passport privacy', () => {
+  const PHONE = /\+\s?(20|966)/
+  it('public visitors only see a sealed teaser', async () => {
+    renderAt('/p/p-yousef', 'organizer', 'en')
+    expect(await screen.findByText(/Full sporting evidence is for verified scouts only/)).toBeInTheDocument()
+    expect(screen.queryByText(/Skills evolution/)).toBeNull()
+    expect(document.body.textContent).not.toMatch(PHONE)
+  })
+  it('verified scouts see full sporting evidence when scout-visibility consent is active', async () => {
+    renderAt('/p/p-yousef', 'scout', 'en')
+    expect(await screen.findByText(/Skills evolution/)).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(PHONE)
+  })
+  it('scouts get a sealed passport when the guardian has not enabled scout visibility', async () => {
+    renderAt('/p/p-yousef', 'scout', 'en', (s) => {
+      const p = s.players.find((x) => x.id === 'p-yousef')!
+      p.consent.scoutVisibility = false
+    })
+    expect(await screen.findByText(/hasn’t enabled scout visibility yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/Skills evolution/)).toBeNull()
+  })
+  it('private profiles stay sealed for scouts', async () => {
+    renderAt('/p/p-salman', 'scout', 'en')
+    expect(await screen.findByText(/This profile is private/)).toBeInTheDocument()
   })
 })
