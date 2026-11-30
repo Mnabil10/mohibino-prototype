@@ -124,7 +124,7 @@ function RoleCard() {
   const org = state.organizations.find((o) => o.id === state.orgId)
   const orgName = academy ? tl(academy.name) : org ? tl(org.name) : role.orgKind === 'platform' ? t('منصة موهبينو', 'MOHIBINO Platform') : t('حساب عائلي', 'Family account')
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-line bg-surface p-3">
+    <div className="relative shrink-0 overflow-hidden rounded-2xl border border-line bg-surface p-3">
       <div className="pointer-events-none absolute -top-10 start-1/2 h-24 w-40 -translate-x-1/2 rounded-full bg-[rgb(var(--role-a-rgb)/0.25)] blur-2xl" aria-hidden />
       <div className="relative flex items-center gap-2.5">
         <Avatar name={role.persona.en} hue={(state.role.length * 47) % 360} size={38} />
@@ -152,7 +152,7 @@ export function AppShell({ area }: { area: Area }) {
     <div data-role={state.role} className="min-h-[calc(100vh-var(--tb))] bg-canvas lg:grid lg:grid-cols-[256px_1fr]">
       {/* Stadium rail (desktop) */}
       <aside data-theme="night" data-role={state.role} className="sticky top-[var(--tb)] hidden h-[calc(100vh-var(--tb))] flex-col gap-4 overflow-y-auto border-e border-line bg-night px-3 py-5 scrollbar-thin lg:flex">
-        <Link to={role.home} className="px-2" aria-label={t('موهبينو — الرئيسية', 'MOHIBINO — home')}>
+        <Link to={role.home} className="shrink-0 px-2" aria-label={t('موهبينو — الرئيسية', 'MOHIBINO — home')}>
           <Logo inverted />
         </Link>
         <RoleCard />
