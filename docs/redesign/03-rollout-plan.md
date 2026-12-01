@@ -2,7 +2,26 @@
 
 **Gate:** Phase 5 starts only after the North Star direction is approved. Nothing is published or deployed until then: `main` triggers GitHub Pages, so all work stays on `redesign/cinematic-experience`.
 
-**Status (2026-12-01):** direction approved; Phase 5 in progress. Waves 1–9 are being built in parallel (one owner per wave, no shared files), and Wave 10 (notification centre by priority, 404, journey-map hero) is done. Pushing the branch or refreshing the review preview needs explicit approval each time.
+**Status (2026-12-01): Phase 5 complete locally.** All waves 1–10 are done. Every one of the 59 routes now uses the experience system: heroes with objectives, metrics that explain themselves, component-level states, hybrid night/day themes, and Egypt-first content. Obsolete v1 components were removed: `StatCard`, `ProgressCard`, `PageHeader`, `ScreenState`, `PlayerCard`, `ConsentCard`, `Stepper`, `Sparkline`.
+
+New Spotlight Moments (each shown once, skippable):
+
+| Moment | Where | Trigger |
+|---|---|---|
+| Academy acceptance | Academy onboarding | Completion |
+| "Your child's stage is open" | Guardian | Granting consent |
+| Trial invitation | Guardian | Approving a trial request |
+| Review complete | Coach | Finishing a clip review |
+| "First moment on stage" | Media | Publishing a player's first highlight |
+| Featured talent | Tournament | Featuring a player |
+
+Verification:
+- Every route at 1280 px in Arabic and English, and at 390 px in Arabic: one h1, no horizontal overflow, no unexpected permission screen, zero console errors.
+- The 17-step journey re-run passed 17/17.
+- One English-only duplicate React key on `/admin/plans` was found and fixed.
+- Lint passes with 0 warnings; type-check passes; 70/70 tests pass; the build passes.
+
+Pushing the branch or refreshing the review preview needs explicit approval each time.
 
 ## What already applies everywhere (done in the North Star foundation)
 

@@ -156,16 +156,16 @@ export function BarChart({ data, height = 160, label }: { data: { label: string;
   return (
     <figure role="img" aria-label={`${label}: ${data.map((d) => `${d.label} ${d.value}`).join(', ')}`}>
       <div className="flex items-end gap-2" style={{ height }}>
-        {data.map((d) => (
-          <div key={d.label} className="flex flex-1 flex-col items-center justify-end gap-1 h-full min-w-0">
+        {data.map((d, i) => (
+          <div key={`${i}-${d.label}`} className="flex flex-1 flex-col items-center justify-end gap-1 h-full min-w-0">
             <span className="text-[11px] font-bold text-ink-2 num">{d.value}</span>
-            <div className={cn('w-full max-w-10 rounded-t-lg transition-all', d.highlight ? 'bg-emerald' : 'bg-navy/80')} style={{ height: `${(d.value / max) * 100}%`, minHeight: 4 }} />
+            <div className={cn('w-full max-w-10 rounded-t-lg transition-all', d.highlight ? 'bg-emerald' : 'bg-cyan/60')} style={{ height: `${(d.value / max) * 100}%`, minHeight: 4 }} />
           </div>
         ))}
       </div>
       <div className="mt-2 flex gap-2">
-        {data.map((d) => (
-          <span key={d.label} className="flex-1 truncate text-center text-[11px] text-ink-2">
+        {data.map((d, i) => (
+          <span key={`${i}-${d.label}`} className="flex-1 truncate text-center text-[11px] text-ink-2">
             {d.label}
           </span>
         ))}
