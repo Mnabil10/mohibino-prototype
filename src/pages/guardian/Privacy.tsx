@@ -1,87 +1,129 @@
 import { useState } from 'react'
-import { Check, Download, Eye, History, ShieldOff, SlidersHorizontal, X } from 'lucide-react'
-import { PageHeader } from '../../components/layout/shell'
-import { Avatar, Button, Card, CardHeader, RadioGroup, Tabs, Toggle } from '../../components/ui/primitives'
-import { ConfirmDialog, EmptyState, ScreenState, useToast } from '../../components/ui/feedback'
+import { Check, Download, Eye, History, Minus, ShieldCheck, ShieldOff, SlidersHorizontal, X } from 'lucide-react'
+import { Breadcrumbs } from '../../components/layout/shell'
+import { Avatar, Button, RadioGroup, Tabs, Toggle } from '../../components/ui/primitives'
+import { ConfirmDialog, useToast } from '../../components/ui/feedback'
 import { Timeline } from '../../components/ui/data'
 import { ConsentBadges, VisibilityBadge } from '../../components/ui/domain'
+import { SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import type { Player, Visibility } from '../../lib/types'
 
-function Mark({ on }: { on: boolean }) {
+type Access = 'full' | 'teaser' | 'none'
+
+function Mark({ v }: { v: Access }) {
   const { t } = useI18n()
-  return on ? (
-    <span className="inline-flex items-center gap-1 font-bold text-emerald-ink"><Check className="size-4" aria-hidden /><span className="sr-only">{t('مرئي', 'Visible')}</span></span>
-  ) : (
-    <span className="inline-flex items-center gap-1 text-ink-2"><X className="size-4" aria-hidden /><span className="sr-only">{t('غير مرئي', 'Hidden')}</span></span>
-  )
+  if (v === 'full') return <span className="inline-flex items-center gap-1 text-[12.5px] font-bold text-emerald-ink"><Check className="size-4" aria-hidden />{t('مرئي', 'Visible')}</span>
+  if (v === 'teaser') return <span className="inline-flex items-center gap-1 text-[12.5px] font-bold text-gold-ink"><Minus className="size-4" aria-hidden />{t('مختصر', 'Teaser')}</span>
+  return <span className="inline-flex items-center gap-1 text-[12.5px] text-ink-3"><X className="size-4" aria-hidden />{t('مخفي', 'Hidden')}</span>
+}
+
+/** What each audience sees — follows the tiered Talent Passport privacy rules. */
+function useMatrix(p: Player) {
+  const { t } = useI18n()
+  const live = p.consent.profile && p.status === 'active' && p.visibility !== 'private'
+  const pub = live && p.visibility === 'public'
+  const scouts = live && p.consent.scoutVisibility
+  const rows: { label: string; pub: Access; scouts: Access; academy: Access }[] = [
+    { label: t('الاسم', 'Name'), pub: pub ? 'teaser' : 'none', scouts: scouts ? 'full' : 'none', academy: 'full' },
+    { label: t('المركز والأكاديمية ومستوى التطور', 'Position, academy & development level'), pub: pub ? 'full' : 'none', scouts: scouts ? 'full' : 'none', academy: 'full' },
+    { label: t('المهارات والتقييمات والإمكانات', 'Skills, assessments & potential'), pub: 'none', scouts: scouts ? 'full' : 'none', academy: 'full' },
+    { label: t('الملخصات المنشورة', 'Published highlights'), pub: pub && p.consent.publishing ? 'full' : 'none', scouts: scouts && p.consent.publishing ? 'full' : 'none', academy: 'full' },
+    { label: t('ملاحظات المدرب التفصيلية', 'Detailed coach notes'), pub: 'none', scouts: 'none', academy: 'full' },
+    { label: t('بيانات الاتصال بالأسرة', 'Family contact details'), pub: 'none', scouts: 'none', academy: 'full' },
+  ]
+  return rows
 }
 
 function Matrix({ p }: { p: Player }) {
   const { t } = useI18n()
-  const pub = p.consent.profile && p.visibility === 'public'
-  const scouts = p.consent.profile && p.consent.scoutVisibility && p.visibility !== 'private'
-  const rows: { label: string; pub: boolean; scouts: boolean; academy: boolean }[] = [
-    { label: t('الاسم والصورة الرمزية', 'Name & avatar'), pub, scouts, academy: true },
-    { label: t('المركز والإحصاءات', 'Position & stats'), pub, scouts, academy: true },
-    { label: t('الملخصات المنشورة', 'Published highlights'), pub: pub && p.consent.publishing, scouts: scouts && p.consent.publishing, academy: true },
-    { label: t('تقييمات المدرب التفصيلية', 'Detailed coach assessments'), pub: false, scouts: false, academy: true },
-    { label: t('المدينة والأكاديمية', 'City & academy'), pub, scouts, academy: true },
-    { label: t('بيانات الاتصال بالأسرة', 'Family contact details'), pub: false, scouts: false, academy: true },
-  ]
+  const rows = useMatrix(p)
+  const heads = [t('الجمهور', 'Public'), t('كشّاف موثّق', 'Verified scout'), t('الأكاديمية', 'Academy')]
   return (
-    <div className="overflow-x-auto scrollbar-thin">
-      <table className="w-full min-w-[440px] text-[13.5px]">
-        <caption className="sr-only">{t('ما يراه كل طرف', 'What each audience sees')}</caption>
-        <thead>
-          <tr className="border-b border-line text-ink-2">
-            <th scope="col" className="px-3 py-2 text-start text-[12px] font-bold">{t('البيانات', 'Data')}</th>
-            <th scope="col" className="px-3 py-2 text-start text-[12px] font-bold">{t('الجمهور', 'Public')}</th>
-            <th scope="col" className="px-3 py-2 text-start text-[12px] font-bold">{t('كشّاف موثّق', 'Verified scout')}</th>
-            <th scope="col" className="px-3 py-2 text-start text-[12px] font-bold">{t('الأكاديمية', 'Academy')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.label} className="border-b border-line/70 last:border-0">
-              <th scope="row" className="px-3 py-2.5 text-start font-semibold">{r.label}</th>
-              <td className="px-3 py-2.5"><Mark on={r.pub} /></td>
-              <td className="px-3 py-2.5"><Mark on={r.scouts} /></td>
-              <td className="px-3 py-2.5"><Mark on={r.academy} /></td>
+    <>
+      {/* Cards on mobile */}
+      <ul className="space-y-2 md:hidden">
+        {rows.map((r) => (
+          <li key={r.label} className="rounded-xl border border-line bg-surface-2 p-3">
+            <p className="text-[13.5px] font-extrabold">{r.label}</p>
+            <dl className="mt-2 grid grid-cols-3 gap-2">
+              {[r.pub, r.scouts, r.academy].map((v, i) => (
+                <div key={i}>
+                  <dt className="text-[11px] font-bold text-ink-3">{heads[i]}</dt>
+                  <dd><Mark v={v} /></dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {/* Table from tablet up */}
+      <div className="hidden overflow-x-auto scrollbar-thin md:block">
+        <table className="w-full text-[13.5px]">
+          <caption className="sr-only">{t('ما يراه كل طرف', 'What each audience sees')}</caption>
+          <thead>
+            <tr className="border-b border-line text-ink-2">
+              <th scope="col" className="px-3 py-2 text-start text-[12px] font-bold">{t('البيانات', 'Data')}</th>
+              {heads.map((h) => <th key={h} scope="col" className="px-3 py-2 text-start text-[12px] font-bold">{h}</th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.label} className="border-b border-line/70 last:border-0">
+                <th scope="row" className="px-3 py-2.5 text-start font-semibold">{r.label}</th>
+                <td className="px-3 py-2.5"><Mark v={r.pub} /></td>
+                <td className="px-3 py-2.5"><Mark v={r.scouts} /></td>
+                <td className="px-3 py-2.5"><Mark v={r.academy} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[12px] text-ink-3">{t('«مختصر»: الاسم الأول والحرف الأول من اسم العائلة فقط. لا يرى أي طرف خارج الأكاديمية بيانات الاتصال.', '“Teaser”: first name and family initial only. Nobody outside the academy ever sees contact details.')}</p>
+    </>
   )
 }
 
 export default function GuardianPrivacyPage() {
   const { state, actions } = useStore()
-  const { t, tl, d } = useI18n()
+  const { t, tl, d, n } = useI18n()
   const toast = useToast()
+  const status = useSigStatus()
   const children = sel.myChildren(state)
   const [active, setActive] = useState(children[0]?.id ?? '')
   const [withdraw, setWithdraw] = useState(false)
   const p = children.find((c) => c.id === active) ?? children[0]
   const saved = () => toast({ title: t('تم تحديث الصلاحيات', 'Permissions updated'), body: t('سُجّل التغيير في سجل التدقيق.', 'The change was recorded in the audit log.'), tone: 'ok' })
   const history = p ? state.audit.filter((a) => a.category === 'consent' && a.target.en === p.name.en) : []
+  const granted = p ? [p.consent.profile, p.consent.publishing, p.consent.scoutVisibility].filter(Boolean).length : 0
+  const visLabel = (v: Visibility) => (v === 'public' ? t('عام (عرض مختصر)', 'Public (teaser)') : v === 'scouts' ? t('الكشافون الموثقون', 'Verified scouts') : t('خاص', 'Private'))
 
   return (
-    <>
-      <PageHeader title={t('الخصوصية والظهور', 'Privacy & visibility')} subtitle={t('تحكم بما يُعرض عن أبنائك ومن يمكنه رؤيته.', 'Control what is shown about your children and who can see it.')} crumbs={[{ label: t('الرئيسية', 'Home'), to: '/guardian' }, { label: t('الخصوصية', 'Privacy') }]} />
-      <ScreenState requiredRoles={['guardian']}>
-        {!p ? (
-          <Card><EmptyState title={t('لا يوجد أبناء مرتبطون', 'No linked children')} /></Card>
-        ) : (
-          <>
-            <Tabs label={t('اختر الابن', 'Choose child')} value={p.id} onChange={setActive} tabs={children.map((c) => ({ id: c.id, label: tl(c.name) }))} className="mb-6" />
-            <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-              <div className="space-y-6 min-w-0">
-                <Card>
-                  <CardHeader title={t('الموافقات', 'Consents')} icon={SlidersHorizontal} />
-                  <div className="space-y-5 px-5 pb-5">
+    <StageGate requiredRoles={['guardian']}>
+      <div className="mb-4"><Breadcrumbs items={[{ label: t('الرئيسية', 'Home'), to: '/guardian' }, { label: t('الخصوصية', 'Privacy') }]} /></div>
+      <div className="space-y-6">
+        <SpotlightHero
+          compact
+          status={status}
+          identity={p ? <Avatar name={p.name.en} hue={p.hue} size={64} /> : undefined}
+          eyebrow={t('الخصوصية والظهور', 'Privacy & visibility')}
+          title={p ? t(`من يرى ${p.name.ar.split(' ')[0]}؟`, `Who can see ${p.name.en.split(' ')[0]}?`) : t('الخصوصية والظهور', 'Privacy & visibility')}
+          subtitle={t('تحكم بما يُعرض عن أبنائك ومن يمكنه رؤيته. كل تغيير فوري ومسجّل.', 'Control what is shown about your children and who can see it. Every change is instant and recorded.')}
+          stats={p ? [
+            { label: t('موافقات ممنوحة', 'Consents given'), value: `${n(granted)}/${n(3)}`, hint: t('كل واحدة قابلة للسحب', 'each one can be withdrawn') },
+            { label: t('مستوى الظهور', 'Visibility'), value: <span className="text-[15px]">{visLabel(p.visibility)}</span>, hint: t('موصى به للقُصّر: الكشافون', 'recommended for minors: scouts') },
+          ] : undefined}
+        />
+
+        {children.length > 1 && <Tabs label={t('اختر الابن', 'Choose child')} value={p?.id ?? ''} onChange={setActive} tabs={children.map((c) => ({ id: c.id, label: tl(c.name) }))} />}
+
+        <SigFrame status={!p ? 'empty' : status} empty={{ icon: ShieldCheck, title: t('لا يوجد أبناء مرتبطون', 'No linked children'), body: t('يرتبط ملف ابنك بحسابك عندما تقبل دعوة الأكاديمية الأولى.', 'Your child’s profile links to your account when you accept the academy’s first invitation.') }} skeleton={<div className="skeleton h-72 rounded-[var(--radius-card)]" />}>
+          {p && (
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="min-w-0 space-y-6">
+                <StageSection id="consents-h" kicker={t('الموافقات', 'Consents')} title={t('ما تسمح به', 'What you allow')} meaning={t('إيقاف الملف الرياضي يوقف النشر والظهور تلقائيًا.', 'Switching off the sports profile also stops publishing and visibility.')} action={<SlidersHorizontal className="size-5 text-ink-3" aria-hidden />}>
+                  <div className="space-y-5">
                     <Toggle
                       checked={p.consent.profile}
                       onChange={(v) => { actions.updatePrivacy(p.id, { consent: v ? { profile: true } : { profile: false, publishing: false, scoutVisibility: false }, visibility: v ? p.visibility : 'private' }); saved() }}
@@ -104,36 +146,32 @@ export default function GuardianPrivacyPage() {
                     />
                     <div className="flex flex-wrap gap-2 border-t border-line pt-4"><ConsentBadges player={p} /> <VisibilityBadge v={p.visibility} /></div>
                   </div>
-                </Card>
+                </StageSection>
 
-                <Card>
-                  <CardHeader title={t('مستوى الظهور', 'Visibility level')} icon={Eye} />
-                  <div className="px-5 pb-5">
-                    <RadioGroup<Visibility>
-                      name={`vis-${p.id}`}
-                      value={p.visibility}
-                      onChange={(v) => {
-                        if (v !== 'private' && !p.consent.profile) return toast({ title: t('فعّل الملف الرياضي أولًا', 'Enable the sports profile first'), tone: 'warn' })
-                        actions.updatePrivacy(p.id, { visibility: v, consent: { scoutVisibility: v !== 'private' } })
-                        saved()
-                      }}
-                      options={[
-                        { value: 'public', label: t('عام', 'Public'), description: t('يظهر لأي زائر لموقع موهبينو', 'Visible to any MOHIBINO visitor') },
-                        { value: 'scouts', label: t('الكشافون الموثقون فقط', 'Verified scouts only'), description: t('موصى به للقُصّر', 'Recommended for minors') },
-                        { value: 'private', label: t('خاص', 'Private'), description: t('الأكاديمية والأسرة فقط', 'Academy and family only') },
-                      ]}
-                    />
-                  </div>
-                </Card>
+                <StageSection id="vis-h" kicker={t('مستوى الظهور', 'Visibility level')} title={t('من يمكنه رؤية الملف؟', 'Who can see the profile?')} action={<Eye className="size-5 text-ink-3" aria-hidden />}>
+                  <RadioGroup<Visibility>
+                    name={`vis-${p.id}`}
+                    value={p.visibility}
+                    onChange={(v) => {
+                      if (v !== 'private' && !p.consent.profile) return toast({ title: t('فعّل الملف الرياضي أولًا', 'Enable the sports profile first'), tone: 'warn' })
+                      actions.updatePrivacy(p.id, { visibility: v, consent: { scoutVisibility: v !== 'private' } })
+                      saved()
+                    }}
+                    options={[
+                      { value: 'public', label: t('عام', 'Public'), description: t('أي زائر يرى عرضًا تشويقيًا آمنًا فقط', 'Any visitor sees only a safe teaser') },
+                      { value: 'scouts', label: t('الكشافون الموثقون فقط', 'Verified scouts only'), description: t('موصى به للقُصّر', 'Recommended for minors') },
+                      { value: 'private', label: t('خاص', 'Private'), description: t('الأكاديمية والأسرة فقط', 'Academy and family only') },
+                    ]}
+                  />
+                </StageSection>
 
-                <Card>
-                  <CardHeader title={t('ما يراه كل طرف', 'What each audience sees')} subtitle={t('يتحدث تلقائيًا مع إعداداتك', 'Updates automatically with your settings')} />
-                  <div className="px-2 pb-4"><Matrix p={p} /></div>
-                </Card>
+                <StageSection id="matrix-h" kicker={t('شفافية كاملة', 'Full transparency')} title={t('ما يراه كل طرف', 'What each audience sees')} meaning={t('يتحدث تلقائيًا مع إعداداتك.', 'Updates automatically with your settings.')}>
+                  <Matrix p={p} />
+                </StageSection>
               </div>
 
-              <aside className="space-y-4">
-                <Card className="p-5" as="div">
+              <aside className="space-y-4" aria-label={t('أدوات البيانات', 'Data tools')}>
+                <div className="panel p-5">
                   <div className="flex items-center gap-3">
                     <Avatar name={p.name.en} hue={p.hue} size={44} />
                     <div>
@@ -142,39 +180,40 @@ export default function GuardianPrivacyPage() {
                     </div>
                   </div>
                   <div className="mt-4 grid gap-2">
-                    <Button variant="secondary" icon={Download} onClick={() => toast({ title: t('تم تجهيز ملف البيانات (محاكاة)', 'Data export prepared (simulated)'), body: t('في الإنتاج يُرسل رابط آمن عبر التطبيق.', 'In production a secure link is sent in-app.'), tone: 'info' })}>
+                    <Button variant="secondary" icon={Download} className="min-h-11" onClick={() => toast({ title: t('تم تجهيز ملف البيانات (محاكاة)', 'Data export prepared (simulated)'), body: t('في الإنتاج يُرسل رابط آمن عبر التطبيق.', 'In production a secure link is sent in-app.'), tone: 'info' })}>
                       {t('تنزيل بيانات ابني', 'Download my child’s data')}
                     </Button>
-                    <Button variant="danger" icon={ShieldOff} onClick={() => setWithdraw(true)}>{t('سحب كل الموافقات', 'Withdraw all consent')}</Button>
+                    <Button variant="danger" icon={ShieldOff} className="min-h-11" onClick={() => setWithdraw(true)}>{t('سحب كل الموافقات', 'Withdraw all consent')}</Button>
                   </div>
-                </Card>
-                <Card>
-                  <CardHeader title={t('سجل الموافقات', 'Consent history')} icon={History} />
-                  <div className="px-5 pb-5">
-                    {history.length === 0 ? (
-                      <p className="text-[13px] text-ink-2">{t('لا يوجد سجل بعد.', 'No history yet.')}</p>
-                    ) : (
-                      <Timeline items={history.map((a) => ({ id: a.id, title: tl(a.action), meta: `${tl(a.actor)} · ${d(a.at)}`, tone: 'ok' }))} />
-                    )}
-                  </div>
-                </Card>
+                  <p className="mt-3 text-[12px] text-ink-3">{t('السحب فوري: يُخفى الملف وتُزال الملخصات خلال ٤٨ ساعة.', 'Withdrawal is instant: the profile is hidden and highlights removed within 48 hours.')}</p>
+                </div>
+                <StageSection id="history-h" kicker={t('سجل', 'Record')} title={t('سجل الموافقات', 'Consent history')} action={<History className="size-5 text-ink-3" aria-hidden />}>
+                  {history.length === 0 ? (
+                    <p className="text-[13px] text-ink-2">{t('لا سجل بعد. كل قرار تتخذه يُضاف هنا بالتاريخ.', 'No history yet. Every decision you make is added here with its date.')}</p>
+                  ) : (
+                    <Timeline items={history.map((a) => ({ id: a.id, title: tl(a.action), meta: `${tl(a.actor)} · ${d(a.at)}`, tone: 'ok' }))} />
+                  )}
+                </StageSection>
               </aside>
             </div>
-            <ConfirmDialog
-              open={withdraw}
-              onClose={() => setWithdraw(false)}
-              onConfirm={() => {
-                actions.updatePrivacy(p.id, { visibility: 'private', consent: { profile: false, publishing: false, scoutVisibility: false } })
-                toast({ title: t('تم سحب كل الموافقات', 'All consent withdrawn'), body: t('سيُخفى الملف وتُزال الملخصات (محاكاة).', 'The profile will be hidden and highlights removed (simulated).'), tone: 'warn' })
-              }}
-              title={t('سحب كل الموافقات؟', 'Withdraw all consent?')}
-              body={t(`سيُخفى ملف ${p.name.ar} عن الجميع، ولن تُنشر أي ملخصات جديدة، وستُبلَّغ الأكاديمية.`, `${p.name.en}'s profile will be hidden from everyone, no new highlights will be published, and the academy will be notified.`)}
-              confirmLabel={t('سحب الموافقات', 'Withdraw consent')}
-              tone="danger"
-            />
-          </>
-        )}
-      </ScreenState>
-    </>
+          )}
+        </SigFrame>
+      </div>
+      {p && (
+        <ConfirmDialog
+          open={withdraw}
+          onClose={() => setWithdraw(false)}
+          onConfirm={() => {
+            actions.updatePrivacy(p.id, { visibility: 'private', consent: { profile: false, publishing: false, scoutVisibility: false } })
+            toast({ title: t('تم سحب كل الموافقات', 'All consent withdrawn'), body: t('سيُخفى الملف وتُزال الملخصات (محاكاة).', 'The profile will be hidden and highlights removed (simulated).'), tone: 'warn' })
+          }}
+          title={t('سحب كل الموافقات؟', 'Withdraw all consent?')}
+          body={t(`سيُخفى ملف ${p.name.ar} عن الجميع، ولن تُنشر أي ملخصات جديدة، وستُبلَّغ الأكاديمية.`, `${p.name.en}'s profile will be hidden from everyone, no new highlights will be published, and the academy will be notified.`)}
+          confirmLabel={t('سحب الموافقات', 'Withdraw consent')}
+          tone="danger"
+        />
+      )}
+    </StageGate>
   )
 }
+

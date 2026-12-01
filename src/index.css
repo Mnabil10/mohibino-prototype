@@ -2,66 +2,148 @@
 @import '@fontsource-variable/inter';
 @import 'tailwindcss';
 
-
 /* ============================================================
-   MOHIBINO design tokens
+   MOHIBINO — "From the tunnel to the spotlight"
+   Floodlight design tokens (see docs/redesign/02-experience-system.md)
+
+   Layers, darkest → brightest:
+     night  (page background, the tunnel)
+     canvas (app background)
+     surface → surface-2 → surface-3 (elevated panels)
+     spotlight gradients (role accent light)
+   Token NAMES are unchanged from v1 so every screen inherits the new
+   values; only the values moved from "daylight admin" to "floodlit night".
    ============================================================ */
 @theme {
   --font-ar: 'Cairo Variable', 'Cairo', system-ui, sans-serif;
   --font-en: 'Inter Variable', 'Inter', system-ui, sans-serif;
 
+  /* Brand identity (approved palette) */
   --color-navy: #061a3a;
   --color-navy-2: #0c2a57;
   --color-navy-3: #163a70;
   --color-emerald: #00d46a;
-  --color-emerald-ink: #007a3d; /* AA text on white */
-  --color-emerald-soft: #e3fbef;
   --color-cyan: #00aeef;
-  --color-cyan-ink: #00668c; /* AA text on white */
-  --color-cyan-soft: #e1f5fd;
   --color-gold: #ffb800;
-  --color-gold-ink: #8a5a00;
-  --color-gold-soft: #fff4d6;
-  --color-canvas: #f4f7f9;
-  --color-surface: #ffffff;
-  --color-ink: #0b1220;
-  --color-ink-2: #566880;
-  --color-line: #dce4ea;
-  --color-success: #16a34a;
-  --color-success-soft: #e8f7ee;
-  --color-warning: #d97706;
-  --color-warning-ink: #9a4f00;
-  --color-warning-soft: #fdf1e1;
-  --color-error: #dc2626;
-  --color-error-soft: #fdeaea;
 
-  --radius-card: 1rem;
-  --shadow-card: 0 1px 2px rgb(6 26 58 / 0.06), 0 4px 16px rgb(6 26 58 / 0.05);
-  --shadow-pop: 0 12px 40px rgb(6 26 58 / 0.18);
+  /* Atmosphere */
+  --color-night: #020a1a;
+  --color-canvas: #04102a;
+  --color-surface: #0a1d3f;
+  --color-surface-2: #0f2650;
+  --color-surface-3: #16315f;
+  --color-line: #1d3866;
+  --color-line-strong: #2b4c82;
+  --color-inset: rgb(2 10 26 / 0.5);
 
-  --animate-shimmer: shimmer 1.4s linear infinite;
-  --animate-rise: rise 0.25s ease-out;
+  /* Text — AA or better on surface and canvas */
+  --color-ink: #edf3fb;     /* 15.4:1 on surface */
+  --color-ink-2: #9fb3cf;   /* 7.6:1 on surface */
+  --color-ink-3: #7389ab;   /* 4.6:1 on surface — meta only */
+
+  /* Accent inks (text-safe on dark) and soft fills */
+  --color-emerald-ink: #3fe895;
+  --color-emerald-soft: rgb(0 212 106 / 0.14);
+  --color-cyan-ink: #5cccf6;
+  --color-cyan-soft: rgb(0 174 239 / 0.14);
+  --color-gold-ink: #ffcc4d;
+  --color-gold-soft: rgb(255 184 0 / 0.14);
+  --color-sky: #8fdcfa;
+
+  /* Semantic */
+  --color-success: #22c55e;
+  --color-success-ink: #5ee08f;
+  --color-success-soft: rgb(34 197 94 / 0.14);
+  --color-warning: #f59e0b;
+  --color-warning-ink: #fbbf5a;
+  --color-warning-soft: rgb(245 158 11 / 0.15);
+  --color-error: #ef4444;
+  --color-error-ink: #ff8a8a;
+  --color-error-soft: rgb(239 68 68 / 0.15);
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px rgb(0 0 0 / 0.28);
+  --shadow-pop: 0 24px 60px rgb(0 0 0 / 0.55);
+  --shadow-glow: 0 0 0 1px rgb(0 212 106 / 0.35), 0 12px 40px rgb(0 212 106 / 0.22);
+
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spot: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-rise: rise 0.32s var(--ease-out) both;
+  --animate-spotlight: spotlight 1.1s var(--ease-spot) both;
+  --animate-depth-in: depth-in 0.6s var(--ease-out) both;
+  --animate-card-focus: card-focus 0.32s var(--ease-out) both;
+  --animate-reveal: reveal 0.9s var(--ease-out) both;
+  --animate-beam: beam 6s ease-in-out infinite;
+  --animate-confirm: confirm 0.5s var(--ease-out) both;
+  --animate-float: float 5s ease-in-out infinite;
 
   @keyframes shimmer {
     0% { background-position: -400px 0; }
     100% { background-position: 400px 0; }
   }
   @keyframes rise {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spotlight {
+    from { opacity: 0; transform: scaleY(0.6) translateY(-12%); }
+    to { opacity: 1; transform: scaleY(1) translateY(0); }
+  }
+  @keyframes depth-in {
+    from { opacity: 0; transform: perspective(900px) translateZ(-80px) translateY(14px); }
+    to { opacity: 1; transform: perspective(900px) translateZ(0) translateY(0); }
+  }
+  @keyframes card-focus {
+    from { transform: scale(0.98); }
+    to { transform: scale(1); }
+  }
+  @keyframes reveal {
+    0% { opacity: 0; transform: scale(0.86); filter: blur(6px); }
+    60% { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes beam {
+    0%, 100% { opacity: 0.55; transform: rotate(-4deg); }
+    50% { opacity: 0.85; transform: rotate(4deg); }
+  }
+  @keyframes confirm {
+    0% { transform: scale(0.6); opacity: 0; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
   }
 }
 
+/* Motion durations (used by JS hooks and inline transitions) */
+:root {
+  --dur-instant: 120ms;
+  --dur-quick: 200ms;
+  --dur-base: 320ms;
+  --dur-scene: 600ms;
+  --dur-cinematic: 1200ms;
+  color-scheme: dark;
+}
+
 html {
-  background: var(--color-canvas);
+  background: var(--color-night);
   color: var(--color-ink);
   -webkit-text-size-adjust: 100%;
 }
 html[lang='ar'] body { font-family: var(--font-ar); }
 html[lang='en'] body { font-family: var(--font-en); }
-body { margin: 0; min-height: 100vh; overflow-x: hidden; }
+body { margin: 0; min-height: 100vh; overflow-x: hidden; background: var(--color-canvas); }
 
-/* Numbers and Latin fragments inside Arabic stay legible */
+/* Arabic needs more line height than Latin for diacritics and descenders */
+html[lang='ar'] .display { line-height: 1.35; letter-spacing: 0; }
+html[lang='en'] .display { line-height: 1.08; letter-spacing: -0.02em; }
+
 .num { font-variant-numeric: tabular-nums; }
 
 :focus-visible {
@@ -69,30 +151,181 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; }
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* Programmatic focus targets (headings, main) are not controls: no ring. */
+[tabindex='-1']:focus-visible { outline: none; }
+
+::selection { background: rgb(0 212 106 / 0.35); color: #fff; }
 
 .skeleton {
-  background: linear-gradient(90deg, #e8eef2 0px, #f5f8fa 120px, #e8eef2 240px);
+  background: linear-gradient(90deg, #102a55 0px, #1a3a6e 120px, #102a55 240px);
   background-size: 800px 100%;
   animation: var(--animate-shimmer);
 }
 
+/* ---------- Atmosphere layers ---------- */
+
+/* Legacy hero band — now a floodlit tunnel */
 .pitch-bg {
   background-color: var(--color-navy);
   background-image:
-    radial-gradient(circle at 80% 10%, rgb(0 174 239 / 0.28), transparent 45%),
-    radial-gradient(circle at 10% 90%, rgb(0 212 106 / 0.22), transparent 45%);
+    radial-gradient(ellipse 60% 80% at 50% -20%, rgb(255 255 255 / 0.14), transparent 60%),
+    radial-gradient(circle at 85% 10%, rgb(0 174 239 / 0.22), transparent 45%),
+    radial-gradient(circle at 10% 95%, rgb(0 212 106 / 0.2), transparent 45%);
 }
 
-.scrollbar-thin { scrollbar-width: thin; }
+/* The tunnel: deep vignette with a floor glow */
+.tunnel-bg {
+  background-color: var(--color-night);
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 110%, rgb(var(--role-a-rgb, 0 212 106) / 0.18), transparent 70%),
+    radial-gradient(ellipse 90% 60% at 50% -10%, rgb(255 255 255 / 0.07), transparent 65%),
+    linear-gradient(180deg, #020a1a 0%, #061a3a 55%, #04102a 100%);
+}
+
+/* A spotlight cone from above. Put inside a relative, overflow-hidden parent. */
+.spotlight-cone {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: -30%;
+  height: 130%;
+  background:
+    conic-gradient(from 180deg at 50% 0%, transparent 158deg, rgb(255 255 255 / 0.12) 171deg, rgb(255 255 255 / 0.2) 180deg, rgb(255 255 255 / 0.12) 189deg, transparent 202deg);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 95%);
+  transform-origin: 50% 0%;
+}
+
+/* Subtle pitch markings */
+.pitch-lines {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Elevated glass-free panel with a top light edge */
+.panel {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 40%), var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.text-gradient-spot {
+  background: linear-gradient(90deg, var(--color-emerald), var(--color-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Pitch-line drawing: set --len to the path length */
+.draw-line {
+  stroke-dasharray: var(--len, 600);
+  stroke-dashoffset: var(--len, 600);
+  animation: draw 1.4s var(--ease-out) forwards;
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* Progress sweep for rings and bars */
+.sweep { transition: stroke-dashoffset var(--dur-cinematic) var(--ease-out), width var(--dur-cinematic) var(--ease-out); }
+
+/* Stagger helper: style={{'--i': n}} */
+.stagger > * { animation: rise 0.42s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+/* ---------- Role identity ----------
+   Each role keeps one accent light in both themes. --role-ink is the
+   text-safe tint of that light and is resolved per theme below. */
+[data-role] { --role-a: #00d46a; --role-b: #ffb800; --role-a-rgb: 0 212 106; --role-ink-night: #3fe895; --role-ink-day: #007a3d; }
+[data-role='coach'] { --role-a: #00aeef; --role-b: #00d46a; --role-a-rgb: 0 174 239; --role-ink-night: #5cccf6; --role-ink-day: #00668c; }
+[data-role='media_manager'] { --role-a: #00aeef; --role-b: #ffb800; --role-a-rgb: 0 174 239; --role-ink-night: #5cccf6; --role-ink-day: #00668c; }
+[data-role='scout'] { --role-a: #ffb800; --role-b: #00aeef; --role-a-rgb: 255 184 0; --role-ink-night: #ffcc4d; --role-ink-day: #8a5a00; }
+[data-role='organizer'] { --role-a: #ffb800; --role-b: #00d46a; --role-a-rgb: 255 184 0; --role-ink-night: #ffcc4d; --role-ink-day: #8a5a00; }
+[data-role='guardian'] { --role-a: #4cc3f2; --role-b: #ffb800; --role-a-rgb: 76 195 242; --role-ink-night: #8fdcfa; --role-ink-day: #0b6fa4; }
+[data-role='platform_admin'], [data-role='support'] { --role-a: #00aeef; --role-b: #00d46a; --role-a-rgb: 0 174 239; --role-ink-night: #5cccf6; --role-ink-day: #00668c; }
+
+/* ---------- Hybrid themes ----------
+   night (default, :root) — public site, player, coach, media, scout, tournament.
+   day   (html[data-theme=day]) — guardian, admin, support, academy operations, forms.
+   [data-theme=night] re-applies the cinematic layer inside a day page
+   (stadium rail, Spotlight Hero, Talent Passport cover). */
+:root, [data-role] { --role-ink: var(--role-ink-night, #3fe895); }
+
+[data-theme='day'] {
+  color-scheme: light;
+  --color-canvas: #f3f6fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f7fb;
+  --color-surface-3: #e7eef6;
+  --color-line: #dbe4ee;
+  --color-line-strong: #c2d0de;
+  --color-inset: #eef3f8;
+  --color-ink: #0b1220;
+  --color-ink-2: #46586f;
+  --color-ink-3: #5f7189;
+  --color-emerald-ink: #007a3d;
+  --color-emerald-soft: rgb(0 212 106 / 0.13);
+  --color-cyan-ink: #00668c;
+  --color-cyan-soft: rgb(0 174 239 / 0.12);
+  --color-gold-ink: #8a5a00;
+  --color-gold-soft: rgb(255 184 0 / 0.16);
+  --color-sky: #0b6fa4;
+  --color-success-ink: #15803d;
+  --color-warning-ink: #9a4f00;
+  --color-error-ink: #b91c1c;
+  --shadow-card: 0 1px 2px rgb(6 26 58 / 0.06), 0 6px 20px rgb(6 26 58 / 0.05);
+  --shadow-pop: 0 18px 50px rgb(6 26 58 / 0.18);
+}
+[data-theme='day'], [data-theme='day'] [data-role] { --role-ink: var(--role-ink-day, #007a3d); }
+
+[data-theme='night'] {
+  color-scheme: dark;
+  --color-canvas: #04102a;
+  --color-surface: #0a1d3f;
+  --color-surface-2: #0f2650;
+  --color-surface-3: #16315f;
+  --color-line: #1d3866;
+  --color-line-strong: #2b4c82;
+  --color-inset: rgb(2 10 26 / 0.5);
+  --color-ink: #edf3fb;
+  --color-ink-2: #9fb3cf;
+  --color-ink-3: #7389ab;
+  --color-emerald-ink: #3fe895;
+  --color-emerald-soft: rgb(0 212 106 / 0.14);
+  --color-cyan-ink: #5cccf6;
+  --color-cyan-soft: rgb(0 174 239 / 0.14);
+  --color-gold-ink: #ffcc4d;
+  --color-gold-soft: rgb(255 184 0 / 0.14);
+  --color-sky: #8fdcfa;
+  --color-success-ink: #5ee08f;
+  --color-warning-ink: #fbbf5a;
+  --color-error-ink: #ff8a8a;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px rgb(0 0 0 / 0.28);
+  --shadow-pop: 0 24px 60px rgb(0 0 0 / 0.55);
+  color: var(--color-ink);
+}
+[data-theme='night'], [data-theme='day'] [data-theme='night'], [data-theme='day'] [data-theme='night'] [data-role] { --role-ink: var(--role-ink-night, #3fe895); }
+
+[data-theme='day'] .skeleton { background: linear-gradient(90deg, #e6edf4 0px, #f3f7fa 120px, #e6edf4 240px); background-size: 800px 100%; }
+html[data-theme='day'] body { background: var(--color-canvas); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .draw-line { stroke-dashoffset: 0; }
 }
+
+/* Reviewer toggle that mimics prefers-reduced-motion inside a subtree */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+.reduce-motion .draw-line { stroke-dashoffset: 0; }
 
 /* Height of the prototype toolbar; 0 inside the device-preview iframe. */
 :root { --tb: 49px; }

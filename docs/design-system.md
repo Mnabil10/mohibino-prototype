@@ -7,7 +7,7 @@ Live reference: `#/design-system` (every component below is rendered and interac
 - **Name:** MOHIBINO · موهبينو
 - **Tagline:** Every Talent Deserves a Stage · كل موهبة تستحق فرصة للظهور
 - **Launch descriptor:** Sports Talent Network · منصة اكتشاف وتطوير المواهب الرياضية
-- **Mark (prototype, inline SVG — `LogoMark`):** an M-shaped open portal (emerald→cyan gradient stroke), a rising human figure in the central negative space, and a small gold four-point star for discovery. Deliberately no shield, badge, crown, wings, trophy or esports styling. Also used as `public/favicon.svg`.
+- **Logo (approved assets only):** `public/brand/mohibino-app-icon.svg` (the mark, rendered by `LogoMark`; also `public/favicon.svg`) and `public/brand/mohibino-primary-bilingual.svg` (full bilingual lockup with navy artwork, rendered by `LogoLockup` on light surfaces). On dark surfaces `Logo inverted` shows the app icon with the brand name beside it. No code-drawn marks remain.
 - **Tone:** trustworthy, professional, energetic, modern — not a game.
 
 ## Colour tokens

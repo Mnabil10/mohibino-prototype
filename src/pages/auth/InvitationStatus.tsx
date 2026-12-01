@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { useParams } from 'react-router'
-import { BadgeCheck, Check, Eye, EyeOff, Lock, MailOpen, ShieldCheck, UserRound, XCircle } from 'lucide-react'
+import { BadgeCheck, Eye, EyeOff, Lock, MailOpen, ShieldCheck, UserRound } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
-import { Avatar, Badge, Button, Card, LinkButton, cn } from '../../components/ui/primitives'
+import { Avatar, Badge, Button, Card, LinkButton } from '../../components/ui/primitives'
 import { Callout, EmptyState } from '../../components/ui/feedback'
+import { JourneyRail, useSigStatus, type RailStage } from '../../components/signature/core'
 import { useSwitchRole } from '../../components/layout/prototype'
 
 export default function InvitationStatus() {
@@ -13,6 +14,7 @@ export default function InvitationStatus() {
   const { state, actions } = useStore()
   const { t, tl, d, n } = useI18n()
   const switchRole = useSwitchRole()
+  const status = useSigStatus()
 
   const req =
     state.consentRequests.find((r) => r.id === requestId) ??
@@ -43,11 +45,18 @@ export default function InvitationStatus() {
   const consented = req.status === 'granted' || req.status === 'partial'
   const active = player?.status === 'active'
 
-  const steps = [
-    { label: t('أُرسلت الدعوة', 'Invitation sent'), done: true, date: inv?.sentAt ?? req.createdAt },
-    { label: t('فُتحت الدعوة', 'Invitation opened'), done: invStatus !== 'sent' || consented || declined },
-    { label: t('موافقة ولي الأمر', 'Guardian consent'), done: consented, failed: declined, date: req.respondedAt ?? undefined },
-    { label: t('الملف نشط', 'Profile active'), done: consented && active },
+  const opened = invStatus !== 'sent' || consented || declined
+  const stages: RailStage[] = [
+    { id: 'sent', label: t('أُرسلت الدعوة', 'Invitation sent'), caption: d(inv?.sentAt ?? req.createdAt), state: 'done' },
+    { id: 'opened', label: t('فُتحت الدعوة', 'Invitation opened'), state: opened ? 'done' : 'current' },
+    {
+      id: 'consent',
+      label: t('موافقة ولي الأمر', 'Guardian consent'),
+      caption: declined ? t('تم الرفض', 'Declined') : consented ? d(req.respondedAt ?? req.createdAt) : t('بانتظار قرارك', 'Awaiting your decision'),
+      state: consented ? 'done' : opened && !declined ? 'current' : 'upcoming',
+      locked: declined,
+    },
+    { id: 'active', label: t('الملف نشط', 'Profile active'), caption: consented && active ? t('بالصلاحيات التي اخترتها', 'With the permissions you chose') : undefined, state: consented && active ? 'done' : 'upcoming', locked: !consented },
   ]
 
   return (
@@ -74,19 +83,8 @@ export default function InvitationStatus() {
 
       <Card as="div" className="mt-4 p-5">
         <h2 className="text-[15px] font-extrabold">{t('حالة الدعوة', 'Invitation status')}</h2>
-        <ol className="mt-4 space-y-4">
-          {steps.map((s, i) => (
-            <li key={s.label} className="flex items-center gap-3">
-              <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', s.failed ? 'bg-error text-white' : s.done ? 'bg-emerald text-navy' : 'border border-line bg-canvas text-ink-2')}>
-                {s.failed ? <XCircle className="size-4" aria-hidden /> : s.done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : <span className="text-[12px] font-bold num">{i + 1}</span>}
-              </span>
-              <span className="flex-1">
-                <span className={cn('block text-[14px]', s.done || s.failed ? 'font-bold' : 'text-ink-2')}>{s.label}</span>
-                {s.date && (s.done || s.failed) && <span className="block text-[12px] text-ink-2">{d(s.date)}</span>}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <p className="mt-1 text-[12.5px] text-ink-2">{t('أربع مراحل، وكلها تبدأ بقرارك أنت.', 'Four stages — and each one starts with your decision.')}</p>
+        <div className="mt-4"><JourneyRail status={status} stages={stages} label={t('مراحل الدعوة', 'Invitation stages')} /></div>
       </Card>
 
       {declined ? (
@@ -114,11 +112,11 @@ export default function InvitationStatus() {
               <li className="flex items-start gap-2"><Eye className="mt-0.5 size-4 shrink-0 text-emerald-ink" aria-hidden /> {t('نشر الملخصات المعتمدة من المدرب على يوتيوب وعلى الملف.', 'Publishing coach-approved highlights to YouTube and the profile.')}</li>
               <li className="flex items-start gap-2"><EyeOff className="mt-0.5 size-4 shrink-0 text-emerald-ink" aria-hidden /> {t('ظهور الملف للكشافين الموثقين — دون أي بيانات تواصل.', 'Visibility to verified scouts — without any contact details.')}</li>
             </ul>
-            <p className="mt-4 flex items-start gap-2 rounded-xl bg-canvas p-3 text-[13px] text-ink-2">
+            <p className="mt-4 flex items-start gap-2 rounded-xl bg-inset p-3 text-[13px] text-ink-2">
               <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> {t('لا يُنشر أي شيء قبل موافقتك، ويمكنك اختيار كل بند على حدة.', 'Nothing is published before you consent, and you can choose each item separately.')}
             </p>
           </Card>
-          <Button className="mt-5" size="lg" block icon={ShieldCheck} onClick={() => switchRole('guardian', `/guardian/consent/${req.id}`)}>
+          <Button className="mt-5 min-h-12" size="lg" block icon={ShieldCheck} onClick={() => switchRole('guardian', `/guardian/consent/${req.id}`)}>
             {t('مراجعة ومنح الموافقة', 'Review and give consent')}
           </Button>
           <p className="mt-2 text-center text-[12px] text-ink-2">{t('سيتم تسجيل دخولك كولي أمر (محاكاة)', 'You’ll be signed in as the guardian (simulated)')}</p>

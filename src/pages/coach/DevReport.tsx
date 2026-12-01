@@ -1,22 +1,23 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { ArrowDown, ArrowUp, FileDown, Plus, Star, Target, UserRound } from 'lucide-react'
-import { PageHeader } from '../../components/layout/shell'
-import { Avatar, Badge, Button, Card, CardHeader, Field, LinkButton, RadioGroup, Select, Textarea, cn } from '../../components/ui/primitives'
-import { Callout, EmptyState, Modal, ScreenState, useToast } from '../../components/ui/feedback'
-import { RadarChart, Timeline } from '../../components/ui/data'
+import { ArrowDown, ArrowRight, ArrowUp, FileDown, Plus, Star, Target, TrendingUp, UserRound } from 'lucide-react'
+import { Badge, Button, Field, LinkButton, RadioGroup, Select, Textarea, cn } from '../../components/ui/primitives'
+import { EmptyState, Modal, useToast } from '../../components/ui/feedback'
+import { RadarChart } from '../../components/ui/data'
+import { JerseyBadge, MeaningStat, ProgressStory, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
+import { ATTR_KEYS, ATTR_LABEL, developmentLevel, potential, seasonStartAttributes } from '../../lib/experience'
 import type { Attributes, CoachNote } from '../../lib/types'
 
-const KEYS: (keyof Attributes)[] = ['pace', 'technique', 'vision', 'physical', 'finishing', 'defending']
-
+/** Player development report — before → after, written for the coach and shareable with the family. */
 export default function DevReportPage() {
   const { playerId } = useParams()
   const { state, actions } = useStore()
-  const { t, tl, d } = useI18n()
+  const { t, tl, n, d } = useI18n()
   const toast = useToast()
+  const status = useSigStatus()
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ category: 'technical' as CoachNote['category'], rating: '4', text: '' })
   const [err, setErr] = useState(false)
@@ -24,23 +25,23 @@ export default function DevReportPage() {
 
   if (!player) {
     return (
-      <>
-        <PageHeader title={t('اللاعب غير موجود', 'Player not found')} crumbs={[{ label: t('المدرب', 'Coach'), to: '/coach' }, { label: '—' }]} />
-        <Card><EmptyState icon={UserRound} title={t('لم نعثر على هذا اللاعب', 'We couldn’t find this player')} action={<LinkButton to="/coach/performance">{t('أداء الفريق', 'Team performance')}</LinkButton>} /></Card>
-      </>
+      <div className="panel">
+        <h1 className="sr-only">{t('اللاعب غير موجود', 'Player not found')}</h1>
+        <EmptyState icon={UserRound} title={t('لم نعثر على هذا اللاعب', 'We couldn’t find this player')} body={t('اختر لاعبًا من قصة الفريق لعرض تقريره.', 'Pick a player from the team progress story to open their report.')} action={<LinkButton to="/coach/performance">{t('قصة الفريق', 'Team progress')}</LinkButton>} />
+      </div>
     )
   }
 
-  const labels: Record<keyof Attributes, string> = {
-    pace: t('السرعة', 'Pace'), technique: t('المهارة', 'Technique'), vision: t('الرؤية', 'Vision'),
-    physical: t('البدنية', 'Physical'), finishing: t('الإنهاء', 'Finishing'), defending: t('الدفاع', 'Defending'),
-  }
-  const totalDelta = (k: keyof Attributes) => player.development.reduce((s, e) => s + (e.delta[k] ?? 0), 0) + 2
-  const current = KEYS.map((k) => player.attributes[k])
-  const previous = KEYS.map((k) => Math.max(0, player.attributes[k] - totalDelta(k)))
-  const notes = state.coachNotes.filter((c) => c.playerId === player.id)
+  const team = sel.team(state, player.teamId)
+  const level = developmentLevel(player)
+  const pot = potential(player)
+  const start = seasonStartAttributes(player)
+  const current = ATTR_KEYS.map((k) => player.attributes[k])
+  const previous = ATTR_KEYS.map((k) => start[k])
+  const notes = state.coachNotes.filter((c) => c.playerId === player.id).sort((a, b) => b.date.localeCompare(a.date))
   const catLabel: Record<CoachNote['category'], string> = { technical: t('فني', 'Technical'), tactical: t('تكتيكي', 'Tactical'), physical: t('بدني', 'Physical'), mental: t('ذهني', 'Mental') }
-  const weakest = [...KEYS].sort((a, b) => player.attributes[a] - player.attributes[b]).slice(0, 2)
+  const weakest = [...ATTR_KEYS].sort((a, b) => player.attributes[a] - player.attributes[b]).slice(0, 2)
+  const improved = ATTR_KEYS.filter((k) => player.attributes[k] > start[k]).length
 
   const save = () => {
     if (form.text.trim().length < 5) {
@@ -55,108 +56,106 @@ export default function DevReportPage() {
   }
 
   return (
-    <>
-      <PageHeader
-        title={t('تقرير تطور اللاعب', 'Player development report')}
-        subtitle={`${tl(player.name)} · ${tl(POSITION_LABEL[player.position])} · ${tl(sel.team(state, player.teamId)?.name)}`}
-        crumbs={[{ label: t('المدرب', 'Coach'), to: '/coach' }, { label: t('أداء الفريق', 'Team performance'), to: '/coach/performance' }, { label: tl(player.name) }]}
-        actions={
-          <>
-            <Button icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>
-            <Button variant="secondary" icon={FileDown} onClick={() => toast({ title: t('تصدير PDF — محاكاة', 'PDF export — simulated'), body: t('في الإنتاج سيُولَّد تقرير قابل للمشاركة مع ولي الأمر.', 'In production this generates a report shareable with the guardian.'), tone: 'info' })}>{t('تصدير PDF', 'Export PDF')}</Button>
-          </>
-        }
-      />
-      <ScreenState requiredRoles={['coach', 'academy_owner']} empty={<EmptyState title={t('لا توجد تقييمات بعد', 'No assessments yet')} action={<Button onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>} />}>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="p-5">
-            <div className="flex items-center gap-3">
-              <Avatar name={player.name.en} hue={player.hue} size={56} />
-              <div>
-                <p className="text-[16px] font-extrabold">{tl(player.name)}</p>
-                <p className="text-[13px] text-ink-2"><span className="num">{player.age}</span> {t('سنة', 'yrs')} · #{player.jersey}</p>
+    <StageGate requiredRoles={['coach', 'academy_owner']}>
+      <div className="space-y-6">
+        <SpotlightHero
+          compact
+          status={status}
+          identity={<JerseyBadge number={player.jersey} name={player.name.en} hue={player.hue} size={80} />}
+          eyebrow={`${t('تقرير تطور اللاعب', 'Player development report')} · ${tl(team?.name)}`}
+          title={tl(player.name)}
+          subtitle={`${tl(POSITION_LABEL[player.position])} · ${n(player.age)} ${t('سنة', 'yrs')} · ${tl(level.level.name)}`}
+          stats={[
+            { label: t('تقييم المركز', 'Position rating'), value: <>{n(level.rating)} <span className="text-[12px] text-emerald-ink">+{n(level.seasonGain)}</span></>, hint: t('منذ بداية الموسم', 'since season start') },
+            { label: t('مهارات تحسّنت', 'Skills improved'), value: `${n(improved)}/${n(ATTR_KEYS.length)}`, hint: t('بحسب تقييماتك الموثّقة', 'from your verified assessments') },
+            { label: t('الإمكانات المقدّرة', 'Estimated potential'), value: n(pot.potential), hint: t('تقدير يعتمد على العمر والتطور', 'estimate from age and growth') },
+            { label: t('ملاحظات المدرب', 'Coach notes'), value: n(notes.length), hint: t('داخلية — لا تظهر للكشّافين', 'internal — never shown to scouts') },
+          ]}
+          actions={
+            <>
+              <Button icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>
+              <Button variant="outline-light" icon={FileDown} onClick={() => toast({ title: t('تصدير PDF — محاكاة', 'PDF export — simulated'), body: t('في الإنتاج سيُولَّد تقرير قابل للمشاركة مع ولي الأمر.', 'In production this generates a report shareable with the guardian.'), tone: 'info' })}>{t('تصدير PDF', 'Export PDF')}</Button>
+            </>
+          }
+        />
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+          <StageSection id="radar-h" kicker={t('قبل ← بعد', 'Before → after')} title={t('شكل اللاعب الآن مقابل بداية الموسم', 'The player now vs season start')} meaning={t('الخط الأخضر الآن، والأزرق بداية الموسم.', 'Green is now; blue is season start.')}>
+            <SigFrame status={status} empty={{ icon: Target, title: t('لا تقييمات بعد', 'No assessments yet'), body: t('أضف أول تقييم ليبدأ رسم مسار هذا اللاعب.', 'Add the first assessment to start charting this player.'), action: <Button size="sm" icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button> }}>
+              <div className="flex justify-center"><RadarChart values={current} compare={previous} labels={ATTR_KEYS.map((k) => tl(ATTR_LABEL[k]))} /></div>
+              <div className="mt-2 flex justify-center gap-4 text-[12px] text-ink-2">
+                <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-emerald" aria-hidden /> {t('الحالي', 'Current')}</span>
+                <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-cyan" aria-hidden /> {t('بداية الموسم', 'Season start')}</span>
               </div>
-            </div>
-            <RadarChart values={current} compare={previous} labels={KEYS.map((k) => labels[k])} />
-            <div className="flex justify-center gap-4 text-[12px] text-ink-2">
-              <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-emerald" /> {t('الحالي', 'Current')}</span>
-              <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm bg-cyan" /> {t('بداية الموسم', 'Season start')}</span>
-            </div>
-          </Card>
+              <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                {ATTR_KEYS.map((k, i) => {
+                  const delta = current[i] - previous[i]
+                  return (
+                    <li key={k} className="flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3 py-2">
+                      <span className="text-[13px] font-semibold">{tl(ATTR_LABEL[k])}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-[12px] text-ink-3 num">{n(previous[i])}</span>
+                        <ArrowRight className="size-3 text-ink-3 rtl:-scale-x-100" aria-hidden />
+                        <b className="text-[15px] num">{n(current[i])}</b>
+                        <Badge tone={delta > 0 ? 'ok' : delta < 0 ? 'err' : 'neutral'} icon={delta >= 0 ? ArrowUp : ArrowDown}><span className="num">{delta > 0 ? '+' : ''}{n(delta)}</span></Badge>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </SigFrame>
+          </StageSection>
 
-          <Card className="lg:col-span-2">
-            <CardHeader title={t('التغير في الخصائص', 'Attribute change')} subtitle={t('مقارنة بتقييم بداية الموسم', 'Compared with the pre-season assessment')} />
-            <ul className="grid gap-2 px-5 pb-5 sm:grid-cols-2">
-              {KEYS.map((k, i) => {
-                const delta = current[i] - previous[i]
-                return (
-                  <li key={k} className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5">
-                    <span className="text-[14px] font-semibold">{labels[k]}</span>
-                    <span className="flex items-center gap-2">
-                      <span className="text-[13px] text-ink-2 num">{previous[i]} →</span>
-                      <b className="text-[16px] num">{current[i]}</b>
-                      <Badge tone={delta > 0 ? 'ok' : delta < 0 ? 'err' : 'neutral'} icon={delta >= 0 ? ArrowUp : ArrowDown}><span className="num">{delta > 0 ? '+' : ''}{delta}</span></Badge>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </Card>
+          <StageSection id="story-h" kicker={t('قصة التطور', 'Progress story')} title={t('ما الذي تغيّر ولماذا', 'What changed and why')} meaning={t('كل فصل تقييم موثّق؛ هذه هي الأدلة التي تراها الأسرة والكشّافون.', 'Each chapter is a verified assessment; this is the evidence family and scouts see.')}>
+            <ProgressStory
+              status={status}
+              from={{ label: t('بداية الموسم', 'Season start'), value: n(Math.round((level.rating - level.seasonGain) * 10) / 10) }}
+              to={{ label: t('الآن', 'Now'), value: n(level.rating) }}
+              chapters={player.development.map((e, i) => ({
+                id: e.id,
+                date: e.date,
+                title: tl(e.title),
+                note: tl(e.note),
+                tone: i === 0 ? 'emerald' : 'cyan',
+                deltas: Object.entries(e.delta).map(([k, v]) => ({ label: tl(ATTR_LABEL[k as keyof Attributes]), value: v ?? 0 })),
+              }))}
+            />
+          </StageSection>
+        </div>
 
-          <Card className="lg:col-span-2">
-            <CardHeader title={t('سجل التقييمات', 'Assessment history')} />
-            <div className="px-5 pb-5">
-              {player.development.length ? (
-                <Timeline
-                  items={player.development.map((e) => ({
-                    id: e.id,
-                    title: tl(e.title),
-                    meta: (
-                      <>
-                        {d(e.date)} — {tl(e.note)}{' '}
-                        {Object.entries(e.delta).map(([k, v]) => <Badge key={k} tone="ok" className="ms-1">{labels[k as keyof Attributes]} +{v}</Badge>)}
-                      </>
-                    ),
-                    tone: 'ok',
-                  }))}
-                />
-              ) : <EmptyState compact title={t('لا توجد تقييمات سابقة', 'No previous assessments')} />}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={Target} title={t('أهداف الربع القادم', 'Next quarter goals')} />
-            <ul className="space-y-2 px-5 pb-5 text-[14px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+          <StageSection id="goals-h" kicker={t('الربع القادم', 'Next quarter')} title={t('أهداف التطوير', 'Development goals')} meaning={t('أضعف مهارتين في مركزه، مع خطة قابلة للقياس.', 'The two weakest skills for his position, with a measurable plan.')}>
+            <ul className="space-y-2">
               {weakest.map((k) => (
-                <li key={k} className="rounded-xl bg-canvas p-3">
-                  <b>{t('رفع', 'Raise')} {labels[k]}</b> <span className="num">{player.attributes[k]} → {Math.min(99, player.attributes[k] + 5)}</span>
-                  <p className="text-[12.5px] text-ink-2">{t('حصتان إضافيتان أسبوعيًا مع متابعة بالفيديو', 'Two extra sessions per week with video follow-up')}</p>
+                <li key={k}>
+                  <MeaningStat icon={TrendingUp} tone="cyan" label={t(`رفع ${tl(ATTR_LABEL[k])}`, `Raise ${tl(ATTR_LABEL[k])}`)} value={<>{n(player.attributes[k])} <ArrowRight className="inline size-4 rtl:-scale-x-100" aria-hidden /> {n(Math.min(99, player.attributes[k] + 5))}</>} meaning={t('حصتان إضافيتان أسبوعيًا مع متابعة بالفيديو', 'Two extra sessions per week with video follow-up')} />
                 </li>
               ))}
-              <li className="rounded-xl bg-canvas p-3">
-                <b>{t('الالتزام بالحضور ٩٥٪', '95% attendance')}</b>
-                <p className="text-[12.5px] text-ink-2">{t('يُراجع مع ولي الأمر نهاية الربع', 'Reviewed with the guardian at quarter end')}</p>
+              <li>
+                <MeaningStat icon={Target} tone="emerald" label={t('الالتزام بالحضور', 'Attendance commitment')} value="95%" meaning={t('يُراجع مع ولي الأمر نهاية الربع', 'Reviewed with the guardian at quarter end')} />
               </li>
             </ul>
-          </Card>
+          </StageSection>
 
-          <Card className="lg:col-span-3">
-            <CardHeader title={t('ملاحظات المدرب', 'Coach notes')} subtitle={t('ملاحظات داخلية لا تظهر للكشافين', 'Internal notes, never shown to scouts')} />
-            <div className="space-y-3 px-5 pb-5">
-              {notes.length === 0 && <Callout tone="info">{t('لا توجد ملاحظات لهذا اللاعب بعد. أضف أول تقييم.', 'No notes for this player yet. Add the first assessment.')}</Callout>}
-              {notes.map((c) => (
-                <div key={c.id} className="rounded-xl border border-line p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-2"><Badge tone="info">{catLabel[c.category]}</Badge><span className="text-[12.5px] text-ink-2">{tl(c.author)} · {d(c.date)}</span></span>
-                    <span className="flex" aria-label={`${c.rating}/5`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} className={cn('size-4', i < c.rating ? 'fill-gold text-gold' : 'text-line')} aria-hidden />)}</span>
-                  </div>
-                  <p className="mt-1.5 text-[14px]">{c.text}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <StageSection id="notes-h" kicker={t('داخلي', 'Internal')} title={t('ملاحظات المدرب', 'Coach notes')} meaning={t('ملاحظات داخلية لا تظهر للكشّافين.', 'Internal notes, never shown to scouts.')} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>}>
+            {notes.length === 0 ? (
+              <p className="text-[13px] text-ink-2">{t('لا توجد ملاحظات لهذا اللاعب بعد. أول تقييم يبدأ قصته في جواز الموهبة.', 'No notes for this player yet. The first assessment starts his story in the Talent Passport.')}</p>
+            ) : (
+              <ul className="space-y-3">
+                {notes.map((c) => (
+                  <li key={c.id} className="rounded-2xl border border-line bg-surface-2 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-2"><Badge tone="info">{catLabel[c.category]}</Badge><span className="text-[12.5px] text-ink-2">{tl(c.author)} · {d(c.date)}</span></span>
+                      <span className="flex" aria-label={t(`تقييم ${c.rating} من 5`, `Rated ${c.rating} of 5`)}>{Array.from({ length: 5 }, (_, i) => <Star key={i} className={cn('size-4', i < c.rating ? 'fill-gold text-gold' : 'text-line-strong')} aria-hidden />)}</span>
+                    </div>
+                    <p className="mt-1.5 text-[14px]" dir="auto">{c.text}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </StageSection>
         </div>
-      </ScreenState>
+      </div>
 
       <Modal
         open={open}
@@ -187,6 +186,6 @@ export default function DevReportPage() {
           </Field>
         </div>
       </Modal>
-    </>
+    </StageGate>
   )
 }

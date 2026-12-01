@@ -18,12 +18,12 @@ describe('primary journey (store level)', () => {
     const s = () => result.current.state
     const a = () => result.current.actions
 
-    // Salman starts as a draft, invisible to scouts and the public.
+    // Selim starts as a draft, invisible to scouts and the public.
     expect(sel.player(s(), JOURNEY_PLAYER_ID)?.status).toBe('draft')
     expect(sel.discoverable(s()).some((p) => p.id === JOURNEY_PLAYER_ID)).toBe(false)
 
     // 1–2: onboarding and team
-    act(() => a().completeOnboarding({ nameAr: 'أكاديمية النخبة', nameEn: 'Al Nokhba', cityAr: 'الرياض', cityEn: 'Riyadh', aboutAr: 'نبذة', aboutEn: 'About' }))
+    act(() => a().completeOnboarding({ nameAr: 'أكاديمية النخبة', nameEn: 'Al Nokhba', cityAr: 'القاهرة', cityEn: 'Cairo', aboutAr: 'نبذة', aboutEn: 'About' }))
     let teamId = ''
     act(() => {
       teamId = a().addTeam({ academyId: 'a-nokhba', name: { ar: 'تحت ١٦', en: 'U16' }, ageGroup: 'U16', branchId: 'b-north', coachName: { ar: 'م', en: 'C' }, season: '2026/27', trainingDays: { ar: '', en: '' } })

@@ -5,7 +5,7 @@ import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
 import { ROLES, type RoleId } from '../../lib/roles'
 import { GROUP_LABEL, SCREENS, type ScreenGroup } from '../../lib/routes'
 import type { AppState } from '../../lib/types'
-import { PageHeader } from '../../components/layout/shell'
+import { SpotlightHero } from '../../components/signature/core'
 import { useSwitchRole } from '../../components/layout/prototype'
 import { Badge, Button, Card, ProgressBar, cn } from '../../components/ui/primitives'
 import { Callout, ConfirmDialog, useToast } from '../../components/ui/feedback'
@@ -22,7 +22,7 @@ const salmanRequest = (s: AppState) => s.contactRequests.find((r) => r.playerId 
 const STEPS: Step[] = [
   { n: 1, title: l('الأكاديمية تنشئ ملفها', 'Academy creates its profile'), detail: l('معالج من ٤ خطوات: الهوية، الفروع، البرامج، التحقق.', '4-step wizard: identity, branches, programmes, verification.'), role: 'academy_owner', to: '/onboarding/academy', done: (s) => s.onboardingDone },
   { n: 2, title: l('الأكاديمية تنشئ فريقًا', 'Academy creates a team'), detail: l('فريق جديد مع الفئة العمرية والفرع والمدرب.', 'New team with age group, branch and coach.'), role: 'academy_owner', to: '/academy/teams', done: (s) => s.teams.length > 5 },
-  { n: 3, title: l('الأكاديمية تدعو لاعبًا', 'Academy invites a player'), detail: l('دعوة سلمان العتيبي عبر واتساب مع طلب موافقة لولي الأمر.', 'Invite Salman Al-Otaibi via WhatsApp with a guardian consent request.'), role: 'academy_owner', to: '/academy/invitations', done: (s) => salman(s)?.status !== 'draft' },
+  { n: 3, title: l('الأكاديمية تدعو لاعبًا', 'Academy invites a player'), detail: l('دعوة سليم مصطفى عبر واتساب مع طلب موافقة لولي الأمر.', 'Invite Selim Mostafa via WhatsApp with a guardian consent request.'), role: 'academy_owner', to: '/academy/invitations', done: (s) => salman(s)?.status !== 'draft' },
   { n: 4, title: l('ولي الأمر يستلم الدعوة ويراجعها', 'Guardian receives & reviews the invitation'), detail: l('رابط الدعوة يوضح ما سيُشارك ولا شيء يُنشر قبل الموافقة.', 'Invitation link explains what is shared; nothing goes public before consent.'), role: 'guardian', to: '/invite', done: (s) => s.invitations.some((i) => i.playerId === JOURNEY_PLAYER_ID && i.status !== 'sent') },
   { n: 5, title: l('ولي الأمر يمنح الموافقات', 'Guardian grants consent'), detail: l('الملف، النشر، والظهور للكشافين — مع تأكيد برمز.', 'Profile, publishing and scout visibility — confirmed with a code.'), role: 'guardian', to: '/guardian/consent', done: (s) => !!salman(s)?.consent.profile },
   { n: 6, title: l('مدير المحتوى يرفع المباراة', 'Media manager uploads a match video'), detail: l('رفع فيديو مباراة لفريق تحت ١٥.', 'Upload a U15 match video.'), role: 'media_manager', to: '/media/upload', done: (s) => !!journeyVideo(s) },
@@ -31,7 +31,7 @@ const STEPS: Step[] = [
   { n: 9, title: l('المدرب يراجع ويعتمد ويرفض ويعلّق', 'Coach reviews, approves, rejects & annotates'), detail: l('لا يُنشر أي مقطع دون اعتماد بشري.', 'No clip is published without human approval.'), role: 'coach', to: '/coach/clips', done: (s) => ['editing', 'ready', 'published'].includes(journeyVideo(s)?.status ?? '') },
   { n: 10, title: l('بناء الملخص النهائي', 'Media manager builds the final highlight'), detail: l('ترتيب المقاطع المعتمدة واستبعاد من لا يملك موافقة نشر.', 'Order approved clips; players without publishing consent are excluded.'), role: 'media_manager', to: '/media/editor', done: (s) => ['ready', 'published'].includes(journeyVideo(s)?.status ?? '') },
   { n: 11, title: l('النشر على يوتيوب (محاكاة)', 'Highlight published to YouTube (simulated)'), detail: l('اختيار القناة والظهور ثم تأكيد النشر.', 'Choose channel and visibility, then confirm.'), role: 'media_manager', to: '/media/publish', done: (s) => journeyVideo(s)?.status === 'published' },
-  { n: 12, title: l('الملخص يظهر في ملف اللاعب', 'Highlight appears on the player profile'), detail: l('ملف سلمان العام على موهبينو.', 'Salman’s public MOHIBINO profile.'), role: 'player', to: `/p/${JOURNEY_PLAYER_ID}`, done: (s) => (salman(s)?.videoIds.length ?? 0) > 0, alt: { role: 'player', to: '/player/videos', label: l('فيديوهات اللاعب', 'Player videos') } },
+  { n: 12, title: l('الملخص يظهر في ملف اللاعب', 'Highlight appears on the player profile'), detail: l('ملف سليم العام على موهبينو.', 'Selim’s public MOHIBINO profile.'), role: 'player', to: `/p/${JOURNEY_PLAYER_ID}`, done: (s) => (salman(s)?.videoIds.length ?? 0) > 0, alt: { role: 'player', to: '/player/videos', label: l('فيديوهات اللاعب', 'Player videos') } },
   { n: 13, title: l('الكشّاف يكتشف اللاعب بالبحث', 'Scout discovers the player via search'), detail: l('يظهر فقط بعد موافقة الظهور للكشافين.', 'Only appears after scout-visibility consent.'), role: 'scout', to: '/scout/search?position=W', done: (s) => sel.discoverable(s).some((p) => p.id === JOURNEY_PLAYER_ID) },
   { n: 14, title: l('المقارنة والإضافة لقائمة مختصرة', 'Scout compares & shortlists'), detail: l('مقارنة جنبًا إلى جنب وإضافة لقائمة.', 'Side-by-side comparison and shortlist.'), role: 'scout', to: '/scout/compare', done: (s) => s.compare.includes(JOURNEY_PLAYER_ID) || s.shortlists.some((x) => x.playerIds.includes(JOURNEY_PLAYER_ID)), alt: { role: 'scout', to: '/scout/shortlists', label: l('القوائم المختصرة', 'Shortlists') } },
   { n: 15, title: l('الكشّاف يرسل طلب تواصل', 'Scout submits a contact request'), detail: l('عبر الأكاديمية — دون أي بيانات تواصل خاصة.', 'Via the academy — no private contact details.'), role: 'scout', to: `/scout/contact/${JOURNEY_PLAYER_ID}`, done: (s) => !!salmanRequest(s) },
@@ -51,16 +51,14 @@ export default function Journeys() {
 
   return (
     <>
-      <PageHeader
+      <SpotlightHero
+        compact
+        className="mb-6"
+        eyebrow={t('من النفق إلى الأضواء', 'From the tunnel to the spotlight')}
         title={t('خريطة رحلات المستخدم', 'User journey map')}
-        subtitle={t('الرحلة الأساسية من إنشاء الأكاديمية حتى قرار طلب الكشّاف — كل خطوة قابلة للنقر وتبدّل الدور تلقائيًا (تسجيل دخول محاكى). يتم تتبع التقدم من بيانات النموذج المحلية.', 'The primary journey from academy creation to the scout-request decision — every step is clickable and switches role automatically (simulated login). Progress is tracked from local prototype data.')}
-        crumbs={[{ label: t('الرئيسية', 'Home'), to: '/' }, { label: t('خريطة الرحلات', 'Journey map') }]}
-        actions={
-          <>
-            {nextStep && <Button icon={RouteIcon} onClick={() => switchRole(nextStep.role, nextStep.to)}>{t('متابعة من الخطوة', 'Continue at step')} {nextStep.n}</Button>}
-            <Button variant="secondary" icon={RotateCcw} onClick={() => setConfirm(true)}>{t('بدء الرحلة من جديد', 'Restart journey')}</Button>
-          </>
-        }
+        subtitle={t('الرحلة الأساسية من إنشاء الأكاديمية حتى قرار طلب الكشّاف — كل خطوة قابلة للنقر وتبدّل الدور تلقائيًا (تسجيل دخول محاكى).', 'The primary journey from academy creation to the scout request decision — every step is clickable and switches role automatically (simulated sign-in).')}
+        objective={nextStep ? { label: t('الخطوة التالية', 'Next step'), title: `${nextStep.n}. ${tl(nextStep.title)}`, cta: <Button size="sm" icon={RouteIcon} onClick={() => switchRole(nextStep.role, nextStep.to)}>{t('متابعة من الخطوة', 'Continue at step')} {nextStep.n}</Button> } : undefined}
+        actions={<Button variant="outline-light" size="sm" icon={RotateCcw} onClick={() => setConfirm(true)}>{t('بدء الرحلة من جديد', 'Restart journey')}</Button>}
       />
 
       <Card className="mb-6 p-5">
@@ -74,7 +72,7 @@ export default function Journeys() {
         <ProgressBar value={doneCount} max={STEPS.length} className="mt-3 h-3" label={t('تقدم الرحلة', 'Journey progress')} />
         <div className="mt-4">
           <Callout tone="gold" title={t('اللاعب المستخدم في الرحلة', 'Journey player')}>
-            {t('سلمان العتيبي (١٥ سنة، جناح، النخبة تحت ١٥) — شخصية وهمية. ولي أمره: عبدالله العتيبي.', 'Salman Al-Otaibi (15, winger, Nokhba U15) — a fictional persona. Guardian: Abdullah Al-Otaibi.')}
+            {t('سليم مصطفى (١٥ سنة، جناح، النخبة تحت ١٥) — شخصية وهمية. ولي أمره: مصطفى عبد الحميد.', 'Selim Mostafa (15, winger, Nokhba U15) — a fictional persona. Guardian: Mostafa Abdelhamid.')}
           </Callout>
         </div>
       </Card>
@@ -128,13 +126,13 @@ export default function Journeys() {
                   {items.map((s) => (
                     <li key={s.n}>
                       {s.role ? (
-                        <button type="button" onClick={() => switchRole(s.role!, s.sample)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[13.5px] hover:bg-canvas">
+                        <button type="button" onClick={() => switchRole(s.role!, s.sample)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[13.5px] hover:bg-surface-2">
                           <span className="w-6 shrink-0 text-[12px] font-bold text-ink-2 num">{s.n}</span>
                           <span className="flex-1 font-semibold">{tl(s.title)}</span>
                           <ExternalLink className="size-3.5 text-ink-2" aria-hidden />
                         </button>
                       ) : (
-                        <Link to={s.sample} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-canvas">
+                        <Link to={s.sample} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-surface-2">
                           <span className="w-6 shrink-0 text-[12px] font-bold text-ink-2 num">{s.n}</span>
                           <span className="flex-1 font-semibold">{tl(s.title)}</span>
                           <ExternalLink className="size-3.5 text-ink-2" aria-hidden />
