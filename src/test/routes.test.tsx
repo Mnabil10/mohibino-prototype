@@ -1,10 +1,10 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { I18nProvider } from '../lib/i18n'
 import { StoreProvider } from '../lib/store'
 import { createSeed } from '../lib/seed'
-import { ToastProvider } from '../components/ui/feedback'
+import { PermissionDenied, ToastProvider } from '../components/ui/feedback'
 import { DeviceProvider } from '../components/layout/prototype'
 import { AppRoutes } from '../App'
 import { SCREENS } from '../lib/routes'
@@ -58,6 +58,39 @@ describe('permission and language', () => {
   it('shows the permission-denied state for a role without access', async () => {
     renderAt('/admin', 'guardian')
     expect(await screen.findByText(/لا تملك صلاحية الوصول/)).toBeInTheDocument()
+  })
+  it.each([
+    ['ar', /لا تملك صلاحية الوصول/, /التبديل إلى/],
+    ['en', /You don’t have access to this page/, /Switch to/],
+  ] as const)('a denied %s route has exactly one h1 and accessible switch-role buttons', async (lang, title, switchLabel) => {
+    renderAt('/admin', 'guardian', lang)
+    const heading = await screen.findByRole('heading', { level: 1, name: title }, { timeout: 8000 })
+    expect(heading.closest('main')).not.toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    const buttons = screen.getAllByRole('button', { name: switchLabel })
+    expect(buttons.length).toBeGreaterThan(0)
+    for (const b of buttons) {
+      expect(b).toBeEnabled()
+      expect(b.tabIndex).toBe(0)
+    }
+    // Switching role from the denied state opens the page it was guarding.
+    fireEvent.click(buttons[0])
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: title })).toBeNull(), { timeout: 8000 })
+    expect(await screen.findAllByRole('heading', { level: 1 }, { timeout: 8000 })).toHaveLength(1)
+  })
+  it('keeps a lower heading level when the denied state is embedded in another surface', () => {
+    render(
+      <I18nProvider>
+        <main>
+          <h1>Host page</h1>
+          <PermissionDenied requiredRoles={['academy_owner']} onSwitch={() => {}} />
+          <PermissionDenied headingLevel={2} requiredRoles={['academy_owner']} />
+        </main>
+      </I18nProvider>,
+    )
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 3, name: /لا تملك صلاحية الوصول/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /لا تملك صلاحية الوصول/ })).toBeInTheDocument()
   })
   it('sets document direction from the language', async () => {
     renderAt('/', 'academy_owner', 'en')

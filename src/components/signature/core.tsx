@@ -12,7 +12,7 @@ import { useStore } from '../../lib/store'
 import { DEMO_NOW_TIME, DEMO_TODAY, type MatchdayItem, type MatchdayKind, type Mission, type MomentumSegment, type ReadinessOwner } from '../../lib/experience'
 import type { RoleId } from '../../lib/roles'
 import { Button, cn } from '../ui/primitives'
-import { PermissionDenied, Skeleton } from '../ui/feedback'
+import { PermissionDenied, Skeleton, type HeadingLevel } from '../ui/feedback'
 
 /* ============================================================
    Motion hooks
@@ -76,10 +76,13 @@ export function useSigStatus(): SigStatus {
   return state.demoState === 'loading' ? 'loading' : state.demoState === 'empty' ? 'empty' : state.demoState === 'error' ? 'error' : 'ready'
 }
 
-/** Shows the permission-denied state when the toolbar asks for it; otherwise renders the stage. */
-export function StageGate({ requiredRoles, children }: { requiredRoles: RoleId[]; children: ReactNode }) {
+/**
+ * Shows the permission-denied state when the toolbar asks for it; otherwise renders the stage.
+ * StageGate wraps whole screens, so the denied state replaces the page and its title is the h1.
+ */
+export function StageGate({ requiredRoles, children, headingLevel = 1 }: { requiredRoles: RoleId[]; children: ReactNode; headingLevel?: HeadingLevel }) {
   const { state, actions } = useStore()
-  if (state.demoState === 'denied') return <div className="panel"><PermissionDenied requiredRoles={requiredRoles} onSwitch={() => actions.setDemoState('normal')} /></div>
+  if (state.demoState === 'denied') return <div className="panel"><PermissionDenied headingLevel={headingLevel} requiredRoles={requiredRoles} onSwitch={() => actions.setDemoState('normal')} /></div>
   return <>{children}</>
 }
 

@@ -150,7 +150,7 @@ export function AppShell({ area }: { area: Area }) {
             <Outlet />
           ) : (
             <div className="panel">
-              <PermissionDenied requiredRoles={rolesForArea(area)} onSwitch={(r) => switchRole(r, loc.pathname)} />
+              <PermissionDenied headingLevel={1} requiredRoles={rolesForArea(area)} onSwitch={(r) => switchRole(r, loc.pathname)} />
             </div>
           )}
         </main>

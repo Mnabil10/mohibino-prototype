@@ -190,14 +190,23 @@ export function ErrorState({ onRetry, title, body }: { onRetry?: () => void; tit
   )
 }
 
-export function PermissionDenied({ requiredRoles, onSwitch }: { requiredRoles: RoleId[]; onSwitch?: (r: RoleId) => void }) {
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
+
+/**
+ * Permission-denied state.
+ * `headingLevel` sets the semantic level of its title: pass 1 when the state *is* the page
+ * (the shell's main content, a page-level StageGate); keep the default 3 when it is embedded
+ * inside another surface that already owns the page heading.
+ */
+export function PermissionDenied({ requiredRoles, onSwitch, headingLevel = 3 }: { requiredRoles: RoleId[]; onSwitch?: (r: RoleId) => void; headingLevel?: HeadingLevel }) {
   const { t, tl } = useI18n()
+  const Heading = `h${headingLevel}` as const
   return (
     <div className="flex flex-col items-center py-14 px-6 text-center">
       <span className="grid size-14 place-items-center rounded-2xl bg-warning-soft text-warning">
         <Lock className="size-7" aria-hidden />
       </span>
-      <h3 className="mt-4 text-[17px] font-extrabold">{t('لا تملك صلاحية الوصول', 'You don’t have access to this page')}</h3>
+      <Heading className="mt-4 text-[17px] font-extrabold">{t('لا تملك صلاحية الوصول', 'You don’t have access to this page')}</Heading>
       <p className="mt-1.5 max-w-md text-[13.5px] text-ink-2">
         {t('هذه الصفحة متاحة للأدوار التالية فقط. في النموذج الأولي يمكنك التبديل إلى أحدها مباشرة.', 'This page is only available to the roles below. In the prototype you can switch to one of them directly.')}
       </p>
