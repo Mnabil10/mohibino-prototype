@@ -4,10 +4,11 @@ import { ArrowRight, Check, Lock, Plus, Trophy, X } from 'lucide-react'
 import { useI18n, l, type L } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
 import type { Fixture, Tournament } from '../../lib/types'
-import { PageHeader } from '../../components/layout/shell'
-import { Button, Card, Checkbox, Chip, DateField, Field, Input, RadioGroup, Select, Stepper, Toggle } from '../../components/ui/primitives'
-import { Callout, ScreenState, useToast } from '../../components/ui/feedback'
+import { Button, Card, Checkbox, Chip, DateField, Field, Input, RadioGroup, Select, Toggle } from '../../components/ui/primitives'
+import { Callout, Skeleton, useToast } from '../../components/ui/feedback'
 import { KeyValue } from '../../components/ui/domain'
+import { JourneyRail, SigFrame, SpotlightHero, StageGate, useSigStatus, type RailStage } from '../../components/signature/core'
+import { TOURNAMENT_CAPACITY } from './_shared'
 
 type Team = Tournament['teams'][number]
 
@@ -38,16 +39,17 @@ export default function TournamentSetup() {
   const { t, tl } = useI18n()
   const toast = useToast()
   const navigate = useNavigate()
+  const status = useSigStatus()
   const [step, setStep] = useState(0)
-  const [b, setB] = useState({ nameAr: 'كأس الشتاء للناشئين', nameEn: 'Winter Youth Cup', city: 'riyadh', venueAr: 'ملاعب موهبينو', venueEn: 'MOHIBINO Fields', start: '2027-01-08', end: '2027-01-11', age: 'U15' })
+  const [b, setB] = useState({ nameAr: 'كأس الشتاء للناشئين', nameEn: 'Winter Youth Cup', city: 'cairo', venueAr: 'ملاعب موهبينو', venueEn: 'MOHIBINO Fields', start: '2027-01-08', end: '2027-01-11', age: 'U15' })
   const [format, setFormat] = useState<Tournament['format']>('groups_knockout')
-  const [size, setSize] = useState('8')
+  const [size, setSize] = useState(String(TOURNAMENT_CAPACITY))
   const [academies, setAcademies] = useState<string[]>(['a-nokhba', 'a-sahel', 'a-suqoor'])
   const [custom, setCustom] = useState<string[]>(['أكاديمية الأفق'])
   const [newTeam, setNewTeam] = useState('')
   const [filming, setFilming] = useState(true)
   const [featured, setFeatured] = useState(true)
-  const cities: Record<string, L> = { riyadh: l('القاهرة', 'Cairo'), jeddah: l('طنطا', 'Tanta'), dammam: l('الإسكندرية', 'Alexandria'), abha: l('المنصورة', 'Mansoura') }
+  const cities: Record<string, L> = { cairo: l('القاهرة', 'Cairo'), giza: l('الجيزة', 'Giza'), alexandria: l('الإسكندرية', 'Alexandria'), tanta: l('طنطا', 'Tanta'), mansoura: l('المنصورة', 'Mansoura') }
   const steps = [t('الأساسيات', 'Basics'), t('النظام', 'Format'), t('الفرق', 'Teams'), t('الإعلام والموافقات', 'Media & consent'), t('المراجعة', 'Review')]
   const totalTeams = academies.length + custom.length
   const basicsValid = b.nameAr.trim() && b.nameEn.trim() && b.start && b.end && b.end >= b.start
@@ -80,11 +82,22 @@ export default function TournamentSetup() {
     navigate('/tournament/fixtures')
   }
 
+  const captions = [t('الاسم والمكان والتواريخ', 'Name, place & dates'), t('مجموعات أو دوري', 'Groups or league'), t(`${totalTeams} فرق`, `${totalTeams} teams`), t('الموافقة إلزامية', 'Consent is mandatory'), t('ثم يُولَّد الجدول', 'Then fixtures generate')]
+
   return (
-    <>
-      <PageHeader title={t('إنشاء بطولة', 'Set up a tournament')} subtitle={t('خمس خطوات لإطلاق بطولة مع جدول وتغطية إعلامية تراعي موافقات الأسر.', 'Five steps to launch a tournament with fixtures and consent-aware media coverage.')} crumbs={[{ label: t('البطولات', 'Tournaments'), to: '/tournament' }, { label: t('إنشاء', 'Setup') }]} />
-      <ScreenState requiredRoles={['organizer']}>
-        <Stepper steps={steps} current={step} className="mb-6" />
+    <StageGate requiredRoles={['organizer']}>
+      <div className="space-y-6">
+        <SpotlightHero
+          compact
+          status={status}
+          eyebrow={t('غرفة يوم المباراة · بطولة جديدة', 'Matchday control · New tournament')}
+          title={t('إنشاء بطولة', 'Set up a tournament')}
+          subtitle={t('خمس خطوات لإطلاق بطولة مع جدول وتغطية إعلامية تراعي موافقات الأسر.', 'Five steps to launch a tournament with fixtures and consent-aware media coverage.')}
+        />
+        <div className="panel p-4">
+          <JourneyRail label={t('خطوات الإعداد', 'Setup steps')} stages={steps.map((label, i): RailStage => ({ id: String(i), label, caption: captions[i], state: i < step ? 'done' : i === step ? 'current' : 'upcoming' }))} />
+        </div>
+        <SigFrame status={status} skeleton={<Skeleton className="mx-auto h-96 max-w-3xl" />}>
         <Card className="mx-auto max-w-3xl p-5 sm:p-6">
           <h2 className="mb-5 text-[18px] font-extrabold">{steps[step]}</h2>
           {step === 0 && (
@@ -144,7 +157,7 @@ export default function TournamentSetup() {
             <div className="space-y-5">
               <Toggle checked={filming} onChange={setFilming} label={t('تصوير المباريات كاملة', 'Film all matches')} description={t('تُرفع للمعالجة بالذكاء الاصطناعي مع مراجعة بشرية', 'Uploaded for AI processing with human review')} />
               <Toggle checked={featured} onChange={setFeatured} label={t('إبراز المواهب في صفحة البطولة', 'Feature talent on the tournament page')} description={t('فقط اللاعبون الذين لديهم موافقة نشر', 'Only players with publishing consent')} />
-              <div className="flex items-start justify-between gap-4 rounded-2xl border border-emerald/40 bg-emerald-soft/50 p-4">
+              <div className="flex items-start justify-between gap-4 rounded-2xl border border-emerald/40 bg-emerald-soft p-4">
                 <div>
                   <p className="flex items-center gap-2 text-[14px] font-bold"><Lock className="size-4" aria-hidden /> {t('الملخصات تتطلب موافقة ولي الأمر', 'Highlights require guardian consent')}</p>
                   <p className="mt-1 text-[12.5px] text-ink-2">{t('إعداد إلزامي على مستوى المنصة ولا يمكن إيقافه.', 'A mandatory platform-level setting that cannot be turned off.')}</p>
@@ -179,7 +192,8 @@ export default function TournamentSetup() {
             )}
           </div>
         </Card>
-      </ScreenState>
-    </>
+        </SigFrame>
+      </div>
+    </StageGate>
   )
 }

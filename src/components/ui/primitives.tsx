@@ -449,25 +449,6 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
   )
 }
 
-export function Stepper({ steps, current, className }: { steps: string[]; current: number; className?: string }) {
-  return (
-    <ol className={cn('flex items-center gap-2', className)} aria-label="progress">
-      {steps.map((s, i) => {
-        const done = i < current
-        const active = i === current
-        return (
-          <li key={s} className="flex flex-1 items-center gap-2 min-w-0" aria-current={active ? 'step' : undefined}>
-            <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-extrabold num transition-colors', done ? 'bg-emerald text-navy' : active ? 'bg-surface-3 text-ink ring-2 ring-emerald' : 'bg-surface-2 text-ink-2 border border-line')}>
-              {done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
-            </span>
-            <span className={cn('hidden md:block truncate text-[13px] font-bold', active ? 'text-ink' : 'text-ink-2')}>{s}</span>
-            {i < steps.length - 1 && <span className={cn('h-0.5 flex-1 rounded-full', done ? 'bg-emerald' : 'bg-line')} aria-hidden />}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 export function ProgressBar({ value, max = 100, tone = 'emerald', label, className }: { value: number; max?: number; tone?: 'emerald' | 'cyan' | 'gold' | 'warn' | 'err'; label?: string; className?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100))

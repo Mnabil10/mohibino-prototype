@@ -45,22 +45,6 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   )
 }
 
-export function PageHeader({ title, subtitle, crumbs, actions, badge }: { title: ReactNode; subtitle?: ReactNode; crumbs?: Crumb[]; actions?: ReactNode; badge?: ReactNode }) {
-  return (
-    <header className="mb-6">
-      {crumbs && crumbs.length > 0 && <div className="mb-2"><Breadcrumbs items={crumbs} /></div>}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2 text-[22px] sm:text-[26px] font-extrabold leading-tight text-ink">
-            {title} {badge}
-          </h1>
-          {subtitle && <p className="mt-1 max-w-3xl text-[14px] text-ink-2">{subtitle}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-      </div>
-    </header>
-  )
-}
 
 /* ---------------- App shell (role areas) ---------------- */
 

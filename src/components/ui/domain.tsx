@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { BadgeCheck, Bell, Check, CheckCircle2, Circle, FileVideo, Loader2, MapPin, Play, ShieldCheck, ShieldOff, Sparkles, UploadCloud, Users, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Bell, Check, CheckCircle2, Circle, FileVideo, Loader2, Play, Sparkles, UploadCloud, Users } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
@@ -81,57 +81,6 @@ export function ConsentBadges({ player }: { player: Player }) {
 
 /* ---------------- Cards ---------------- */
 
-export function PlayerCard({ player, academy, to, footer, compact }: { player: Player; academy?: Academy; to?: string; footer?: ReactNode; compact?: boolean }) {
-  const { tl, t, n } = useI18n()
-  const body = (
-    <>
-      <div className="relative h-20 pitch-bg rounded-t-[var(--radius-card)]">
-        <span className="absolute top-3 end-3 rounded-lg bg-white/15 px-2 py-0.5 text-[12px] font-extrabold text-white num backdrop-blur">#{player.jersey}</span>
-        {player.featured && <span className="absolute top-3 start-3"><Badge tone="gold" icon={Sparkles}>{t('مميز', 'Featured')}</Badge></span>}
-      </div>
-      <div className="relative px-4 pb-4 -mt-8">
-        <Avatar name={player.name.en} hue={player.hue} size={56} ring />
-        <h3 className="mt-2 text-[16px] font-extrabold leading-snug text-ink">{tl(player.name)}</h3>
-        <p className="text-[13px] text-ink-2">
-          {tl(POSITION_LABEL[player.position])} · <span className="num">{n(player.age)}</span> {t('سنة', 'yrs')}
-        </p>
-        {academy && (
-          <p className="mt-1 flex items-center gap-1 text-[12.5px] text-ink-2">
-            <MapPin className="size-3.5" aria-hidden /> {tl(academy.short)} · {tl(player.city)}
-          </p>
-        )}
-        {!compact && (
-          <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-canvas p-2 text-center">
-            <div>
-              <dt className="text-[11px] text-ink-2">{t('مباريات', 'Apps')}</dt>
-              <dd className="text-[15px] font-extrabold num">{player.stats.matches}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-ink-2">{player.position === 'GK' ? t('شباك نظيفة', 'Clean sh.') : t('أهداف', 'Goals')}</dt>
-              <dd className="text-[15px] font-extrabold num">{player.position === 'GK' ? player.stats.cleanSheets : player.stats.goals}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-ink-2">{t('التقييم', 'Rating')}</dt>
-              <dd className="text-[15px] font-extrabold num text-emerald-ink">{player.stats.rating.toFixed(1)}</dd>
-            </div>
-          </dl>
-        )}
-      </div>
-    </>
-  )
-  return (
-    <Card as="article" className="flex flex-col overflow-hidden transition-shadow hover:shadow-[var(--shadow-pop)]">
-      {to ? (
-        <Link to={to} className="block rounded-t-[var(--radius-card)]" aria-label={tl(player.name)}>
-          {body}
-        </Link>
-      ) : (
-        body
-      )}
-      {footer && <div className="mt-auto border-t border-line px-4 py-3">{footer}</div>}
-    </Card>
-  )
-}
 
 export function AcademyCard({ academy, to }: { academy: Academy; to: string }) {
   const { tl, t, n } = useI18n()
@@ -244,40 +193,6 @@ export function SimulatedYouTube({ video }: { video: Video }) {
   )
 }
 
-export function ConsentCard({ icon: Icon, title, description, checked, onChange, details }: { icon: LucideIcon; title: string; description: string; checked: boolean; onChange: (v: boolean) => void; details?: string[] }) {
-  const { t } = useI18n()
-  return (
-    <div className={cn('rounded-2xl border-2 p-4 transition-colors', checked ? 'border-emerald bg-emerald-soft/50' : 'border-line bg-surface')}>
-      <div className="flex items-start gap-3">
-        <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', checked ? 'bg-emerald text-navy' : 'bg-canvas text-ink-2')}>
-          <Icon className="size-5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="text-[15px] font-extrabold">{title}</h3>
-            <button type="button" role="switch" aria-checked={checked} aria-label={title} onClick={() => onChange(!checked)} className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-emerald' : 'bg-line-strong')}>
-              <span className={cn('absolute top-1 size-5 rounded-full bg-white shadow transition-all', checked ? 'start-6' : 'start-1')} />
-            </button>
-          </div>
-          <p className="mt-1 text-[13px] text-ink-2">{description}</p>
-          {details && (
-            <ul className="mt-2 space-y-1">
-              {details.map((d) => (
-                <li key={d} className="flex items-start gap-1.5 text-[12.5px] text-ink">
-                  <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-ink" aria-hidden /> {d}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className={cn('mt-2 inline-flex items-center gap-1 text-[12px] font-bold', checked ? 'text-emerald-ink' : 'text-ink-2')}>
-            {checked ? <ShieldCheck className="size-3.5" aria-hidden /> : <ShieldOff className="size-3.5" aria-hidden />}
-            {checked ? t('مسموح', 'Allowed') : t('غير مسموح', 'Not allowed')}
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export function NotificationItem({ n: item, onOpen }: { n: Notification; onOpen: () => void }) {
   const { tl, d } = useI18n()
@@ -324,8 +239,8 @@ export function ComparisonTable({ players, academies }: { players: Player[]; aca
       <table className="w-full min-w-[520px] text-[14px]">
         <caption className="sr-only">{t('مقارنة اللاعبين', 'Player comparison')}</caption>
         <thead>
-          <tr className="border-b border-line bg-canvas">
-            <th scope="col" className="sticky start-0 bg-canvas px-4 py-3 text-start text-[12px] font-bold text-ink-2">{t('المؤشر', 'Metric')}</th>
+          <tr className="border-b border-line bg-inset">
+            <th scope="col" className="sticky start-0 bg-inset px-4 py-3 text-start text-[12px] font-bold text-ink-2">{t('المؤشر', 'Metric')}</th>
             {players.map((p) => (
               <th key={p.id} scope="col" className="px-4 py-3 text-start">
                 <span className="flex items-center gap-2">
@@ -376,7 +291,7 @@ export function FileUpload({ onFile, accept = 'video/*', hint }: { onFile: (f: {
         setDrag(false)
         take(e.dataTransfer.files[0])
       }}
-      className={cn('flex flex-col items-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors', drag ? 'border-cyan bg-cyan-soft' : 'border-line bg-canvas/60')}
+      className={cn('flex flex-col items-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors', drag ? 'border-cyan bg-cyan-soft' : 'border-line bg-inset/60')}
     >
       <span className="grid size-14 place-items-center rounded-2xl bg-navy text-emerald">
         <UploadCloud className="size-7" aria-hidden />
@@ -422,7 +337,7 @@ export function AiProgress({ progress }: { progress: number }) {
           const active = !done && progress >= s.at
           return (
             <li key={s.label} className="flex items-center gap-3 text-[14px]">
-              <span className={cn('grid size-7 place-items-center rounded-full', done ? 'bg-emerald text-navy' : active ? 'bg-cyan-soft text-cyan-ink' : 'bg-canvas text-ink-2 border border-line')}>
+              <span className={cn('grid size-7 place-items-center rounded-full', done ? 'bg-emerald text-navy' : active ? 'bg-cyan-soft text-cyan-ink' : 'bg-inset text-ink-2 border border-line')}>
                 {done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : active ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <span className="text-[12px] font-bold num">{i + 1}</span>}
               </span>
               <span className={cn(done ? 'text-ink' : active ? 'font-bold text-ink' : 'text-ink-2')}>{s.label}</span>

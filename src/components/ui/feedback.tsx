@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, Info, Lock, RefreshCw, SearchX, X, XCircle, type LucideIcon } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
-import { useStore } from '../../lib/store'
 import { ROLES, type RoleId } from '../../lib/roles'
 import { Button, cn } from './primitives'
 
@@ -167,7 +166,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
 export function EmptyState({ icon: Icon = SearchX, title, body, action, compact }: { icon?: LucideIcon; title: ReactNode; body?: ReactNode; action?: ReactNode; compact?: boolean }) {
   return (
     <div className={cn('flex flex-col items-center text-center', compact ? 'py-8 px-4' : 'py-14 px-6')}>
-      <span className="grid size-14 place-items-center rounded-2xl bg-canvas text-ink-2 border border-line">
+      <span className="grid size-14 place-items-center rounded-2xl bg-inset text-ink-2 border border-line">
         <Icon className="size-7" aria-hidden />
       </span>
       <h3 className="mt-4 text-[16px] font-extrabold text-ink">{title}</h3>
@@ -235,26 +234,6 @@ export function LoadingSkeleton() {
   )
 }
 
-/**
- * Wraps a screen's main content and swaps it for the demo state chosen in the prototype toolbar.
- * This is how loading / empty / error / permission-denied are demonstrated on every screen.
- */
-export function ScreenState({ children, empty, requiredRoles }: { children: ReactNode; empty?: ReactNode; requiredRoles?: RoleId[] }) {
-  const { state, actions } = useStore()
-  const { t } = useI18n()
-  switch (state.demoState) {
-    case 'loading':
-      return <LoadingSkeleton />
-    case 'empty':
-      return <div className="rounded-[var(--radius-card)] border border-dashed border-line bg-surface">{empty ?? <EmptyState title={t('لا توجد بيانات بعد', 'Nothing here yet')} body={t('ستظهر البيانات هنا عند توفرها.', 'Data will appear here once available.')} />}</div>
-    case 'error':
-      return <div className="rounded-[var(--radius-card)] border border-line bg-surface"><ErrorState onRetry={() => actions.setDemoState('normal')} /></div>
-    case 'denied':
-      return <div className="rounded-[var(--radius-card)] border border-line bg-surface"><PermissionDenied requiredRoles={requiredRoles ?? []} onSwitch={() => actions.setDemoState('normal')} /></div>
-    default:
-      return <>{children}</>
-  }
-}
 
 export function Callout({ tone = 'info', title, children, icon, action }: { tone?: 'info' | 'ok' | 'warn' | 'err' | 'gold'; title?: ReactNode; children?: ReactNode; icon?: LucideIcon; action?: ReactNode }) {
   const map = {

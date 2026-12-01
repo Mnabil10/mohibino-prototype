@@ -70,7 +70,7 @@ describe('permission and language', () => {
   })
   it('renders the 404 page for unknown routes', async () => {
     renderAt('/does-not-exist')
-    expect(await screen.findByText(/لم نجد هذه الصفحة/)).toBeInTheDocument()
+    expect(await screen.findByText(/هذا الممر لا يؤدي إلى الملعب/)).toBeInTheDocument()
   })
 })
 

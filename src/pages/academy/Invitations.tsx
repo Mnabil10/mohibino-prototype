@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { CheckCircle2, ExternalLink, MailCheck, MailOpen, MessageCircle, RefreshCw, Send, ShieldCheck, UserPlus, XCircle } from 'lucide-react'
-import { PageHeader } from '../../components/layout/shell'
-import { Avatar, Badge, Button, Card, CardHeader, Field, Input, LinkButton, RadioGroup, Select, SimTag, type Tone } from '../../components/ui/primitives'
-import { Callout, EmptyState, Modal, ScreenState, useToast } from '../../components/ui/feedback'
-import { DataTable, StatCard } from '../../components/ui/data'
+import { CheckCircle2, ExternalLink, MailCheck, MessageCircle, RefreshCw, Send, UserPlus } from 'lucide-react'
+import { Breadcrumbs } from '../../components/layout/shell'
+import { Avatar, Badge, Button, Field, Input, LinkButton, RadioGroup, Select, SimTag, type Tone } from '../../components/ui/primitives'
+import { Callout, EmptyState, Modal, useToast } from '../../components/ui/feedback'
+import { DataTable } from '../../components/ui/data'
+import { JourneyRail, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
 import { useSwitchRole } from '../../components/layout/prototype'
 import { useI18n } from '../../lib/i18n'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
@@ -18,6 +19,7 @@ export default function InvitationsPage() {
   const { t, tl, n, d } = useI18n()
   const toast = useToast()
   const switchRole = useSwitchRole()
+  const sig = useSigStatus()
   const [params] = useSearchParams()
   const acadId = sel.currentAcademyId(state)
   const teams = state.teams.filter((x) => x.academyId === acadId)
@@ -47,6 +49,19 @@ export default function InvitationsPage() {
     declined: invitations.filter((i) => i.status === 'declined' || i.status === 'expired').length,
   }
   const total = Math.max(invitations.length, 1)
+  const activeCount = invitations.filter((i) => sel.player(state, i.playerId)?.status === 'active').length
+  const funnel = [
+    { id: 'sent', label: t('أُرسلت', 'Sent'), value: invitations.length, owner: t('الأكاديمية أرسلت الرابط', 'Academy sent the link') },
+    { id: 'opened', label: t('فُتحت', 'Opened'), value: counts.opened + counts.consented + counts.declined, owner: t('الأسرة تراجع ما سيُشارك', 'Family reviews what is shared') },
+    { id: 'consented', label: t('موافقة', 'Consented'), value: counts.consented, owner: t('الأسرة منحت الموافقة برمز', 'Family consented with a code') },
+    { id: 'active', label: t('ملف نشط', 'Active profile'), value: activeCount, owner: t('الملف جاهز للتطوير والنشر', 'Profile ready to develop & publish') },
+  ]
+  const funnelStages: RailStage[] = funnel.map((f, i) => ({
+    id: f.id,
+    label: f.label,
+    caption: `${n(f.value)}`,
+    state: f.value === 0 ? 'upcoming' : i === funnel.length - 1 || funnel[i + 1].value < f.value ? 'current' : 'done',
+  }))
 
   const statusMap: Record<Invitation['status'], [Tone, string]> = {
     sent: ['info', t('أُرسلت', 'Sent')],
@@ -78,50 +93,48 @@ export default function InvitationsPage() {
 
   return (
     <>
-      <PageHeader
-        title={t('الدعوات وموافقات أولياء الأمور', 'Invitations & guardian consent')}
-        subtitle={t('لا يُنشأ أي ملف عام لقاصر قبل موافقة ولي الأمر الصريحة.', 'No public profile is created for a minor before explicit guardian consent.')}
-        crumbs={[{ label: t('الأكاديمية', 'Academy'), to: '/academy' }, { label: t('الدعوات', 'Invitations') }]}
-        actions={<Button icon={UserPlus} onClick={() => setOpen(true)}>{t('دعوة لاعب', 'Invite player')}</Button>}
-      />
-      <ScreenState requiredRoles={['academy_owner', 'ops_manager']} empty={<EmptyState icon={MailCheck} title={t('لا توجد دعوات بعد', 'No invitations yet')} action={<Button onClick={() => setOpen(true)}>{t('دعوة لاعب', 'Invite player')}</Button>} />}>
+      <StageGate requiredRoles={['academy_owner', 'ops_manager']}>
+      <div className="space-y-6">
+        <Breadcrumbs items={[{ label: t('الأكاديمية', 'Academy'), to: '/academy' }, { label: t('الدعوات', 'Invitations') }]} />
+        <SpotlightHero
+          compact
+          status={sig}
+          eyebrow={t('الموافقة أولًا', 'Consent first')}
+          title={t('الدعوات وموافقات أولياء الأمور', 'Invitations & guardian consent')}
+          subtitle={t('لا يُنشأ أي ملف عام لقاصر قبل موافقة ولي الأمر الصريحة.', 'No public profile is created for a minor before explicit guardian consent.')}
+          objective={{
+            label: t('بانتظار الأسر', 'Waiting on families'),
+            title: counts.sent + counts.opened ? t(`${n(counts.sent + counts.opened)} أسرة لم تحسم الموافقة — ذكّرها بلطف`, `${counts.sent + counts.opened} families haven’t decided — send a gentle reminder`) : t('كل الأسر حسمت قرارها', 'Every family has decided'),
+          }}
+          stats={[
+            { label: t('معدل الموافقة', 'Consent rate'), value: `${n(Math.round((counts.consented / total) * 100))}%`, hint: t('من كل الدعوات المرسلة', 'of all invitations sent') },
+            { label: t('مرفوضة / منتهية', 'Declined / expired'), value: n(counts.declined), hint: t('قرار الأسرة محترم دائمًا', 'the family’s decision always stands') },
+          ]}
+          actions={<Button icon={UserPlus} onClick={() => setOpen(true)}>{t('دعوة لاعب', 'Invite player')}</Button>}
+        />
         {drafts.length > 0 && (
-          <div className="mb-4">
-            <Callout tone="gold" title={t(`${drafts.length} لاعب بحالة مسودة بانتظار الدعوة`, `${drafts.length} draft players waiting to be invited`)} action={<Button size="sm" onClick={() => { setMode('existing'); setOpen(true) }}>{t('دعوة الآن', 'Invite now')}</Button>}>
-              {drafts.map((p) => tl(p.name)).join('، ')}
-            </Callout>
-          </div>
+          <Callout tone="gold" title={t(`${drafts.length} لاعب بحالة مسودة بانتظار الدعوة`, `${drafts.length} draft players waiting to be invited`)} action={<Button size="sm" onClick={() => { setMode('existing'); setOpen(true) }}>{t('دعوة الآن', 'Invite now')}</Button>}>
+            {drafts.map((p) => tl(p.name)).join(t('، ', ', '))}
+          </Callout>
         )}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label={t('أُرسلت', 'Sent')} value={n(counts.sent)} icon={Send} tone="cyan" />
-          <StatCard label={t('فُتحت', 'Opened')} value={n(counts.opened)} icon={MailOpen} tone="gold" />
-          <StatCard label={t('تمت الموافقة', 'Consented')} value={n(counts.consented)} icon={CheckCircle2} />
-          <StatCard label={t('مرفوضة / منتهية', 'Declined / expired')} value={n(counts.declined)} icon={XCircle} tone="navy" />
-        </div>
 
-        <Card className="mt-6">
-          <CardHeader icon={ShieldCheck} title={t('مسار الموافقة', 'Consent funnel')} subtitle={t('من إرسال الدعوة حتى تفعيل الملف', 'From invitation to active profile')} />
-          <div className="grid gap-3 px-5 pb-5 sm:grid-cols-4">
-            {[
-              [t('أُرسلت', 'Sent'), invitations.length, 'bg-cyan'],
-              [t('فُتحت', 'Opened'), counts.opened + counts.consented + counts.declined, 'bg-gold'],
-              [t('موافقة', 'Consented'), counts.consented, 'bg-emerald'],
-              [t('ملف نشط', 'Active profile'), invitations.filter((i) => sel.player(state, i.playerId)?.status === 'active').length, 'bg-navy'],
-            ].map(([label, v, color]) => (
-              <div key={String(label)}>
-                <div className="flex justify-between text-[13px]"><span className="font-semibold">{label}</span><b className="num">{n(Number(v))}</b></div>
-                <div className="mt-1.5 h-8 overflow-hidden rounded-lg bg-canvas">
-                  <div className={`h-full rounded-lg ${color}`} style={{ width: `${(Number(v) / total) * 100}%` }} />
-                </div>
-              </div>
+        <StageSection id="funnel-h" kicker={t('مسار الموافقة', 'Consent funnel')} title={t('من إرسال الدعوة حتى تفعيل الملف', 'From invitation to active profile')} meaning={t('كل مرحلة لها مالك واضح — الأكاديمية تدعو، والأسرة تقرّر.', 'Each stage has a clear owner — the academy invites, the family decides.')}>
+          <JourneyRail status={sig} label={t('مسار الموافقة', 'Consent funnel')} stages={funnelStages} />
+          <ul className="mt-4 grid gap-2 sm:grid-cols-4">
+            {funnel.map((f) => (
+              <li key={f.id} className="rounded-xl bg-inset px-3 py-2.5">
+                <p className="flex items-baseline justify-between gap-2"><span className="text-[12.5px] font-bold">{f.label}</span><b className="text-[18px] num">{n(f.value)}</b></p>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden><div className="h-full rounded-full bg-[var(--role-a)]" style={{ width: `${(f.value / total) * 100}%` }} /></div>
+                <p className="mt-1 text-[11.5px] text-ink-3">{f.owner}</p>
+              </li>
             ))}
-          </div>
-        </Card>
+          </ul>
+        </StageSection>
 
-        <Card className="mt-6">
-          <CardHeader icon={MailCheck} title={t('متتبع الدعوات', 'Invitation tracker')} />
+        <StageSection id="tracker-h" kicker={t('المتابعة', 'Follow-up')} title={t('متتبع الدعوات', 'Invitation tracker')} meaning={t('أعد الإرسال لمن لم يفتح الدعوة، أو افتح رابط ولي الأمر كما يراه.', 'Resend to families who haven’t opened it, or open the guardian link as they see it.')}>
+          <SigFrame status={sig} empty={{ icon: MailCheck, title: t('لا توجد دعوات بعد', 'No invitations yet'), body: t('أول دعوة ترسل لولي الأمر رابطًا آمنًا لمراجعة ما سيُشارك ومنح الموافقة.', 'The first invitation sends the guardian a secure link to review what is shared and give consent.'), action: <Button onClick={() => setOpen(true)}>{t('دعوة لاعب', 'Invite player')}</Button> }}>
           {invitations.length === 0 ? (
-            <EmptyState compact title={t('لا توجد دعوات', 'No invitations')} />
+            <EmptyState compact icon={MailCheck} title={t('لا توجد دعوات', 'No invitations')} body={t('ابدأ بدعوة لاعب وأسرته.', 'Start by inviting a player and family.')} />
           ) : (
             <DataTable<Invitation>
               caption={t('متتبع الدعوات', 'Invitation tracker')}
@@ -149,8 +162,10 @@ export default function InvitationsPage() {
               ]}
             />
           )}
-        </Card>
-      </ScreenState>
+          </SigFrame>
+        </StageSection>
+      </div>
+      </StageGate>
 
       <Modal
         open={open}
@@ -187,10 +202,10 @@ export default function InvitationsPage() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t('الاسم (عربي)', 'Name (Arabic)')} htmlFor="np-ar" required error={errors.nameAr ? t('مطلوب', 'Required') : undefined}>
-                  <Input id="np-ar" aria-invalid={errors.nameAr} value={np.nameAr} onChange={(e) => setNp({ ...np, nameAr: e.target.value })} placeholder="عبدالعزيز القحطاني" />
+                  <Input id="np-ar" aria-invalid={errors.nameAr} value={np.nameAr} onChange={(e) => setNp({ ...np, nameAr: e.target.value })} placeholder="عمر خالد" />
                 </Field>
                 <Field label={t('الاسم (إنجليزي)', 'Name (English)')} htmlFor="np-en">
-                  <Input id="np-en" dir="ltr" value={np.nameEn} onChange={(e) => setNp({ ...np, nameEn: e.target.value })} placeholder="Abdulaziz Al-Qahtani" />
+                  <Input id="np-en" dir="ltr" value={np.nameEn} onChange={(e) => setNp({ ...np, nameEn: e.target.value })} placeholder="Omar Khaled" />
                 </Field>
                 <Field label={t('العمر', 'Age')} htmlFor="np-age">
                   <Input id="np-age" type="number" min={8} max={21} value={np.age} onChange={(e) => setNp({ ...np, age: e.target.value })} />
@@ -202,7 +217,7 @@ export default function InvitationsPage() {
                   <Input id="np-g" aria-invalid={errors.guardianName} value={np.guardianName} onChange={(e) => setNp({ ...np, guardianName: e.target.value })} />
                 </Field>
                 <Field label={t('جوال ولي الأمر', 'Guardian mobile')} htmlFor="np-ph" required hint={t('يُخزَّن مخفيًا ولا يظهر للكشافين', 'Stored masked, never shown to scouts')} error={errors.guardianPhone ? t('رقم غير صالح', 'Invalid number') : undefined}>
-                  <Input id="np-ph" dir="ltr" inputMode="tel" aria-invalid={errors.guardianPhone} value={np.guardianPhone} onChange={(e) => setNp({ ...np, guardianPhone: e.target.value })} placeholder="05X XXX XXXX" />
+                  <Input id="np-ph" dir="ltr" inputMode="tel" aria-invalid={errors.guardianPhone} value={np.guardianPhone} onChange={(e) => setNp({ ...np, guardianPhone: e.target.value })} placeholder="01X XXXX XXXX" />
                 </Field>
               </div>
             )}

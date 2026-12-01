@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { UserPlus } from 'lucide-react'
+import { ShieldCheck, UserPlus } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { Button, Checkbox, Field, Input, PasswordInput, RadioGroup, cn } from '../../components/ui/primitives'
 import { useToast } from '../../components/ui/feedback'
@@ -54,8 +54,9 @@ export default function SignUp() {
 
   return (
     <div>
-      <h1 className="text-[26px] font-extrabold">{t('إنشاء حساب', 'Create an account')}</h1>
-      <p className="mt-1 text-[14px] text-ink-2">{t('حسابات اللاعبين القاصرين تُنشأ بدعوة من الأكاديمية وبموافقة ولي الأمر فقط.', 'Accounts for minor players are created only via academy invitation with guardian consent.')}</p>
+      <span className="grid size-12 place-items-center rounded-2xl bg-emerald-soft text-emerald-ink"><UserPlus className="size-6" aria-hidden /></span>
+      <h1 className="mt-4 text-[26px] font-extrabold">{t('إنشاء حساب', 'Create an account')}</h1>
+      <p className="mt-1 text-[14px] text-ink-2">{t('اختر نوع حسابك. حسابات اللاعبين القاصرين لا تُنشأ هنا — بل بدعوة من الأكاديمية وبموافقة ولي الأمر فقط.', 'Choose your account type. Minor players’ accounts aren’t created here — only via academy invitation with guardian consent.')}</p>
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         <RadioGroup
           name="kind"
@@ -69,6 +70,13 @@ export default function SignUp() {
             { value: 'organizer', label: t('منظم بطولات', 'Tournament organizer'), description: t('أنشئ بطولات وجداول', 'Create tournaments and fixtures') },
           ]}
         />
+        <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-[12.5px] text-ink-2" aria-live="polite">
+          <span className="font-extrabold text-ink">{t('ما الخطوة التالية؟', 'What happens next?')} </span>
+          {kind === 'academy' && t('رمز تحقق، ثم معالج تسجيل الأكاديمية من ٤ خطوات ومراجعة التحقق.', 'A verification code, then the 4-step academy onboarding and a verification review.')}
+          {kind === 'guardian' && t('رمز تحقق، ثم تربط أكاديمية ابنك حسابك بدعوة — وأنت من يمنح الموافقات.', 'A verification code; your child’s academy then links your account by invitation — and you grant consent.')}
+          {kind === 'scout' && t('رمز تحقق، ثم التحقق من النادي قبل رؤية أي ملف للكشّافين.', 'A verification code, then club verification before you see any scouts-only profile.')}
+          {kind === 'organizer' && t('رمز تحقق، ثم إنشاء بطولتك الأولى وجدول المباريات.', 'A verification code, then you set up your first tournament and fixtures.')}
+        </p>
         <Field label={t('الاسم الكامل', 'Full name')} htmlFor="su-name" error={errors.name} required>
           <Input id="su-name" value={form.name} onChange={set('name')} aria-invalid={!!errors.name} autoComplete="name" />
         </Field>
@@ -93,7 +101,8 @@ export default function SignUp() {
           <Checkbox checked={terms} onChange={setTerms} label={t('أوافق على الشروط وسياسة الخصوصية وسياسة حماية القاصرين', 'I accept the terms, privacy policy and child-safeguarding policy')} description={t('نص قانوني توضيحي في النموذج الأولي', 'Illustrative legal text in the prototype')} />
           {errors.terms && <p role="alert" className="mt-1 text-[12px] font-semibold text-error">{errors.terms}</p>}
         </div>
-        <Button type="submit" size="lg" block icon={UserPlus}>{t('إنشاء الحساب', 'Create account')}</Button>
+        <Button type="submit" size="lg" block icon={UserPlus}>{t('إنشاء الحساب والمتابعة للتحقق', 'Create account & verify')}</Button>
+        <p className="flex items-start gap-2 text-[12px] text-ink-3"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-ink" aria-hidden />{t('بياناتك لا تُعرض لأي مستخدم آخر. أرقام الهواتف لا تظهر للكشّافين أبدًا.', 'Your details are never shown to other users. Phone numbers are never visible to scouts.')}</p>
       </form>
       <p className="mt-5 text-center text-[14px] text-ink-2">
         {t('لديك حساب؟', 'Already registered?')} <Link to="/auth/sign-in" className="font-bold text-cyan-ink hover:underline">{t('تسجيل الدخول', 'Sign in')}</Link>

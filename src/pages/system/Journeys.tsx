@@ -5,7 +5,7 @@ import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
 import { ROLES, type RoleId } from '../../lib/roles'
 import { GROUP_LABEL, SCREENS, type ScreenGroup } from '../../lib/routes'
 import type { AppState } from '../../lib/types'
-import { PageHeader } from '../../components/layout/shell'
+import { SpotlightHero } from '../../components/signature/core'
 import { useSwitchRole } from '../../components/layout/prototype'
 import { Badge, Button, Card, ProgressBar, cn } from '../../components/ui/primitives'
 import { Callout, ConfirmDialog, useToast } from '../../components/ui/feedback'
@@ -51,16 +51,14 @@ export default function Journeys() {
 
   return (
     <>
-      <PageHeader
+      <SpotlightHero
+        compact
+        className="mb-6"
+        eyebrow={t('من النفق إلى الأضواء', 'From the tunnel to the spotlight')}
         title={t('خريطة رحلات المستخدم', 'User journey map')}
-        subtitle={t('الرحلة الأساسية من إنشاء الأكاديمية حتى قرار طلب الكشّاف — كل خطوة قابلة للنقر وتبدّل الدور تلقائيًا (تسجيل دخول محاكى). يتم تتبع التقدم من بيانات النموذج المحلية.', 'The primary journey from academy creation to the scout-request decision — every step is clickable and switches role automatically (simulated login). Progress is tracked from local prototype data.')}
-        crumbs={[{ label: t('الرئيسية', 'Home'), to: '/' }, { label: t('خريطة الرحلات', 'Journey map') }]}
-        actions={
-          <>
-            {nextStep && <Button icon={RouteIcon} onClick={() => switchRole(nextStep.role, nextStep.to)}>{t('متابعة من الخطوة', 'Continue at step')} {nextStep.n}</Button>}
-            <Button variant="secondary" icon={RotateCcw} onClick={() => setConfirm(true)}>{t('بدء الرحلة من جديد', 'Restart journey')}</Button>
-          </>
-        }
+        subtitle={t('الرحلة الأساسية من إنشاء الأكاديمية حتى قرار طلب الكشّاف — كل خطوة قابلة للنقر وتبدّل الدور تلقائيًا (تسجيل دخول محاكى).', 'The primary journey from academy creation to the scout request decision — every step is clickable and switches role automatically (simulated sign-in).')}
+        objective={nextStep ? { label: t('الخطوة التالية', 'Next step'), title: `${nextStep.n}. ${tl(nextStep.title)}`, cta: <Button size="sm" icon={RouteIcon} onClick={() => switchRole(nextStep.role, nextStep.to)}>{t('متابعة من الخطوة', 'Continue at step')} {nextStep.n}</Button> } : undefined}
+        actions={<Button variant="outline-light" size="sm" icon={RotateCcw} onClick={() => setConfirm(true)}>{t('بدء الرحلة من جديد', 'Restart journey')}</Button>}
       />
 
       <Card className="mb-6 p-5">

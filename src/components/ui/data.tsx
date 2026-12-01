@@ -1,52 +1,9 @@
 import type { ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
-import { Card, ProgressBar, cn } from './primitives'
+import { cn } from './primitives'
 
-export function StatCard({ label, value, delta, icon: Icon, tone = 'emerald', hint }: { label: ReactNode; value: ReactNode; delta?: number; icon?: LucideIcon; tone?: 'emerald' | 'cyan' | 'gold' | 'navy'; hint?: ReactNode }) {
-  const toneCls = { emerald: 'bg-emerald-soft text-emerald-ink', cyan: 'bg-cyan-soft text-cyan-ink', gold: 'bg-gold-soft text-gold-ink', navy: 'bg-navy text-white' }[tone]
-  return (
-    <Card className="p-4 sm:p-5" as="div">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold text-ink-2">{label}</p>
-        {Icon && (
-          <span className={cn('grid size-9 place-items-center rounded-xl', toneCls)}>
-            <Icon className="size-[18px]" aria-hidden />
-          </span>
-        )}
-      </div>
-      <p className="mt-1 text-[26px] font-extrabold text-ink num leading-tight">{value}</p>
-      {(delta !== undefined || hint) && (
-        <p className="mt-1 flex items-center gap-1 text-[12.5px] font-semibold">
-          {delta !== undefined && (
-            <span className={cn('inline-flex items-center gap-0.5 num', delta >= 0 ? 'text-success' : 'text-error')}>
-              {delta >= 0 ? <TrendingUp className="size-3.5" aria-hidden /> : <TrendingDown className="size-3.5" aria-hidden />}
-              {delta > 0 ? '+' : ''}
-              {delta}%
-            </span>
-          )}
-          {hint && <span className="text-ink-2">{hint}</span>}
-        </p>
-      )}
-    </Card>
-  )
-}
 
-export function ProgressCard({ title, value, max, caption, tone = 'emerald' }: { title: ReactNode; value: number; max: number; caption?: ReactNode; tone?: 'emerald' | 'cyan' | 'gold' | 'warn' | 'err' }) {
-  const { n } = useI18n()
-  return (
-    <Card className="p-4 sm:p-5" as="div">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[14px] font-bold">{title}</p>
-        <p className="text-[13px] font-bold text-ink-2 num">
-          {n(value)} / {n(max)}
-        </p>
-      </div>
-      <ProgressBar value={value} max={max} tone={tone} className="mt-3" label={typeof title === 'string' ? title : undefined} />
-      {caption && <p className="mt-2 text-[12.5px] text-ink-2">{caption}</p>}
-    </Card>
-  )
-}
 
 export type Column<T> = { key: string; header: ReactNode; render: (row: T) => ReactNode; className?: string; mobileHidden?: boolean }
 
@@ -184,7 +141,7 @@ export function AttributeBars({ items }: { items: { label: string; value: number
             <span className="font-semibold">{it.label}</span>
             <span className="font-extrabold num">{it.value}</span>
           </div>
-          <div className="mt-1.5 h-2 rounded-full bg-canvas border border-line/60 overflow-hidden">
+          <div className="mt-1.5 h-2 rounded-full bg-inset border border-line/60 overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-emerald to-cyan rtl:bg-gradient-to-l" style={{ width: `${it.value}%` }} />
           </div>
         </li>
@@ -217,18 +174,6 @@ export function BarChart({ data, height = 160, label }: { data: { label: string;
   )
 }
 
-export function Sparkline({ values, className }: { values: number[]; className?: string }) {
-  const w = 100
-  const h = 28
-  const max = Math.max(...values)
-  const min = Math.min(...values)
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - ((v - min) / (max - min || 1)) * (h - 4) - 2}`).join(' ')
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={cn('h-7 w-24', className)} aria-hidden preserveAspectRatio="none">
-      <polyline points={pts} fill="none" stroke="#3fe895" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 /** Vertical activity timeline (audit trails, request history). */
 export function Timeline({ items }: { items: { id: string; title: ReactNode; meta?: ReactNode; tone?: 'info' | 'ok' | 'warn' | 'err' }[] }) {

@@ -2,16 +2,17 @@ import { useState, type ReactNode } from 'react'
 import { Bell, Check, Plus, Search, Settings, ShieldCheck, Sparkles, Star, Trash2, Upload, Users, Video, Eye, Megaphone } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
-import { PageHeader, Breadcrumbs } from '../../components/layout/shell'
+import { Breadcrumbs } from '../../components/layout/shell'
+import { JourneyRail, MeaningStat, SpotlightHero } from '../../components/signature/core'
 import SignatureGallery from './SignatureGallery'
 import {
   Avatar, Badge, Button, Card, CardHeader, Checkbox, Chip, DateField, Field, IconButton, Input, Logo, LogoLockup, LogoMark, MultiSelect, OtpInput, PasswordInput,
-  ProgressBar, RadioGroup, SearchInput, Select, SimTag, Stepper, Tabs, Textarea, Toggle,
+  ProgressBar, RadioGroup, SearchInput, Select, SimTag, Tabs, Textarea, Toggle,
 } from '../../components/ui/primitives'
 import { Callout, ConfirmDialog, Drawer, EmptyState, ErrorState, LoadingSkeleton, Modal, PermissionDenied, useToast } from '../../components/ui/feedback'
-import { AttributeBars, BarChart, DataTable, Pagination, ProgressCard, RadarChart, StatCard, Timeline } from '../../components/ui/data'
+import { AttributeBars, BarChart, DataTable, Pagination, RadarChart, Timeline } from '../../components/ui/data'
 import {
-  AcademyCard, AiProgress, ComparisonTable, ConsentCard, ContactStatusBadge, FileUpload, NotificationItem, PlayerCard, PlayerStatusBadge, VideoCard, VideoStatusBadge, VideoTimeline, VisibilityBadge,
+  AcademyCard, AiProgress, ComparisonTable, ContactStatusBadge, FileUpload, NotificationItem, PlayerStatusBadge, VideoCard, VideoStatusBadge, VideoTimeline, VisibilityBadge,
 } from '../../components/ui/domain'
 
 const COLORS: { name: string; token: string; hex: string; text?: string }[] = [
@@ -60,7 +61,6 @@ export default function DesignSystem() {
   const [modal, setModal] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const [consent, setConsent] = useState(true)
   const [page, setPage] = useState(1)
   const [progress, setProgress] = useState(62)
   const [selClip, setSelClip] = useState<string>()
@@ -76,10 +76,12 @@ export default function DesignSystem() {
 
   return (
     <>
-      <PageHeader
+      <SpotlightHero
+        compact
+        className="mb-6"
+        eyebrow={t('من النفق إلى الأضواء', 'From the tunnel to the spotlight')}
         title={t('نظام تجربة موهبينو', 'Mohibino experience system')}
-        subtitle={t('الرموز والمكونات القابلة لإعادة الاستخدام التي بُنيت بها كل شاشات النموذج. جميع الأمثلة تفاعلية وتعمل بالعربية (RTL) والإنجليزية (LTR).', 'Tokens and reusable components every prototype screen is built from. All examples are interactive and work in Arabic (RTL) and English (LTR).')}
-        crumbs={[{ label: t('الرئيسية', 'Home'), to: '/' }, { label: t('نظام التصميم', 'Design system') }]}
+        subtitle={t('الرموز والمكونات المميزة والأساسية التي بُنيت بها كل شاشات النموذج — بالسمتين الليلية والنهارية.', 'The tokens, signature components and primitives every screen is built with — in both night and day themes.')}
       />
       <nav aria-label={t('أقسام نظام التصميم', 'Design system sections')} className="sticky top-[calc(var(--tb)+64px)] z-30 -mx-4 mb-8 overflow-x-auto bg-canvas/95 px-4 py-2 backdrop-blur scrollbar-thin">
         <ul className="flex gap-2">
@@ -204,7 +206,7 @@ export default function DesignSystem() {
           <Card className="space-y-6 p-5">
             <Breadcrumbs items={[{ label: t('الأكاديمية', 'Academy'), to: '/academy' }, { label: t('الفرق', 'Teams'), to: '/academy/teams' }, { label: t('النخبة تحت ١٥', 'Nokhba U15') }]} />
             <Tabs label="demo" value={tab} onChange={setTab} tabs={[{ id: 'a', label: t('الكل', 'All'), count: 9 }, { id: 'b', label: t('مقترح', 'Suggested'), count: 4 }, { id: 'c', label: t('معتمد', 'Approved'), count: 5 }]} />
-            <Stepper steps={[t('الهوية', 'Identity'), t('الفروع', 'Branches'), t('البرامج', 'Programmes'), t('التحقق', 'Verification')]} current={2} />
+            <JourneyRail label="demo" stages={[{ id: '1', label: t('الهوية', 'Identity'), state: 'done' }, { id: '2', label: t('الفروع', 'Branches'), state: 'done' }, { id: '3', label: t('البرامج', 'Programmes'), state: 'current' }, { id: '4', label: t('التحقق', 'Verification'), state: 'upcoming' }]} />
             <Pagination page={page} pageCount={4} onChange={setPage} />
             <p className="text-[13px] text-ink-2">{t('الشريط الجانبي للأدوار وشريط التنقل السفلي للجوال والرأس العام موجودة في كل الشاشات.', 'Role sidebar, mobile bottom navigation and public header are live on every screen.')}</p>
           </Card>
@@ -233,17 +235,15 @@ export default function DesignSystem() {
         </Section>
 
         <Section id="cards" title={t('البطاقات', 'Cards')}>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <PlayerCard player={player} academy={state.academies[0]} to={`/p/${player.id}`} />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <AcademyCard academy={state.academies[0]} to="/a/a-nokhba" />
             <VideoCard video={video} to="/media/publish/v-final" />
             <div className="space-y-4">
-              <StatCard label={t('اللاعبون النشطون', 'Active players')} value="214" delta={8} icon={Users} />
-              <ProgressCard title={t('دقائق الذكاء الاصطناعي', 'AI minutes')} value={742} max={1200} tone="cyan" />
+              <MeaningStat icon={Users} label={t('اللاعبون النشطون', 'Active players')} value="214" meaning={t('+٨ هذا الشهر — كل ملف بموافقة الأسرة', '+8 this month — every profile family-approved')} />
+              <MeaningStat icon={Eye} tone="cyan" label={t('دقائق الذكاء الاصطناعي', 'AI minutes')} value="742 / 1,200" meaning={t('تكفي ~٥ مباريات إضافية', 'Enough for ~5 more matches')} />
             </div>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <ConsentCard icon={Eye} title={t('الظهور للكشافين الموثقين', 'Visible to verified scouts')} description={t('يمكن للكشافين رؤية الملف وطلب التواصل عبر الأكاديمية.', 'Scouts can view the profile and request contact via the academy.')} checked={consent} onChange={setConsent} details={[t('لا تُشارك أرقام التواصل', 'Contact numbers are never shared')]} />
             <Card className="p-2">
               {state.notifications.slice(0, 2).map((n) => <NotificationItem key={n.id} n={n} onOpen={() => {}} />)}
             </Card>

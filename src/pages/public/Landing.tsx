@@ -5,7 +5,7 @@ import { useI18n, type L } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { ROLE_LIST, ROLES, type RoleId } from '../../lib/roles'
 import { POSITION_LABEL } from '../../lib/seed'
-import { ATTR_LABEL, developmentLevel, evidenceFor, topSkills } from '../../lib/experience'
+import { developmentLevel, evidenceFor } from '../../lib/experience'
 import type { Player } from '../../lib/types'
 import { LinkButton, LogoMark, cn } from '../../components/ui/primitives'
 import { AcademyCard } from '../../components/ui/domain'
@@ -90,14 +90,11 @@ function StageCard({ player, index }: { player: Player; index: number }) {
             <p className="text-[12.5px] font-extrabold text-emerald-ink">{tl(level.level.name)}</p>
             <p className="flex items-center gap-1 text-[11.5px] text-ink-3"><MapPin className="size-3" aria-hidden />{tl(academy?.short)}</p>
           </div>
-          <ul className="mt-3 space-y-2">
-            {topSkills(player, 3).map((k) => (
-              <li key={k}>
-                <div className="flex justify-between text-[11.5px]"><span className="text-ink-2">{tl(ATTR_LABEL[k])}</span><span className="font-black num">{n(player.attributes[k])}</span></div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-gradient-to-r from-cyan to-emerald rtl:bg-gradient-to-l" style={{ width: `${player.attributes[k]}%` }} /></div>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-2 text-[12.5px] text-ink-2">{tl(level.level.meaning)}</p>
+          <p className="mt-3 flex items-center gap-1.5 rounded-xl border border-line bg-inset px-3 py-2 text-[11.5px] text-ink-2">
+            <ShieldCheck className="size-3.5 shrink-0 text-emerald-ink" aria-hidden />
+            {t('المهارات والأدلة الكاملة للكشّافين الموثّقين بموافقة الأسرة', 'Full skills and evidence: verified scouts, with family consent')}
+          </p>
           <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[11.5px] text-ink-2">
             <Film className="size-3.5 text-cyan-ink" aria-hidden />
             {t(`${n(ev.count)} دليل موثّق · بموافقة الأسرة`, `${ev.count} verified evidence items · family-approved`)}

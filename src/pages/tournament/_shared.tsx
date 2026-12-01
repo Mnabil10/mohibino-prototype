@@ -1,5 +1,6 @@
 import { useI18n } from '../../lib/i18n'
-import type { Fixture, Tournament } from '../../lib/types'
+import type { Fixture, Player, Tournament } from '../../lib/types'
+import type { MatchdayItem } from '../../lib/experience'
 import { Badge, Select, type Tone } from '../../components/ui/primitives'
 
 export function TournamentStatusBadge({ status }: { status: Tournament['status'] }) {
@@ -44,3 +45,28 @@ export function computeStandings(tr: Tournament, group?: string): Standing[] {
   })
   return Object.values(rows).sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf)
 }
+
+/* ---------------- Phase 5 additions (matchday) ---------------- */
+
+/** Tournament fixtures as Matchday Timeline items (upcoming first). */
+export function fixturesAsMatchday(tr: Tournament, onlyUpcoming = true): MatchdayItem[] {
+  const name = (id: string) => tr.teams.find((x) => x.id === id)?.name ?? { ar: 'فريق', en: 'Team' }
+  return [...tr.fixtures]
+    .filter((f) => !onlyUpcoming || !f.score)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .map((f) => ({
+      id: f.id,
+      date: f.date,
+      time: f.time,
+      kind: 'match' as const,
+      title: { ar: `${name(f.home).ar} ضد ${name(f.away).ar}`, en: `${name(f.home).en} vs ${name(f.away).en}` },
+      place: f.venue,
+      focus: f.round,
+      to: '/tournament/fixtures',
+    }))
+}
+
+/** Featured-talent eligibility: guardian consent for the profile and for publishing. */
+export const canFeature = (p: Player) => p.status === 'active' && p.consent.profile && p.consent.publishing
+
+export const TOURNAMENT_CAPACITY = 8

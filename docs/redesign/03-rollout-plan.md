@@ -2,6 +2,8 @@
 
 **Gate:** Phase 5 starts only after the North Star direction is approved. Nothing is published or deployed until then: `main` triggers GitHub Pages, so all work stays on `redesign/cinematic-experience`.
 
+**Status (2026-12-01):** direction approved; Phase 5 in progress. Waves 1–9 are being built in parallel (one owner per wave, no shared files), and Wave 10 (notification centre by priority, 404, journey-map hero) is done. Pushing the branch or refreshing the review preview needs explicit approval each time.
+
 ## What already applies everywhere (done in the North Star foundation)
 
 * **Floodlight tokens.** The token names are unchanged and only the values were remapped, so all 58 screens already render in the new night atmosphere.
