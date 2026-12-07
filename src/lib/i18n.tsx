@@ -59,8 +59,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const toggleLang = useCallback(() => setLangState((l) => (l === 'ar' ? 'en' : 'ar')), [])
 
   const value = useMemo<I18nValue>(() => {
-    // Arabic UI uses Latin digits (common in Saudi digital products) for legibility of stats.
-    const locale = lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB'
+  // Arabic UI uses Latin digits (common in Egyptian and GCC digital products) for legibility of stats.
+    const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB'
     return {
       lang,
       dir: lang === 'ar' ? 'rtl' : 'ltr',

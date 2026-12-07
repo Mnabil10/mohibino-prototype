@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, FileCheck2, Plus, ShieldCheck } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
-import { Badge, Button, Card, Checkbox, Chip, Field, Input, MultiSelect, Stepper, Textarea, cn } from '../../components/ui/primitives'
+import { Badge, Button, Card, Checkbox, Chip, Field, Input, MultiSelect, Textarea, cn } from '../../components/ui/primitives'
 import { Callout, useToast } from '../../components/ui/feedback'
 import { FileUpload, KeyValue } from '../../components/ui/domain'
-import { PageHeader } from '../../components/layout/shell'
+import { Breadcrumbs } from '../../components/layout/shell'
 import { useSwitchRole } from '../../components/layout/prototype'
+import { JourneyRail } from '../../components/signature/core'
+import { useSpotlightMoment } from '../../components/signature/moment'
 
 type Plan = 'starter' | 'pro' | 'elite'
 const AGE_GROUPS = ['U9', 'U11', 'U13', 'U15', 'U17', 'U19']
@@ -16,6 +18,8 @@ export default function AcademyOnboarding() {
   const { state, actions } = useStore()
   const toast = useToast()
   const switchRole = useSwitchRole()
+  const { celebrate } = useSpotlightMoment()
+  const celebrated = useRef(false)
   const base = state.academies.find((a) => a.id === 'a-nokhba') ?? state.academies[0]
   const baseBranch = state.branches.find((b) => b.academyId === base.id)
 
@@ -35,6 +39,22 @@ export default function AcademyOnboarding() {
   const [policy, setPolicy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [done, setDone] = useState(false)
+
+  // Academy acceptance — a Spotlight Moment shown once, on top of the completion screen.
+  useEffect(() => {
+    if (!done || celebrated.current || state.experience.seenMoments.includes('academy-onboarded')) return
+    celebrated.current = true
+    celebrate({
+      id: 'academy-onboarded',
+      kind: 'milestone',
+      eyebrow: t('انضمام الأكاديمية', 'Academy accepted'),
+      title: form.nameAr && t(form.nameAr, form.nameEn),
+      body: t('ملف أكاديميتك جاهز وطلب التحقق في الطريق. أول فريق هو بداية أول مسار مواهب.', 'Your academy profile is ready and verification is on its way. The first squad starts the first talent pathway.'),
+      next: { label: t('إنشاء فريق', 'Create a team'), to: '/academy/teams' },
+      onClose: () => actions.markMomentSeen('academy-onboarded'),
+    })
+    // oxlint-disable-next-line react/exhaustive-deps -- fire once when the wizard completes
+  }, [done])
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const steps = [t('هوية الأكاديمية', 'Academy identity'), t('الفروع والمرافق', 'Branches & facilities'), t('البرامج والباقة', 'Programmes & plan'), t('التحقق والمراجعة', 'Verification & review')]
@@ -74,9 +94,9 @@ export default function AcademyOnboarding() {
   }
 
   const plans: { id: Plan; name: string; price: string; features: string[] }[] = [
-    { id: 'starter', name: t('البداية', 'Starter'), price: t('٤٩٠ ر.س / شهر', 'SAR 490 / mo'), features: [t('حتى ٦٠ لاعبًا', 'Up to 60 players'), t('٣٠٠ دقيقة ذكاء اصطناعي', '300 AI minutes'), t('فرع واحد', '1 branch')] },
-    { id: 'pro', name: t('احترافي', 'Pro'), price: t('١٢٩٠ ر.س / شهر', 'SAR 1,290 / mo'), features: [t('حتى ٢٥٠ لاعبًا', 'Up to 250 players'), t('١٢٠٠ دقيقة ذكاء اصطناعي', '1,200 AI minutes'), t('٣ فروع', '3 branches')] },
-    { id: 'elite', name: t('النخبة', 'Elite'), price: t('٢٩٩٠ ر.س / شهر', 'SAR 2,990 / mo'), features: [t('لاعبون بلا حد', 'Unlimited players'), t('٣٠٠٠ دقيقة ذكاء اصطناعي', '3,000 AI minutes'), t('دعم مخصص', 'Dedicated support')] },
+    { id: 'starter', name: t('البداية', 'Starter'), price: t('٢٬٩٠٠ ج.م / شهر', 'EGP 2,900 / mo'), features: [t('حتى ٦٠ لاعبًا', 'Up to 60 players'), t('٣٠٠ دقيقة ذكاء اصطناعي', '300 AI minutes'), t('فرع واحد', '1 branch')] },
+    { id: 'pro', name: t('احترافي', 'Pro'), price: t('٧٬٩٠٠ ج.م / شهر', 'EGP 7,900 / mo'), features: [t('حتى ٢٥٠ لاعبًا', 'Up to 250 players'), t('١٢٠٠ دقيقة ذكاء اصطناعي', '1,200 AI minutes'), t('٣ فروع', '3 branches')] },
+    { id: 'elite', name: t('النخبة', 'Elite'), price: t('١٧٬٩٠٠ ج.م / شهر', 'EGP 17,900 / mo'), features: [t('لاعبون بلا حد', 'Unlimited players'), t('٣٠٠٠ دقيقة ذكاء اصطناعي', '3,000 AI minutes'), t('دعم مخصص', 'Dedicated support')] },
   ]
 
   if (done) {
@@ -86,6 +106,7 @@ export default function AcademyOnboarding() {
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-emerald text-navy"><Check className="size-8" strokeWidth={3} aria-hidden /></span>
           <h1 className="mt-5 text-[24px] font-extrabold">{t('أكاديميتك جاهزة!', 'Your academy is ready!')}</h1>
           <p className="mt-2 text-ink-2">{t(`تم حفظ ملف «${form.nameAr}». الخطوة التالية: أنشئ فريقًا وادعُ لاعبيك.`, `“${form.nameEn}” has been saved. Next: create a team and invite your players.`)}</p>
+          <p className="mt-2 text-[12.5px] text-ink-3">{t('يراجع فريق موهبينو وثيقة التحقق خلال يومي عمل (محاكاة).', 'The MOHIBINO team reviews the verification document within two working days (simulated).')}</p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button onClick={() => switchRole('academy_owner', '/academy/teams')} iconEnd={ArrowRight}>{t('إنشاء فريق', 'Create a team')}</Button>
             <Button variant="secondary" onClick={() => switchRole('academy_owner', '/academy')}>{t('لوحة الأكاديمية', 'Academy dashboard')}</Button>
@@ -97,15 +118,18 @@ export default function AcademyOnboarding() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader
-        title={t('تسجيل أكاديمية', 'Register your academy')}
-        subtitle={t('أربع خطوات لإنشاء ملف أكاديمية موثّق. البيانات مُعبأة مسبقًا للعرض ويمكنك تعديلها.', 'Four steps to create a verified academy profile. Data is prefilled for the demo and can be edited.')}
-        crumbs={[{ label: t('الرئيسية', 'Home'), to: '/' }, { label: t('تسجيل أكاديمية', 'Register academy') }]}
-        badge={state.onboardingDone ? <Badge tone="ok" icon={BadgeCheck}>{t('مكتمل سابقًا', 'Completed before')}</Badge> : undefined}
-      />
+      <header className="mb-6">
+        <Breadcrumbs items={[{ label: t('الرئيسية', 'Home'), to: '/' }, { label: t('تسجيل أكاديمية', 'Register academy') }]} />
+        <p className="mt-3 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-emerald-ink">{t('أول يوم لأكاديميتك على موهبينو', 'Your academy’s first day on MOHIBINO')}</p>
+        <h1 className="mt-1 flex flex-wrap items-center gap-2 text-[24px] font-black leading-tight sm:text-[28px]">
+          {t('تسجيل أكاديمية', 'Register your academy')}
+          {state.onboardingDone && <Badge tone="ok" icon={BadgeCheck}>{t('مكتمل سابقًا', 'Completed before')}</Badge>}
+        </h1>
+        <p className="mt-1 max-w-2xl text-[14px] text-ink-2">{t('أربع خطوات لإنشاء ملف أكاديمية موثّق. البيانات مُعبأة مسبقًا للعرض ويمكنك تعديلها.', 'Four steps to create a verified academy profile. Data is prefilled for the demo and can be edited.')}</p>
+      </header>
       <Card as="div" className="p-4 sm:p-6">
-        <Stepper steps={steps} current={step} />
-        <p className="mt-3 text-[13px] font-bold text-ink-2 md:hidden">{t('الخطوة', 'Step')} <span className="num">{step + 1}</span>/4 — {steps[step]}</p>
+        <JourneyRail label={t('خطوات التسجيل', 'Registration steps')} stages={steps.map((label, i) => ({ id: String(i), label, state: i < step ? 'done' : i === step ? 'current' : 'upcoming' }))} />
+        <p className="mt-3 text-[13px] font-bold text-ink-2 md:hidden">{t('الخطوة', 'Step')} <span className="num">{n(step + 1)}</span>/{n(4)} — {steps[step]}</p>
       </Card>
 
       <Card as="div" className="mt-4 p-5 sm:p-7">
@@ -175,13 +199,13 @@ export default function AcademyOnboarding() {
               <div className="flex flex-wrap gap-2">
                 {AGE_GROUPS.map((a) => <Chip key={a} selected={ages.includes(a)} onClick={() => setAges((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]))}>{a}</Chip>)}
               </div>
-              {errors.ages && <p role="alert" className="mt-1 text-[12px] font-semibold text-error">{errors.ages}</p>}
+              {errors.ages && <p role="alert" className="mt-1 text-[12px] font-semibold text-error-ink">{errors.ages}</p>}
             </div>
             <fieldset>
               <legend className="mb-2 text-[13px] font-bold">{t('الباقة', 'Plan')}</legend>
               <div className="grid gap-3 md:grid-cols-3">
                 {plans.map((p) => (
-                  <label key={p.id} className={cn('relative cursor-pointer rounded-2xl border-2 p-4 transition-colors', plan === p.id ? 'border-emerald bg-emerald-soft/50' : 'border-line hover:border-navy/30')}>
+                  <label key={p.id} className={cn('relative cursor-pointer rounded-2xl border-2 p-4 transition-colors', plan === p.id ? 'border-emerald bg-emerald-soft' : 'border-line bg-surface hover:border-line-strong')}>
                     <input type="radio" name="plan" value={p.id} checked={plan === p.id} onChange={() => setPlan(p.id)} className="sr-only" />
                     {p.id === 'pro' && <Badge tone="gold" className="absolute -top-2.5 end-3">{t('الأكثر اختيارًا', 'Most popular')}</Badge>}
                     <span className="block text-[16px] font-extrabold">{p.name}</span>
@@ -207,7 +231,7 @@ export default function AcademyOnboarding() {
             ) : (
               <div>
                 <FileUpload accept="application/pdf,image/*" hint={t('السجل التجاري أو ترخيص النشاط الرياضي — PDF أو صورة. لا يُرفع فعليًا.', 'Commercial registration or sports licence — PDF or image. Not actually uploaded.')} onFile={(f) => setDoc(f.name.endsWith('.mp4') ? { name: 'commercial_registration.pdf', sizeMb: 2 } : f)} />
-                {errors.doc && <p role="alert" className="mt-1 text-[12px] font-semibold text-error">{errors.doc}</p>}
+                {errors.doc && <p role="alert" className="mt-1 text-[12px] font-semibold text-error-ink">{errors.doc}</p>}
               </div>
             )}
             <Card as="div" className="p-4">
@@ -222,7 +246,7 @@ export default function AcademyOnboarding() {
             </Card>
             <div className="rounded-2xl border border-line p-4">
               <Checkbox checked={policy} onChange={setPolicy} label={t('أقر بسياسة «الموافقة أولًا» لحماية القاصرين', 'I acknowledge the consent-first child-safeguarding policy')} description={t('لن يُنشر أي ملف أو فيديو لقاصر دون موافقة ولي الأمر، ولن تُشارك بيانات التواصل مع الكشافين.', 'No minor’s profile or video is published without guardian consent, and contact details are never shared with scouts.')} />
-              {errors.policy && <p role="alert" className="mt-2 text-[12px] font-semibold text-error">{errors.policy}</p>}
+              {errors.policy && <p role="alert" className="mt-2 text-[12px] font-semibold text-error-ink">{errors.policy}</p>}
             </div>
           </div>
         )}

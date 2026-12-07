@@ -69,7 +69,7 @@ This prototype is a **reference**, not a codebase to ship as-is. This document s
 | Topic | Prototype behaviour to validate |
 |---|---|
 | Lawful basis & guardian consent for minors | Separate scopes: profile, publishing, scout visibility (`#/guardian/consent`) |
-| Saudi PDPL and any other applicable data-protection law; cross-border transfer (YouTube/Google) | Highlights published to YouTube |
+| Egypt's Personal Data Protection Law (Law 151 of 2020), plus Saudi PDPL / UAE PDPL on GCC expansion; cross-border transfer (YouTube/Google) | Highlights published to YouTube |
 | Age thresholds (when a player may consent for themselves) | Player persona sees consent as read-only |
 | Verification of guardians and their relationship to the child | Invitation via academy-provided phone |
 | Scout verification and code of conduct | Only "verified scouts" see scout-visible profiles |

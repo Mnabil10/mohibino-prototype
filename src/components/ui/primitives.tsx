@@ -5,9 +5,16 @@ import { useI18n } from '../../lib/i18n'
 
 export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-/* ---------------- Brand ---------------- */
+/* ---------------- Brand ----------------
+   Only the approved assets in public/brand are used:
+   - mohibino-app-icon.svg          (mark; also the favicon)
+   - mohibino-primary-bilingual.svg (full lockup, navy artwork — light surfaces only)
+   On dark surfaces the lockup's navy text would disappear, so the app icon is
+   shown with the brand name set beside it (as in the approved-logo commit).
+*/
 
-const BRAND_MARK_URL = `${import.meta.env.BASE_URL}brand/mohibino-app-icon.svg`
+export const BRAND_MARK_URL = `${import.meta.env.BASE_URL}brand/mohibino-app-icon.svg`
+export const BRAND_PRIMARY_URL = `${import.meta.env.BASE_URL}brand/mohibino-primary-bilingual.svg`
 
 export function LogoMark({ size = 36, className }: { size?: number; className?: string }) {
   return (
@@ -23,13 +30,23 @@ export function LogoMark({ size = 36, className }: { size?: number; className?: 
   )
 }
 
+/** The official bilingual lockup (light surfaces). Height drives size; width follows the 2000×760 artwork. */
+export function LogoLockup({ height = 44, className }: { height?: number; className?: string }) {
+  return <img src={BRAND_PRIMARY_URL} height={height} width={Math.round((height * 2000) / 760)} alt="MOHIBINO | موهبينو — Every Talent Deserves a Stage" className={cn('block shrink-0', className)} draggable={false} />
+}
+
+/**
+ * inverted = on a dark surface. On light surfaces the full approved lockup is used
+ * (unless compact, where the app icon + name keeps headers short).
+ */
 export function Logo({ inverted, compact, className }: { inverted?: boolean; compact?: boolean; className?: string }) {
   const { lang } = useI18n()
+  if (!inverted && !compact) return <span className={cn('inline-flex items-center', className)}><LogoLockup height={44} /></span>
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)} aria-label="MOHIBINO | موهبينو">
       <LogoMark size={compact ? 32 : 40} />
       <span className="flex flex-col leading-none">
-        <span className={cn('font-en text-[17px] font-extrabold tracking-[0.08em]', inverted ? 'text-white' : 'text-navy')}>MOHIBINO</span>
+        <span className={cn('font-en text-[17px] font-extrabold tracking-[0.08em]', inverted ? 'text-white' : 'text-ink')}>MOHIBINO</span>
         {!compact && <span className={cn('font-ar text-[12px] font-bold', inverted ? 'text-emerald' : 'text-emerald-ink')}>{lang === 'ar' ? 'موهبينو' : 'Sports Talent Network'}</span>}
       </span>
     </span>
@@ -43,10 +60,10 @@ type Size = 'sm' | 'md' | 'lg'
 
 const variantCls: Record<Variant, string> = {
   primary: 'bg-emerald text-navy hover:bg-[#00c262] shadow-sm',
-  secondary: 'bg-surface text-navy border border-line hover:border-navy/30 hover:bg-canvas',
-  ghost: 'text-navy hover:bg-navy/5',
+  secondary: 'bg-surface-2 text-ink border border-line hover:border-line-strong hover:bg-surface-3',
+  ghost: 'text-ink hover:bg-ink/[0.06]',
   danger: 'bg-error text-white hover:bg-[#c01f1f]',
-  dark: 'bg-navy text-white hover:bg-navy-2',
+  dark: 'bg-navy text-white border border-navy-3 hover:bg-navy-2',
   gold: 'bg-gold text-navy hover:bg-[#f0ad00]',
   'outline-light': 'border border-white/30 text-white hover:bg-white/10',
 }
@@ -95,10 +112,10 @@ export function IconButton({ label, icon: Icon, variant = 'ghost', size = 'md', 
 
 export type Tone = 'neutral' | 'ok' | 'warn' | 'err' | 'info' | 'gold' | 'navy' | 'emerald'
 const toneCls: Record<Tone, string> = {
-  neutral: 'bg-canvas text-ink-2 border border-line',
-  ok: 'bg-success-soft text-[#11793a]',
+  neutral: 'bg-surface-2 text-ink-2 border border-line',
+  ok: 'bg-success-soft text-success-ink',
   warn: 'bg-warning-soft text-warning-ink',
-  err: 'bg-error-soft text-[#a51c1c]',
+  err: 'bg-error-soft text-error-ink',
   info: 'bg-cyan-soft text-cyan-ink',
   gold: 'bg-gold-soft text-gold-ink',
   navy: 'bg-navy text-white',
@@ -118,7 +135,7 @@ export function Badge({ tone = 'neutral', dot, icon: Icon, children, className }
 export function Chip({ selected, onClick, children, icon: Icon, onRemove }: { selected?: boolean; onClick?: () => void; children: ReactNode; icon?: LucideIcon; onRemove?: () => void }) {
   const { t } = useI18n()
   return (
-    <span className={cn('inline-flex items-center rounded-full border text-[13px] font-semibold transition-colors', selected ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-ink hover:border-navy/40')}>
+    <span className={cn('inline-flex items-center rounded-full border text-[13px] font-semibold transition-colors', selected ? 'border-emerald/60 bg-emerald-soft text-emerald-ink' : 'border-line bg-surface-2 text-ink hover:border-line-strong')}>
       <button type="button" onClick={onClick} aria-pressed={selected} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full">
         {selected ? <Check className="size-3.5" aria-hidden /> : Icon ? <Icon className="size-3.5" aria-hidden /> : null}
         {children}
@@ -171,7 +188,7 @@ export function Avatar({ name, hue = 160, size = 40, className, ring }: { name: 
     .join('')
   return (
     <span
-      className={cn('inline-grid shrink-0 place-items-center rounded-full font-extrabold text-white select-none', ring && 'ring-4 ring-white', className)}
+      className={cn('inline-grid shrink-0 place-items-center rounded-full font-extrabold text-white select-none', ring && 'ring-4 ring-[var(--role-a,var(--color-emerald))]/70', className)}
       style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(135deg, hsl(${hue} 70% 38%), hsl(${(hue + 40) % 360} 75% 28%))` }}
       aria-hidden="true"
     >
@@ -194,7 +211,7 @@ export function Field({ label, hint, error, htmlFor, children, required, classNa
   )
 }
 
-const inputBase = 'w-full h-11 rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink placeholder:text-ink-2/70 transition-colors focus:border-cyan focus:outline-none focus:ring-4 focus:ring-cyan/15 disabled:bg-canvas aria-[invalid=true]:border-error'
+const inputBase = 'w-full h-11 rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink placeholder:text-ink-2/70 transition-colors focus:border-cyan focus:outline-none focus:ring-4 focus:ring-cyan/15 disabled:opacity-60 aria-[invalid=true]:border-error'
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(inputBase, className)} {...rest} />
@@ -280,8 +297,8 @@ export function RadioGroup<T extends string>({ name, value, onChange, options, l
       {legend && <legend className="text-[13px] font-bold text-ink mb-2">{legend}</legend>}
       <div className={cn('flex gap-2', inline ? 'flex-wrap' : 'flex-col')}>
         {options.map((o) => (
-          <label key={o.value} className={cn('flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors', value === o.value ? 'border-emerald bg-emerald-soft/60' : 'border-line bg-surface hover:border-navy/30')}>
-            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="mt-1 size-4 accent-[#00A855]" />
+          <label key={o.value} className={cn('flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors', value === o.value ? 'border-emerald bg-emerald-soft/60' : 'border-line bg-surface hover:border-line-strong')}>
+            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="mt-1 size-4 accent-emerald" />
             <span>
               <span className="block text-[14px] font-bold text-ink">{o.label}</span>
               {o.description && <span className="block text-[12.5px] text-ink-2 mt-0.5">{o.description}</span>}
@@ -308,7 +325,7 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-emerald' : 'bg-[#c9d4dd]')}
+        className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-emerald' : 'bg-line-strong')}
       >
         <span className={cn('absolute top-1 size-5 rounded-full bg-white shadow transition-all', checked ? 'start-6' : 'start-1')} />
       </button>
@@ -353,7 +370,7 @@ export function OtpInput({ length = 6, value, onChange, label }: { length?: numb
               refs.current[Math.min(txt.length, length - 1)]?.focus()
             }
           }}
-          className="size-12 sm:size-14 rounded-xl border-2 border-line bg-surface text-center text-xl font-extrabold text-navy focus:border-cyan focus:outline-none focus:ring-4 focus:ring-cyan/15 num"
+          className="size-12 sm:size-14 rounded-xl border-2 border-line bg-surface text-center text-xl font-extrabold text-ink focus:border-cyan focus:outline-none focus:ring-4 focus:ring-cyan/15 num"
         />
       ))}
     </div>
@@ -392,14 +409,14 @@ export function MultiSelect({ label, options, value, onChange }: { label: string
           {options.map((o) => {
             const on = value.includes(o.value)
             return (
-              <button key={o.value} type="button" role="option" aria-selected={on} onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[14px] hover:bg-canvas text-start">
+              <button key={o.value} type="button" role="option" aria-selected={on} onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[14px] hover:bg-surface-2 text-start">
                 <span className={cn('grid size-4 place-items-center rounded border', on ? 'bg-emerald border-emerald' : 'border-line')}>{on && <Check className="size-3 text-navy" strokeWidth={3.5} aria-hidden />}</span>
                 {o.label}
               </button>
             )
           })}
           {value.length > 0 && (
-            <button type="button" onClick={() => onChange([])} className="mt-1 w-full rounded-lg px-2.5 py-2 text-[13px] font-bold text-cyan-ink hover:bg-canvas text-start">
+            <button type="button" onClick={() => onChange([])} className="mt-1 w-full rounded-lg px-2.5 py-2 text-[13px] font-bold text-cyan-ink hover:bg-surface-2 text-start">
               {t('مسح الاختيار', 'Clear selection')}
             </button>
           )}
@@ -421,10 +438,10 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
           type="button"
           aria-selected={value === tab.id}
           onClick={() => onChange(tab.id)}
-          className={cn('relative shrink-0 px-4 py-2.5 text-[14px] font-bold transition-colors', value === tab.id ? 'text-navy' : 'text-ink-2 hover:text-ink')}
+          className={cn('relative shrink-0 px-4 py-2.5 text-[14px] font-bold transition-colors', value === tab.id ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
           {tab.label}
-          {tab.count !== undefined && <span className={cn('ms-1.5 rounded-full px-1.5 text-[11px] num', value === tab.id ? 'bg-navy text-white' : 'bg-canvas text-ink-2')}>{tab.count}</span>}
+          {tab.count !== undefined && <span className={cn('ms-1.5 rounded-full px-1.5 text-[11px] num', value === tab.id ? 'bg-emerald text-navy' : 'bg-surface-2 text-ink-2')}>{tab.count}</span>}
           {value === tab.id && <span className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-emerald" />}
         </button>
       ))}
@@ -432,31 +449,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
   )
 }
 
-export function Stepper({ steps, current, className }: { steps: string[]; current: number; className?: string }) {
-  return (
-    <ol className={cn('flex items-center gap-2', className)} aria-label="progress">
-      {steps.map((s, i) => {
-        const done = i < current
-        const active = i === current
-        return (
-          <li key={s} className="flex flex-1 items-center gap-2 min-w-0" aria-current={active ? 'step' : undefined}>
-            <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-extrabold num transition-colors', done ? 'bg-emerald text-navy' : active ? 'bg-navy text-white' : 'bg-canvas text-ink-2 border border-line')}>
-              {done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
-            </span>
-            <span className={cn('hidden md:block truncate text-[13px] font-bold', active ? 'text-ink' : 'text-ink-2')}>{s}</span>
-            {i < steps.length - 1 && <span className={cn('h-0.5 flex-1 rounded-full', done ? 'bg-emerald' : 'bg-line')} aria-hidden />}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 export function ProgressBar({ value, max = 100, tone = 'emerald', label, className }: { value: number; max?: number; tone?: 'emerald' | 'cyan' | 'gold' | 'warn' | 'err'; label?: string; className?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100))
   const color = { emerald: 'bg-emerald', cyan: 'bg-cyan', gold: 'bg-gold', warn: 'bg-warning', err: 'bg-error' }[tone]
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} className={cn('h-2 w-full overflow-hidden rounded-full bg-canvas border border-line/60', className)}>
+    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} className={cn('h-2 w-full overflow-hidden rounded-full bg-inset border border-line/60', className)}>
       <div className={cn('h-full rounded-full transition-[width] duration-500', color)} style={{ width: `${pct}%` }} />
     </div>
   )

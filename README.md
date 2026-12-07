@@ -12,6 +12,8 @@
 
 This is a **visual and interaction prototype only**. There is no backend, no database, no paid API, no real AI processing and no real personal data. Every name, academy, club, statistic and video in the prototype is fictional, and all state is simulated locally in the browser (`localStorage`). It is meant as a clickable development reference for product, design, engineering and safeguarding reviewers.
 
+> **Cinematic redesign — "From the tunnel to the spotlight" (in review).** The branch `redesign/cinematic-experience` carries the new experience system: floodlit tokens, 12 signature components, a role-aware shell (Command Bar, Ctrl/⌘ K search, priority notifications, mobile Action Dock) and 10 North Star screens. Start with [`docs/redesign/02-experience-system.md`](docs/redesign/02-experience-system.md). The audit, rollout plan and screenshot review are in [`docs/redesign/`](docs/redesign/). The live site above still shows v1 until the direction is approved.
+
 ---
 
 ## 1. Product overview
@@ -164,24 +166,24 @@ Selecting a role in the prototype toolbar (or on `#/auth/role`) simulates signin
 
 | Role | Persona (fictional) | Home | Areas |
 |---|---|---|---|
-| Academy Owner | Fahad Al-Subaie | `#/academy` | academy, coach, media |
-| Operations Manager | Noura Al-Qahtani | `#/academy` | academy |
-| Coach | Coach Majed Al-Shehri | `#/coach` | coach |
-| Media Manager | Reem Al-Dossary | `#/media` | media |
-| Player | Salman Al-Otaibi (15) | `#/player` | player |
-| Parent / Guardian | Abdullah Al-Otaibi | `#/guardian` | guardian |
-| Scout / Club | Khalid Al-Mutairi (Al Madar SC) | `#/scout` | scout |
-| Tournament Organizer | Saad Al-Ghamdi | `#/tournament` | tournament |
-| Platform Admin | Haifa Al-Zahrani | `#/admin` | admin |
-| Support & Compliance | Turki Al-Anazi | `#/admin/safeguarding` | admin |
+| Academy Owner | Ahmed Mansour | `#/academy` | academy, coach, media |
+| Operations Manager | Mona Abdelaziz | `#/academy` | academy |
+| Coach | Coach Maged Soliman | `#/coach` | coach |
+| Media Manager | Reem Samy | `#/media` | media |
+| Player | Selim Mostafa (15) | `#/player` | player |
+| Parent / Guardian | Mostafa Abdelhamid | `#/guardian` | guardian |
+| Scout / Club | Khaled Ezzeldin (Al Madar SC) | `#/scout` | scout |
+| Tournament Organizer | Sherif El-Desouky | `#/tournament` | tournament |
+| Platform Admin | Heba El-Zayat | `#/admin` | admin |
+| Support & Compliance | Tarek El-Banna | `#/admin/safeguarding` | admin |
 
 ## 8. Demo journey
 
-Open **`#/journeys`**. Each of the 17 steps has an *Open screen* button that switches to the right role and route; completion ticks are derived live from the prototype data. The journey player is **Salman Al-Otaibi** (fictional, 15, winger, Nokhba U15), whose guardian is **Abdullah Al-Otaibi**.
+Open **`#/journeys`**. Each of the 17 steps has an *Open screen* button that switches to the right role and route; completion ticks are derived live from the prototype data. The journey player is **Selim Mostafa** (fictional, 15, winger, Nokhba U15), whose guardian is **Mostafa Abdelhamid**.
 
 1. Academy completes its profile → `#/onboarding/academy`
 2. Academy creates a team → `#/academy/teams`
-3. Academy invites Salman → `#/academy/invitations`
+3. Academy invites Selim → `#/academy/invitations`
 4. Guardian opens the invitation → `#/invite`
 5. Guardian grants profile, publishing and scout-visibility consent → `#/guardian/consent`
 6. Media manager uploads a match video → `#/media/upload`
@@ -191,7 +193,7 @@ Open **`#/journeys`**. Each of the 17 steps has an *Open screen* button that swi
 10. Media manager builds the highlight → `#/media/editor/:id`
 11. Publish to a simulated YouTube destination → `#/media/publish/:id`
 12. Highlight appears on `#/p/p-salman`
-13. Scout finds Salman → `#/scout/search`
+13. Scout finds Selim → `#/scout/search`
 14. Scout compares and shortlists → `#/scout/compare`, `#/scout/shortlists`
 15. Scout submits a contact request → `#/scout/contact/p-salman`
 16. Academy forwards, guardian decides → `#/academy/requests`, `#/guardian/activity`
@@ -235,7 +237,7 @@ Typography: Cairo (Arabic, default) and Inter (English). Radius 12–16 px, soft
 - YouTube publishing is simulated (`sim-…` IDs); no video is uploaded and no embed is loaded.
 - AI processing, player identification and confidence scores are simulated with timers and deterministic data.
 - OTP codes, SMS/WhatsApp invitations, file uploads, exports and payments are simulated.
-- Only one fictional journey player (Salman) is wired end to end; other players have seeded states.
+- Only one fictional journey player (Selim) is wired end to end; other players have seeded states.
 - Arabic copy is product-quality draft text and needs review by a native copywriter and legal team.
 - Charts are lightweight SVG illustrations, not a charting library.
 

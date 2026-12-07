@@ -45,7 +45,7 @@ function useOrgOptions() {
   if (kind === 'club') return state.organizations.filter((o) => o.kind === 'club').map((o) => ({ value: o.id, label: tl(o.name) }))
   if (kind === 'organizer') return state.organizations.filter((o) => o.kind === 'organizer').map((o) => ({ value: o.id, label: tl(o.name) }))
   if (kind === 'platform') return [{ value: 'platform', label: t('منصة موهبينو', 'MOHIBINO Platform') }]
-  return [{ value: 'family', label: t('عائلة العتيبي', 'Al-Otaibi family') }]
+  return [{ value: 'family', label: t('عائلة مصطفى', 'Al-Mostafa family') }]
 }
 
 function Controls({ vertical }: { vertical?: boolean }) {

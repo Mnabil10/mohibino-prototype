@@ -163,6 +163,20 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('حدّث إعدادات الخصوصية', 'Updated privacy settings'), target: playerName(s, playerId) }),
       })),
 
+    completePlayerOnboarding: (playerId: string, patch: Partial<Player>, goals: AppState['experience']['goals']) =>
+      set((s) => ({
+        ...s,
+        players: patchPlayer(s, playerId, (p) => ({ ...p, ...patch })),
+        experience: { ...s.experience, playerOnboarded: true, goals },
+        audit: audit(s, { actor: playerName(s, playerId), role: 'player', category: 'account', action: l('أكمل تجهيز ملفه الرياضي', 'Completed player onboarding'), target: playerName(s, playerId) }),
+      })),
+    markMomentSeen: (id: string) => set((s) => (s.experience.seenMoments.includes(id) ? s : { ...s, experience: { ...s.experience, seenMoments: [...s.experience.seenMoments, id] } })),
+    toggleWatch: (playerId: string, remindOn = '2026-12-07') =>
+      set((s) => {
+        const on = s.experience.watchlist.some((w) => w.playerId === playerId)
+        return { ...s, experience: { ...s.experience, watchlist: on ? s.experience.watchlist.filter((w) => w.playerId !== playerId) : [...s.experience.watchlist, { playerId, remindOn }] } }
+      }),
+    setScoutNote: (playerId: string, text: string) => set((s) => ({ ...s, experience: { ...s.experience, scoutNotes: { ...s.experience.scoutNotes, [playerId]: text } } })),
     updatePlayer: (playerId: string, patch: Partial<Player>) => set((s) => ({ ...s, players: patchPlayer(s, playerId, (p) => ({ ...p, ...patch })) })),
 
     uploadVideo: (v: { title: L; kind: Video['kind']; teamId: string; opponent?: L; date: string; fileName: string; sizeMb: number; durationSec: number }): string => {
@@ -224,7 +238,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
       }),
 
     toggleCompare: (playerId: string) =>
-      set((s) => ({ ...s, compare: s.compare.includes(playerId) ? s.compare.filter((x) => x !== playerId) : [...s.compare, playerId].slice(-4) })),
+      set((s) => ({ ...s, compare: s.compare.includes(playerId) ? s.compare.filter((x) => x !== playerId) : [...s.compare, playerId].slice(-3) })),
     clearCompare: () => set((s) => ({ ...s, compare: [] })),
     createShortlist: (name: L, playerIds: string[] = []): string => {
       const id = uid('sl')
@@ -248,11 +262,11 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         return {
           ...s,
           contactRequests: [
-            { id, ...input, scoutName: l('خالد المطيري', 'Khalid Al-Mutairi'), club: l('نادي المدار الرياضي', 'Al Madar Sports Club'), status: 'pending_academy', createdAt: nowIso(), history: [{ at: nowIso(), actor: l('خالد المطيري — نادي المدار', 'Khalid Al-Mutairi — Al Madar'), action: l('أرسل طلب تواصل عبر الأكاديمية', 'Submitted a contact request via the academy'), tone: 'info' }] },
+            { id, ...input, scoutName: l('خالد عز الدين', 'Khaled Ezzeldin'), club: l('نادي المدار الرياضي', 'Al Madar Sports Club'), status: 'pending_academy', createdAt: nowIso(), history: [{ at: nowIso(), actor: l('خالد عز الدين — نادي المدار', 'Khaled Ezzeldin — Al Madar'), action: l('أرسل طلب تواصل عبر الأكاديمية', 'Submitted a contact request via the academy'), tone: 'info' }] },
             ...s.contactRequests,
           ],
           notifications: notify(s, { roles: ['academy_owner', 'ops_manager'], title: l('طلب تواصل جديد', 'New contact request'), body: l(`نادي المدار يطلب التواصل بخصوص ${pn.ar}`, `Al Madar requests contact about ${pn.en}`), link: `/academy/requests`, tone: 'warn' }),
-          audit: audit(s, { actor: l('خالد المطيري', 'Khalid Al-Mutairi'), role: 'scout', category: 'contact', action: l(`أرسل طلب تواصل إلى ${academy?.short.ar ?? 'الأكاديمية'}`, `Submitted contact request to ${academy?.short.en ?? 'academy'}`), target: pn }),
+          audit: audit(s, { actor: l('خالد عز الدين', 'Khaled Ezzeldin'), role: 'scout', category: 'contact', action: l(`أرسل طلب تواصل إلى ${academy?.short.ar ?? 'الأكاديمية'}`, `Submitted contact request to ${academy?.short.en ?? 'academy'}`), target: pn }),
         }
       })
       return id
@@ -316,7 +330,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
 
 function maskPhone(p: string) {
   const digits = p.replace(/\D/g, '')
-  return digits.length >= 3 ? `+966 5• ••• •${digits.slice(-3)}` : '+966 5• ••• ••••'
+  return digits.length >= 3 ? `+20 1• •••• •${digits.slice(-3)}` : '+20 1• •••• ••••'
 }
 
 export type Actions = ReturnType<typeof buildActions>

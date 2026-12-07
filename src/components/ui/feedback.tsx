@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, Info, Lock, RefreshCw, SearchX, X, XCircle, type LucideIcon } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
-import { useStore } from '../../lib/store'
 import { ROLES, type RoleId } from '../../lib/roles'
 import { Button, cn } from './primitives'
 
@@ -106,7 +105,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 id={titleId} className="text-[18px] font-extrabold text-ink">{title}</h2>
             {description && <p className="mt-1 text-[13.5px] text-ink-2">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 shrink-0 place-items-center rounded-xl text-ink-2 hover:bg-canvas">
+          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 shrink-0 place-items-center rounded-xl text-ink-2 hover:bg-surface-2">
             <X className="size-5" aria-hidden />
           </button>
         </div>
@@ -129,7 +128,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-surface shadow-[var(--shadow-pop)] animate-rise">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <h2 id={titleId} className="text-[17px] font-extrabold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 place-items-center rounded-xl text-ink-2 hover:bg-canvas">
+          <button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-9 place-items-center rounded-xl text-ink-2 hover:bg-surface-2">
             <X className="size-5" aria-hidden />
           </button>
         </div>
@@ -167,7 +166,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
 export function EmptyState({ icon: Icon = SearchX, title, body, action, compact }: { icon?: LucideIcon; title: ReactNode; body?: ReactNode; action?: ReactNode; compact?: boolean }) {
   return (
     <div className={cn('flex flex-col items-center text-center', compact ? 'py-8 px-4' : 'py-14 px-6')}>
-      <span className="grid size-14 place-items-center rounded-2xl bg-canvas text-ink-2 border border-line">
+      <span className="grid size-14 place-items-center rounded-2xl bg-inset text-ink-2 border border-line">
         <Icon className="size-7" aria-hidden />
       </span>
       <h3 className="mt-4 text-[16px] font-extrabold text-ink">{title}</h3>
@@ -191,14 +190,23 @@ export function ErrorState({ onRetry, title, body }: { onRetry?: () => void; tit
   )
 }
 
-export function PermissionDenied({ requiredRoles, onSwitch }: { requiredRoles: RoleId[]; onSwitch?: (r: RoleId) => void }) {
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
+
+/**
+ * Permission-denied state.
+ * `headingLevel` sets the semantic level of its title: pass 1 when the state *is* the page
+ * (the shell's main content, a page-level StageGate); keep the default 3 when it is embedded
+ * inside another surface that already owns the page heading.
+ */
+export function PermissionDenied({ requiredRoles, onSwitch, headingLevel = 3 }: { requiredRoles: RoleId[]; onSwitch?: (r: RoleId) => void; headingLevel?: HeadingLevel }) {
   const { t, tl } = useI18n()
+  const Heading = `h${headingLevel}` as const
   return (
     <div className="flex flex-col items-center py-14 px-6 text-center">
       <span className="grid size-14 place-items-center rounded-2xl bg-warning-soft text-warning">
         <Lock className="size-7" aria-hidden />
       </span>
-      <h3 className="mt-4 text-[17px] font-extrabold">{t('لا تملك صلاحية الوصول', 'You don’t have access to this page')}</h3>
+      <Heading className="mt-4 text-[17px] font-extrabold">{t('لا تملك صلاحية الوصول', 'You don’t have access to this page')}</Heading>
       <p className="mt-1.5 max-w-md text-[13.5px] text-ink-2">
         {t('هذه الصفحة متاحة للأدوار التالية فقط. في النموذج الأولي يمكنك التبديل إلى أحدها مباشرة.', 'This page is only available to the roles below. In the prototype you can switch to one of them directly.')}
       </p>
@@ -235,33 +243,13 @@ export function LoadingSkeleton() {
   )
 }
 
-/**
- * Wraps a screen's main content and swaps it for the demo state chosen in the prototype toolbar.
- * This is how loading / empty / error / permission-denied are demonstrated on every screen.
- */
-export function ScreenState({ children, empty, requiredRoles }: { children: ReactNode; empty?: ReactNode; requiredRoles?: RoleId[] }) {
-  const { state, actions } = useStore()
-  const { t } = useI18n()
-  switch (state.demoState) {
-    case 'loading':
-      return <LoadingSkeleton />
-    case 'empty':
-      return <div className="rounded-[var(--radius-card)] border border-dashed border-line bg-surface">{empty ?? <EmptyState title={t('لا توجد بيانات بعد', 'Nothing here yet')} body={t('ستظهر البيانات هنا عند توفرها.', 'Data will appear here once available.')} />}</div>
-    case 'error':
-      return <div className="rounded-[var(--radius-card)] border border-line bg-surface"><ErrorState onRetry={() => actions.setDemoState('normal')} /></div>
-    case 'denied':
-      return <div className="rounded-[var(--radius-card)] border border-line bg-surface"><PermissionDenied requiredRoles={requiredRoles ?? []} onSwitch={() => actions.setDemoState('normal')} /></div>
-    default:
-      return <>{children}</>
-  }
-}
 
 export function Callout({ tone = 'info', title, children, icon, action }: { tone?: 'info' | 'ok' | 'warn' | 'err' | 'gold'; title?: ReactNode; children?: ReactNode; icon?: LucideIcon; action?: ReactNode }) {
   const map = {
     info: { cls: 'bg-cyan-soft border-cyan/30 text-cyan-ink', Icon: Info },
-    ok: { cls: 'bg-success-soft border-success/30 text-[#11793a]', Icon: CheckCircle2 },
+    ok: { cls: 'bg-success-soft border-success/30 text-success-ink', Icon: CheckCircle2 },
     warn: { cls: 'bg-warning-soft border-warning/30 text-warning-ink', Icon: AlertTriangle },
-    err: { cls: 'bg-error-soft border-error/30 text-[#a51c1c]', Icon: XCircle },
+    err: { cls: 'bg-error-soft border-error/30 text-error-ink', Icon: XCircle },
     gold: { cls: 'bg-gold-soft border-gold/40 text-gold-ink', Icon: Info },
   }[tone]
   const Icon = icon ?? map.Icon

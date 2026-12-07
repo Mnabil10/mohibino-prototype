@@ -5,6 +5,7 @@ import { StoreProvider } from './lib/store'
 import { ToastProvider, LoadingSkeleton } from './components/ui/feedback'
 import { DeviceFrame, DeviceProvider, PrototypeToolbar, isEmbedded, useDevice } from './components/layout/prototype'
 import { AppShell, AuthLayout, PublicLayout, ReferenceLayout } from './components/layout/shell'
+import { SpotlightMomentProvider } from './components/signature/moment'
 
 const p = (loader: () => Promise<{ default: ComponentType }>) => lazy(loader)
 
@@ -17,6 +18,7 @@ const PublicAcademy = p(() => import('./pages/public/PublicAcademy'))
 const PublicTournament = p(() => import('./pages/public/PublicTournament'))
 // Auth & onboarding
 const RoleSelect = p(() => import('./pages/auth/RoleSelect'))
+const PlayerOnboarding = p(() => import('./pages/auth/PlayerOnboarding'))
 const SignIn = p(() => import('./pages/auth/SignIn'))
 const SignUp = p(() => import('./pages/auth/SignUp'))
 const Otp = p(() => import('./pages/auth/Otp'))
@@ -106,6 +108,7 @@ export function AppRoutes() {
           <Route path="auth/otp" element={<Otp />} />
           <Route path="invite/:requestId?" element={<InvitationStatus />} />
         </Route>
+        <Route path="onboarding/player" element={<PlayerOnboarding />} />
         <Route element={<ReferenceLayout />}>
           <Route path="onboarding/academy" element={<AcademyOnboarding />} />
           <Route path="journeys" element={<Journeys />} />
@@ -195,7 +198,7 @@ function Frame() {
   const embedded = isEmbedded()
   return (
     <>
-      <button type="button" onClick={() => document.getElementById('main')?.focus()} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] focus:rounded-lg focus:bg-gold focus:px-3 focus:py-2 focus:font-bold focus:text-navy">
+      <button type="button" onClick={() => document.getElementById('main')?.focus()} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[100] focus:rounded-lg focus:bg-gold focus:px-3 focus:py-2 focus:font-bold focus:text-ink">
         Skip to content
       </button>
       <PrototypeToolbar />
@@ -213,10 +216,12 @@ export default function App() {
       <I18nProvider>
         <StoreProvider>
           <ToastProvider>
-            <DeviceProvider>
-              <ScrollToTop />
-              <Frame />
-            </DeviceProvider>
+            <SpotlightMomentProvider>
+              <DeviceProvider>
+                <ScrollToTop />
+                <Frame />
+              </DeviceProvider>
+            </SpotlightMomentProvider>
           </ToastProvider>
         </StoreProvider>
       </I18nProvider>
