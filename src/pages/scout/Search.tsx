@@ -170,7 +170,7 @@ export default function ScoutSearch() {
             { label: t('مواهب قابلة للاكتشاف', 'Discoverable prospects'), value: n(pool.length), hint: t('بموافقة الأسرة', 'With family consent') },
             { label: t('بأدلة فيديو', 'With video evidence'), value: n(withEvidence), hint: t('لقطات اعتمدها المدربون', 'Coach-approved clips') },
             { label: t('في قائمة المتابعة', 'On your watchlist'), value: n(watchlist.length), hint: t('مع تذكير للمتابعة', 'With follow-up reminders') },
-            { label: t('تحت العدسة', 'Under the lens'), value: `${n(state.compare.length)}/3`, hint: t('للمقارنة المباشرة', 'For side-by-side comparison') },
+            { label: t('تحت العدسة', 'Under the lens'), value: `${n(sel.comparePlayers(state).length)}/3`, hint: t('للمقارنة المباشرة', 'For side-by-side comparison') },
           ]}
         />
 

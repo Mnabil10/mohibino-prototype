@@ -187,9 +187,38 @@ export type Clip = {
   label: L
   playerIds: string[]
   confidence: number
-  status: 'suggested' | 'approved' | 'rejected'
+  /** `withdrawn`: every player it featured had their guardian withdraw profile consent — it leaves every reel. */
+  status: 'suggested' | 'approved' | 'rejected' | 'withdrawn'
   note: string
   order: number
+}
+
+/** A home drill in the academy's small library. */
+export type Drill = {
+  id: string
+  title: L
+  focus: keyof Attributes
+  howTo: L
+  target: L
+  minutes: number
+}
+
+/**
+ * A drill a coach assigns to a player. The player films the proof on a phone; the coach reviews it.
+ * Proof videos are private to the player's circle (academy staff, the player, the guardian) and are never published.
+ */
+export type DrillAssignment = {
+  id: string
+  drillId: string
+  playerId: string
+  assignedBy: L
+  assignedAt: string
+  dueOn: string
+  /** Why the coach chose this drill — usually a line from a coach note or the weakest skill. */
+  reason: L
+  status: 'assigned' | 'submitted' | 'reviewed' | 'withdrawn'
+  submission?: { at: string; fileName: string; sizeMb: number }
+  review?: { at: string; stars: number; comment: string }
 }
 
 export type Shortlist = { id: string; name: L; description: L; playerIds: string[]; createdAt: string; notes: Record<string, string> }
@@ -226,7 +255,7 @@ export type AuditEntry = {
   at: string
   actor: L
   role: RoleId
-  category: 'consent' | 'contact' | 'publish' | 'access' | 'account' | 'moderation'
+  category: 'consent' | 'contact' | 'publish' | 'access' | 'account' | 'moderation' | 'development'
   action: L
   target: L
 }
@@ -343,5 +372,7 @@ export type AppState = {
   reports: ModerationReport[]
   organizations: Organization[]
   coachNotes: CoachNote[]
+  drills: Drill[]
+  drillAssignments: DrillAssignment[]
   experience: ExperienceState
 }

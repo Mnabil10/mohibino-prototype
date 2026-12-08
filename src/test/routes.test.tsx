@@ -133,3 +133,29 @@ describe('tiered Talent Passport privacy', () => {
     expect(await screen.findByText(/This profile is private/)).toBeInTheDocument()
   })
 })
+
+describe('home drill pages', () => {
+  const consentedSalman = (s: AppState) => {
+    const p = s.players.find((x) => x.id === 'p-salman')!
+    p.status = 'active'
+    p.consent = { ...p.consent, profile: true }
+    s.drillAssignments.unshift({ id: 'da-test', drillId: 'd-juggle', playerId: 'p-salman', assignedBy: { ar: 'ك. خالد', en: 'Coach Khaled' }, assignedAt: '2026-11-28T10:00:00', dueOn: '2026-12-05', reason: { ar: 'سبب', en: 'Because your first touch needs work' }, status: 'assigned' })
+  }
+
+  it('lets the player film the proof and send it to the coach', async () => {
+    renderAt('/player/drills/da-test', 'player', 'en', consentedSalman)
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.getAllByText(/Because your first touch needs work/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: /Use sample file/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Send to your coach/ }))
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem('mohibino.state.v1')!) as AppState
+      expect(stored.drillAssignments.find((x) => x.id === 'da-test')?.status).toBe('submitted')
+    })
+  })
+
+  it('does not show another player’s drill', async () => {
+    renderAt('/player/drills/da-1', 'player', 'en')
+    expect(await screen.findByText(/Drill not found/)).toBeInTheDocument()
+  })
+})

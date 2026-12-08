@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { Calendar, Check, ChevronDown, Eye, EyeOff, Loader2, Search, X, type LucideIcon } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
@@ -335,11 +335,19 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
 
 export function OtpInput({ length = 6, value, onChange, label }: { length?: number; value: string; onChange: (v: string) => void; label: string }) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
-  const digits = Array.from({ length }, (_, i) => value[i] ?? '')
+  const fromValue = (v: string) => Array.from({ length }, (_, i) => v[i] ?? '')
+  // Fixed-length slots keep every digit in the box it was typed in, even when an earlier box is empty.
+  // `value` (the filled digits joined) is only re-read when it changes from outside, e.g. a reset.
+  const [slots, setSlots] = useState<string[]>(() => fromValue(value))
+  const digits = slots.join('') === value && slots.length === length ? slots : fromValue(value)
+  const commit = (next: string[]) => {
+    setSlots(next)
+    onChange(next.join(''))
+  }
   const setAt = (i: number, ch: string) => {
     const next = digits.slice()
     next[i] = ch
-    onChange(next.join('').slice(0, length))
+    commit(next)
   }
   return (
     <div role="group" aria-label={label} className="flex justify-center gap-2" dir="ltr">
@@ -366,7 +374,7 @@ export function OtpInput({ length = 6, value, onChange, label }: { length?: numb
             const txt = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length)
             if (txt) {
               e.preventDefault()
-              onChange(txt)
+              commit(fromValue(txt))
               refs.current[Math.min(txt.length, length - 1)]?.focus()
             }
           }}
@@ -428,15 +436,46 @@ export function MultiSelect({ label, options, value, onChange }: { label: string
 
 /* ---------------- Navigation-ish ---------------- */
 
-export function Tabs<T extends string>({ tabs, value, onChange, label, className }: { tabs: { id: T; label: ReactNode; count?: number }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
+/** Stable ids linking a tab to its panel. Use the same `idBase` on `<Tabs>` and `<TabPanel>`. */
+export const tabIds = (idBase: string, id: string) => ({ tab: `${idBase}-tab-${id}`, panel: `${idBase}-panel-${id}` })
+
+/**
+ * WAI-ARIA tabs: roving tabindex (only the selected tab is in the Tab order), Arrow keys move and select
+ * (Left/Right swap in RTL), Home/End jump to the first/last tab. Pass `idBase` and wrap the visible
+ * content in `<TabPanel idBase tabId>` to associate the selected tab with its panel (aria-controls).
+ */
+export function Tabs<T extends string>({ tabs, value, onChange, label, className, idBase }: { tabs: { id: T; label: ReactNode; count?: number }[]; value: T; onChange: (v: T) => void; label: string; className?: string; idBase?: string }) {
+  const autoId = useId()
+  const base = idBase ?? autoId
+  const listRef = useRef<HTMLDivElement>(null)
+  // The selected tab is focusable; if `value` matches no tab, fall back to the first so the list stays reachable.
+  const focusId = tabs.some((tab) => tab.id === value) ? value : tabs[0]?.id
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>, i: number) => {
+    const rtl = (listRef.current?.closest('[dir]')?.getAttribute('dir') ?? document.documentElement.dir) === 'rtl'
+    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key as 'ArrowRight' | 'ArrowLeft']
+    let next = -1
+    if (step) next = (i + step + tabs.length) % tabs.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = tabs.length - 1
+    if (next < 0) return
+    e.preventDefault()
+    const id = tabs[next].id
+    onChange(id)
+    listRef.current?.ownerDocument.getElementById(tabIds(base, id).tab)?.focus()
+  }
   return (
-    <div role="tablist" aria-label={label} className={cn('flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-line', className)}>
-      {tabs.map((tab) => (
+    <div ref={listRef} role="tablist" aria-label={label} className={cn('flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-line', className)}>
+      {tabs.map((tab, i) => (
         <button
           key={tab.id}
+          id={tabIds(base, tab.id).tab}
           role="tab"
           type="button"
           aria-selected={value === tab.id}
+          // Only the rendered (selected) panel exists in the DOM, so only the selected tab points at it.
+          aria-controls={idBase && value === tab.id ? tabIds(idBase, tab.id).panel : undefined}
+          tabIndex={tab.id === focusId ? 0 : -1}
+          onKeyDown={(e) => onKeyDown(e, i)}
           onClick={() => onChange(tab.id)}
           className={cn('relative shrink-0 px-4 py-2.5 text-[14px] font-bold transition-colors', value === tab.id ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
@@ -449,6 +488,15 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
   )
 }
 
+/** The panel for the selected tab of a `<Tabs idBase>`; labelled by its tab. */
+export function TabPanel({ idBase, tabId, className, children }: { idBase: string; tabId: string; className?: string; children: ReactNode }) {
+  const ids = tabIds(idBase, tabId)
+  return (
+    <div role="tabpanel" id={ids.panel} aria-labelledby={ids.tab} tabIndex={0} className={className}>
+      {children}
+    </div>
+  )
+}
 
 export function ProgressBar({ value, max = 100, tone = 'emerald', label, className }: { value: number; max?: number; tone?: 'emerald' | 'cyan' | 'gold' | 'warn' | 'err'; label?: string; className?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100))

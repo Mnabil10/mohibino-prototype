@@ -3,7 +3,7 @@ import { BellOff, BellRing, CheckCheck, Inbox } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { ROLES } from '../../lib/roles'
-import { Button, Tabs } from '../../components/ui/primitives'
+import { Button, TabPanel, Tabs } from '../../components/ui/primitives'
 import { useToast } from '../../components/ui/feedback'
 import { NotificationItem } from '../../components/ui/domain'
 import { SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
@@ -42,7 +42,8 @@ export default function Notifications() {
             </Button>
           }
         />
-        <Tabs label={t('تصفية الإشعارات', 'Filter notifications')} value={tab} onChange={setTab} tabs={[{ id: 'all', label: t('الكل', 'All'), count: mine.length }, { id: 'unread', label: t('غير مقروء', 'Unread'), count: unread }]} />
+        <Tabs idBase="notifications" label={t('تصفية الإشعارات', 'Filter notifications')} value={tab} onChange={setTab} tabs={[{ id: 'all', label: t('الكل', 'All'), count: mine.length }, { id: 'unread', label: t('غير مقروء', 'Unread'), count: unread }]} />
+        <TabPanel idBase="notifications" tabId={tab}>
         <SigFrame status={status === 'ready' && visible.length === 0 ? 'empty' : status} empty={empty}>
           <div className="space-y-6">
             {needsAction.length > 0 && (
@@ -63,6 +64,7 @@ export default function Notifications() {
             </StageSection>
           </div>
         </SigFrame>
+        </TabPanel>
       </div>
     </StageGate>
   )

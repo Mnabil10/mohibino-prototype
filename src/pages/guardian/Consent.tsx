@@ -307,10 +307,10 @@ function ConsentDetail({ requestId, crumbs }: { requestId: string; crumbs: Crumb
               <ScopeCard
                 icon={UserRound}
                 title={t('إنشاء الملف الرياضي', 'Create sports profile')}
-                description={t('ملف داخل موهبينو تديره الأكاديمية ويطّلع عليه الطاقم الفني.', 'A MOHIBINO profile managed by the academy and visible to its coaching staff.')}
-                shared={t('الاسم والمركز والإحصاءات وتقييمات المدرب', 'Name, position, stats and coach assessments')}
+                description={t('ملف تطوّر داخل موهبينو: تقييمات المدرب، تمارين البيت، وريل عائلي خاص بلقطات يعتمدها المدرب.', 'A development profile in MOHIBINO: coach assessments, home drills and a private family reel of coach-approved clips.')}
+                shared={t('الاسم والمركز وتقييمات المدرب وفيديوهات التمارين ولقطات المباريات', 'Name, position, coach assessments, drill videos and match clips')}
                 audience={t('الأكاديمية والأسرة فقط', 'Only the academy and your family')}
-                withdraw={t('من صفحة الخصوصية بضغطة واحدة', 'One tap from the privacy page')}
+                withdraw={t('بضغطة من صفحة الخصوصية — تُزال اللقطات وفيديوهات التمارين فورًا', 'One tap on the privacy page — clips and drill videos are removed immediately')}
                 checked={scopes.profile}
                 onChange={(v) => setScope('profile', v)}
               />
@@ -320,7 +320,7 @@ function ConsentDetail({ requestId, crumbs }: { requestId: string; crumbs: Crumb
                 description={t('نشر ملخصات يعتمدها المدرب على يوتيوب وعلى ملف موهبينو.', 'Publish coach-approved highlights on YouTube and the MOHIBINO profile.')}
                 shared={t('لقطات مباريات اعتمدها المدرب فقط', 'Only coach-approved match clips')}
                 audience={t('حسب مستوى الظهور الذي تختاره أدناه', 'Depends on the visibility you choose below')}
-                withdraw={t('تُزال الملخصات خلال ٤٨ ساعة من طلبك', 'Highlights are removed within 48 hours of your request')}
+                withdraw={t('تُخفى الملخصات عن الصفحات العامة فور السحب', 'Highlights are hidden from public pages the moment you withdraw')}
                 checked={scopes.publishing}
                 onChange={(v) => setScope('publishing', v)}
               />

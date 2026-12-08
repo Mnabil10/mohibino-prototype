@@ -40,6 +40,7 @@ const TeamPerformance = p(() => import('./pages/coach/Performance'))
 const DevReport = p(() => import('./pages/coach/DevReport'))
 const ClipReview = p(() => import('./pages/coach/ClipReview'))
 const CoachNotes = p(() => import('./pages/coach/Notes'))
+const CoachDrills = p(() => import('./pages/coach/Drills'))
 // Media
 const MediaDashboard = p(() => import('./pages/media/Dashboard'))
 const MediaUpload = p(() => import('./pages/media/Upload'))
@@ -51,6 +52,7 @@ const PlayerDashboard = p(() => import('./pages/player/Dashboard'))
 const PlayerProfileEdit = p(() => import('./pages/player/ProfileEdit'))
 const PlayerVideos = p(() => import('./pages/player/Videos'))
 const PlayerAchievements = p(() => import('./pages/player/Achievements'))
+const PlayerDrill = p(() => import('./pages/player/Drill'))
 // Guardian
 const GuardianDashboard = p(() => import('./pages/guardian/Dashboard'))
 const GuardianConsent = p(() => import('./pages/guardian/Consent'))
@@ -134,6 +136,9 @@ export function AppRoutes() {
           <Route path="players/:playerId/report" element={<DevReport />} />
           <Route path="clips/:videoId?" element={<ClipReview />} />
           <Route path="notes" element={<CoachNotes />} />
+          <Route path="drills" element={<CoachDrills />} />
+          <Route path="upload" element={<MediaUpload />} />
+          <Route path="processing/:videoId?" element={<MediaProcessing />} />
         </Route>
 
         <Route path="media" element={<AppShell area="media" />}>
@@ -151,6 +156,7 @@ export function AppRoutes() {
           <Route path="profile" element={<PlayerProfileEdit />} />
           <Route path="videos" element={<PlayerVideos />} />
           <Route path="achievements" element={<PlayerAchievements />} />
+          <Route path="drills/:assignmentId" element={<PlayerDrill />} />
         </Route>
 
         <Route path="guardian" element={<AppShell area="guardian" />}>

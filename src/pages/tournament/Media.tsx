@@ -4,7 +4,7 @@ import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
 import { developmentLevel } from '../../lib/experience'
-import { Badge, Button, LinkButton, Tabs, cn } from '../../components/ui/primitives'
+import { Badge, Button, LinkButton, TabPanel, Tabs, cn } from '../../components/ui/primitives'
 import { EmptyState, Skeleton, useToast } from '../../components/ui/feedback'
 import { VideoThumb } from '../../components/ui/domain'
 import { SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
@@ -79,8 +79,9 @@ export default function TournamentMedia() {
           }
         />
         <TournamentPicker tournaments={state.tournaments} value={tr.id} onChange={setTid} />
-        <Tabs label={t('أقسام الإعلام', 'Media sections')} value={tab} onChange={setTab} tabs={[{ id: 'talent', label: t('المواهب المميزة', 'Featured talent'), count: tr.featuredPlayerIds.length }, { id: 'coverage', label: t('تغطية المباريات', 'Match coverage'), count: tr.fixtures.length }]} />
+        <Tabs idBase="tournament-media" label={t('أقسام الإعلام', 'Media sections')} value={tab} onChange={setTab} tabs={[{ id: 'talent', label: t('المواهب المميزة', 'Featured talent'), count: tr.featuredPlayerIds.length }, { id: 'coverage', label: t('تغطية المباريات', 'Match coverage'), count: tr.fixtures.length }]} />
 
+        <TabPanel idBase="tournament-media" tabId={tab}>
         {tab === 'talent' ? (
           <StageSection id="talent-h" kicker={t('على المسرح', 'On stage')} title={t('من يظهر على صفحة البطولة؟', 'Who appears on the tournament page?')} meaning={t('فقط من منح ولي أمره موافقة الملف والنشر. البقية معطّلون مع ذكر السبب — لا استثناءات.', 'Only players whose guardian granted profile and publishing consent. Others are disabled with the reason — no exceptions.')}>
             <SigFrame status={candidates.length === 0 && status === 'ready' ? 'empty' : status} skeleton={<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36" />)}</div>} empty={{ icon: Star, title: t('لا لاعبين مرتبطين بعد', 'No linked players yet'), body: t('عندما تسجّل أكاديمية على المنصة في البطولة يظهر لاعبوها المؤهلون هنا للإبراز.', 'When a platform academy registers for the tournament, its eligible players appear here to feature.') }}>
@@ -137,6 +138,7 @@ export default function TournamentMedia() {
             </SigFrame>
           </StageSection>
         )}
+        </TabPanel>
       </div>
     </StageGate>
   )

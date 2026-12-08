@@ -27,12 +27,26 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, caption, mobil
             {rows.map((r) => (
               <tr
                 key={rowKey(r)}
+                // Pointer convenience only: the keyboard/screen-reader path is the button in the first cell.
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
                 className={cn('border-b border-line/70 last:border-0 transition-colors', onRowClick && 'cursor-pointer hover:bg-surface-2')}
               >
-                {columns.map((c) => (
+                {columns.map((c, i) => (
                   <td key={c.key} className={cn('px-4 py-3 align-middle', c.className)}>
-                    {c.render(r)}
+                    {onRowClick && i === 0 ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onRowClick(r)
+                        }}
+                        className="-m-1 rounded-lg p-1 text-start text-inherit"
+                      >
+                        {c.render(r)}
+                      </button>
+                    ) : (
+                      c.render(r)
+                    )}
                   </td>
                 ))}
               </tr>

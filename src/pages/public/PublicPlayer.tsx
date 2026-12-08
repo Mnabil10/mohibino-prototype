@@ -7,7 +7,7 @@ import { POSITION_LABEL } from '../../lib/seed'
 import { ATTR_LABEL, developmentLevel, evidenceFor, potential, scoutingReadiness } from '../../lib/experience'
 import type { RoleId } from '../../lib/roles'
 import type { Attributes } from '../../lib/types'
-import { Badge, Button, LinkButton, Tabs, cn } from '../../components/ui/primitives'
+import { Badge, Button, LinkButton, TabPanel, Tabs, cn } from '../../components/ui/primitives'
 import { Callout, EmptyState, useToast } from '../../components/ui/feedback'
 import { SimulatedYouTube, VideoThumb, VisibilityBadge } from '../../components/ui/domain'
 import { Breadcrumbs } from '../../components/layout/shell'
@@ -19,12 +19,12 @@ import { useSpotlightMoment } from '../../components/signature/moment'
 /* Visibility rules — unchanged from v1. */
 /**
  * Tiered Talent Passport privacy
- *  1. Family & academy staff (the player's own circle): full passport; preview banner while not live.
+ *  1. The player's own circle (sel.inCircle): his guardian, his own account, or staff of HIS academy —
+ *     full passport; preview banner while not live. Other families and other academies' staff are not in it.
  *  2. Verified scouts: full sporting evidence ONLY while guardian scout-visibility consent is active.
  *  3. Everyone else (public visitors, organisers, platform roles on the public site): a sealed teaser.
  * Personal contact details are never shown at any tier; contact always goes academy → guardian.
  */
-const CIRCLE_ROLES: RoleId[] = ['guardian', 'player', 'academy_owner', 'ops_manager', 'coach', 'media_manager']
 /** Roles that see the professional "potential vs current" read. */
 const POTENTIAL_ROLES: RoleId[] = ['scout', 'academy_owner', 'ops_manager', 'coach']
 
@@ -72,7 +72,7 @@ export default function PublicPlayer() {
   const player = sel.player(state, playerId)
   const academy = player ? sel.academy(state, player.academyId) : undefined
   const team = player ? sel.team(state, player.teamId) : undefined
-  const inCircle = CIRCLE_ROLES.includes(state.role)
+  const inCircle = sel.inCircle(state, player)
   const isPrivate = !player || !player.consent.profile || player.visibility === 'private' || player.status !== 'active'
   const scoutCleared = !!player && !isPrivate && state.role === 'scout' && player.consent.scoutVisibility
   const preview = !!player && isPrivate && inCircle
@@ -166,7 +166,8 @@ export default function PublicPlayer() {
   const ev = evidenceFor(state, player)
   const pot = potential(player)
   const showPotential = POTENTIAL_ROLES.includes(state.role)
-  const videos = player.videoIds.map((id) => sel.video(state, id)).filter((v): v is NonNullable<typeof v> => !!v && v.status === 'published')
+  // Re-checks publishing consent at read time: a withdrawn consent hides the highlight everywhere public.
+  const videos = player.videoIds.map((id) => sel.video(state, id)).filter((v): v is NonNullable<typeof v> => !!v && sel.videoPublishable(state, v))
   const current = videos.find((v) => v.id === videoId) ?? videos[0]
   const reelClips = current ? state.clips.filter((c) => current.highlightClipIds.includes(c.id)) : []
   const playersById = Object.fromEntries(state.players.map((p) => [p.id, p]))
@@ -250,6 +251,7 @@ export default function PublicPlayer() {
         />
 
         <Tabs
+          idBase="passport"
           label={t('أقسام الملف', 'Profile sections')}
           value={tab}
           onChange={setTab}
@@ -261,6 +263,7 @@ export default function PublicPlayer() {
           ]}
         />
 
+        <TabPanel idBase="passport" tabId={tab}>
         {tab === 'overview' && (
           <div className="space-y-6">
             <TalentPassport state={state} player={player} academy={academy} team={team} readiness={readiness.score} status={status} />
@@ -402,6 +405,7 @@ export default function PublicPlayer() {
             />
           </StageSection>
         )}
+        </TabPanel>
       </div>
     </Wrapper>
   )

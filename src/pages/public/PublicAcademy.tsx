@@ -30,7 +30,7 @@ export default function PublicAcademy() {
   const branches = state.branches.filter((b) => b.academyId === academy.id)
   const teams = state.teams.filter((tm) => tm.academyId === academy.id)
   const players = sel.publicPlayers(state).filter((p) => p.academyId === academy.id)
-  const videos = state.videos.filter((v) => v.academyId === academy.id && v.status === 'published' && v.youtubeVisibility === 'public')
+  const videos = sel.publicVideos(state).filter((v) => v.academyId === academy.id && v.youtubeVisibility === 'public')
   const tournaments = state.tournaments.filter((tr) => tr.teams.some((tm) => tm.academyId === academy.id))
   const perCoach = academy.coachesCount ? Math.round(academy.playersCount / academy.coachesCount) : 0
   const message = () => toast({ title: t('تم إرسال استفسارك عبر المنصة (محاكاة)', 'Your enquiry was sent through the platform (simulated)'), body: t('ستتواصل الأكاديمية عبر صندوق رسائل موهبينو — لا تُشارك أرقام هواتف.', 'The academy replies via the MOHIBINO inbox — no phone numbers are shared.'), tone: 'info' })

@@ -1,12 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight, BadgeCheck, Building2, CalendarDays, Clapperboard, ClipboardPen, Eye, Film, HeartHandshake, Lock, MapPin, ScanFace, ScanSearch, Search, ShieldCheck, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Building2, CalendarDays, ClipboardPen, Dumbbell, Eye, Film, HeartHandshake, Lock, MapPin, ScanFace, ScanSearch, ShieldCheck, Smartphone, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { useI18n, type L } from '../../lib/i18n'
-import { sel, useStore } from '../../lib/store'
+import { useStore } from '../../lib/store'
 import { ROLE_LIST, ROLES, type RoleId } from '../../lib/roles'
-import { POSITION_LABEL } from '../../lib/seed'
-import { developmentLevel, evidenceFor } from '../../lib/experience'
-import type { Player } from '../../lib/types'
 import { LinkButton, LogoMark, cn } from '../../components/ui/primitives'
 import { AcademyCard } from '../../components/ui/domain'
 import { useSwitchRole } from '../../components/layout/prototype'
@@ -18,103 +15,51 @@ type Chapter = { id: string; icon: LucideIcon; kicker: L; title: L; body: L; who
 
 const CHAPTERS: Chapter[] = [
   {
-    id: 'tunnel',
-    icon: Building2,
-    kicker: { ar: 'النفق', en: 'The tunnel' },
-    title: { ar: 'الأكاديمية تفتح الباب والأسرة توافق', en: 'The academy opens the door, the family consents' },
-    body: { ar: 'كل ملف يبدأ من أكاديمية موثّقة. لا شيء يظهر قبل أن يوافق ولي الأمر على الملف والنشر والظهور للكشّافين.', en: 'Every profile starts at a verified academy. Nothing appears until the guardian approves the profile, publishing and scout visibility.' },
+    id: 'consent',
+    icon: ShieldCheck,
+    kicker: { ar: 'الموافقة', en: 'Consent' },
+    title: { ar: 'الأكاديمية تدعو والأسرة تقرّر', en: 'The academy invites, the family decides' },
+    body: { ar: 'لا شيء يبدأ قبل أن يوافق ولي الأمر — على كل نطاق منفصلًا وبرمز تحقق. ويستطيع السحب في أي لحظة فيُزال كل شيء فورًا.', en: 'Nothing starts until the guardian agrees — to each scope separately, with a verification code. They can withdraw any time and everything is removed at once.' },
     who: { ar: 'الأكاديمية · ولي الأمر', en: 'Academy · Guardian' },
   },
   {
-    id: 'training',
-    icon: ClipboardPen,
-    kicker: { ar: 'التدريب', en: 'Training' },
-    title: { ar: 'المدرب يقيّم ويوجّه', en: 'The coach evaluates and guides' },
-    body: { ar: 'تقييمات موثّقة وملاحظات فنية تحوّل الجهد في الحصص إلى تطوّر واضح يمكن قياسه.', en: 'Verified assessments and technical notes turn effort in training into measurable, visible progress.' },
+    id: 'match',
+    icon: Smartphone,
+    kicker: { ar: 'المباراة', en: 'The match' },
+    title: { ar: 'المدرب يصوّر بموبايله، والذكاء الاصطناعي يقترح', en: 'The coach films on a phone, AI suggests' },
+    body: { ar: 'مباراة أو تقسيمة من جانب الملعب — دون كاميرا خاصة. الذكاء الاصطناعي يقترح لقطات لكل لاعب، والمدرب يعتمد كل لقطة.', en: 'A match or a scrimmage from the touchline — no special camera. AI suggests clips for each player, and the coach approves every one.' },
+    who: { ar: 'المدرب', en: 'Coach' },
+  },
+  {
+    id: 'drills',
+    icon: Dumbbell,
+    kicker: { ar: 'تمرين البيت', en: 'Home drills' },
+    title: { ar: 'تمرين من المدرب، وإثبات من اللاعب', en: 'A drill from the coach, proof from the player' },
+    body: { ar: 'المدرب يختار تمرينًا مرتبطًا بملاحظته، واللاعب يصوّر نفسه في البيت، والمدرب يقيّم ويعلّق.', en: 'The coach picks a drill tied to their note, the player films it at home, and the coach rates it and comments.' },
     who: { ar: 'المدرب · اللاعب', en: 'Coach · Player' },
   },
   {
-    id: 'highlight',
-    icon: Clapperboard,
-    kicker: { ar: 'اللقطة', en: 'The highlight' },
-    title: { ar: 'الذكاء الاصطناعي يقترح، والمدرب يعتمد', en: 'AI suggests, the coach approves' },
-    body: { ar: 'من مباراة كاملة إلى لحظات حقيقية. لا تُنشر أي لقطة قبل مراجعة المدرب وموافقة الأسرة.', en: 'From a full match to real moments. No clip is published before coach review and family consent.' },
-    who: { ar: 'فريق الإعلام · المدرب', en: 'Media team · Coach' },
-  },
-  {
-    id: 'spotlight',
-    icon: ScanSearch,
-    kicker: { ar: 'الأضواء', en: 'The spotlight' },
-    title: { ar: 'الكشّاف يكتشف — عبر الأكاديمية', en: 'Scouts discover — through the academy' },
-    body: { ar: 'كشّافون موثّقون يقارنون الأدلة والإمكانات، وكل طلب تواصل يمر بالأكاديمية ثم ولي الأمر.', en: 'Verified scouts compare evidence and potential; every contact request goes through the academy, then the guardian.' },
-    who: { ar: 'الكشّاف · الأكاديمية · الأسرة', en: 'Scout · Academy · Family' },
+    id: 'progress',
+    icon: HeartHandshake,
+    kicker: { ar: 'تقدّم الشهر', en: 'Monthly progress' },
+    title: { ar: 'ولي الأمر يرى ابنه يتطوّر', en: 'The guardian sees their child improve' },
+    body: { ar: 'ريل العائلة الخاص، والتمارين المنجزة، وملاحظة المدرب — في مكان واحد، لا يراه إلا من تسمح له الأسرة.', en: 'The private family reel, completed drills and the coach’s note — in one place nobody sees unless the family allows it.' },
+    who: { ar: 'ولي الأمر', en: 'Guardian' },
   },
 ]
 
 type RoleEntry = { id: RoleId; icon: LucideIcon; promise: L; to?: string }
 
 const ROLE_ENTRIES: RoleEntry[] = [
-  { id: 'player', icon: UserRound, promise: { ar: '«أتطوّر، وأعرف خطوتي التالية، وقد يكتشفني أحد.»', en: '“I’m improving, I know my next step — and someone can discover me.”' }, to: '/onboarding/player' },
-  { id: 'guardian', icon: HeartHandshake, promise: { ar: '«أطمئن على ابني، وأفخر بتقدّمه دون ضغط.»', en: '“Clarity and trust — and pride in my child’s progress, without pressure.”' } },
-  { id: 'coach', icon: ClipboardPen, promise: { ar: '«أصنع لاعبين، لا جداول بيانات.»', en: '“I shape players — not spreadsheets.”' } },
-  { id: 'scout', icon: ScanSearch, promise: { ar: '«أكتشف بالأدلة، لا بالانطباع.»', en: '“Discovery backed by evidence, not hunches.”' } },
-  { id: 'academy_owner', icon: Building2, promise: { ar: '«أكاديميتي مصنع مواهب يُرى أثره.»', en: '“An academy whose talent outcomes everyone can see.”' } },
+  { id: 'academy_owner', icon: Building2, promise: { ar: '«الأهالي يرون أبناءهم يتطوّرون — فيجدّدون الاشتراك.»', en: '“Parents see their children improve — so they renew.”' } },
+  { id: 'coach', icon: ClipboardPen, promise: { ar: '«أصوّر من موبايلي، وأعطي التمرين، وأرى النتيجة.»', en: '“I film on my phone, set the drill, and see the result.”' } },
+  { id: 'guardian', icon: HeartHandshake, promise: { ar: '«أرى ابني يتطوّر، وأنا من يقرّر من يراه.»', en: '“I see my child improve — and I decide who sees it.”' } },
+  { id: 'player', icon: UserRound, promise: { ar: '«أعرف تمريني القادم، ومدربي يرى ما أنجزته.»', en: '“I know my next drill, and my coach sees what I did.”' }, to: '/onboarding/player' },
 ]
 
 /* ---------------- Pieces ---------------- */
 
-/** Broadcast-style player introduction card. */
-function StageCard({ player, index }: { player: Player; index: number }) {
-  const { state } = useStore()
-  const { t, tl, n } = useI18n()
-  const academy = sel.academy(state, player.academyId)
-  const team = sel.team(state, player.teamId)
-  const level = developmentLevel(player)
-  const ev = evidenceFor(state, player)
-  return (
-    <article style={{ '--i': index } as CSSProperties} className="group relative h-full overflow-hidden rounded-[24px] border border-line bg-surface transition-transform duration-300 hover:-translate-y-1">
-      <LinkButtonless to={`/p/${player.id}`} label={tl(player.name)}>
-        <div className="relative h-44 overflow-hidden" style={{ background: `radial-gradient(ellipse 90% 120% at 50% -20%, hsl(${player.hue} 70% 40% / 0.9), transparent 65%), linear-gradient(180deg, #0c2a57, #04102a)` }}>
-          <div className="spotlight-cone opacity-70" aria-hidden />
-          <span className="absolute -bottom-6 end-2 font-en text-[120px] font-black leading-none text-white/[0.08] num" aria-hidden>{player.jersey}</span>
-          <div className="absolute start-4 top-4 flex items-center gap-1.5 rounded-md bg-night/70 px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white/80 backdrop-blur">
-            <span className="size-1.5 rounded-full bg-emerald" aria-hidden /> {t('على المسرح', 'On stage')}
-          </div>
-          <div className="absolute inset-x-4 bottom-4 text-white">
-            <p className="text-[11.5px] font-bold text-white/70">{tl(POSITION_LABEL[player.position])} · {team?.ageGroup}</p>
-            <h3 className="display text-[20px] font-black">{tl(player.name)}</h3>
-          </div>
-        </div>
-        <div className="p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[12.5px] font-extrabold text-emerald-ink">{tl(level.level.name)}</p>
-            <p className="flex items-center gap-1 text-[11.5px] text-ink-3"><MapPin className="size-3" aria-hidden />{tl(academy?.short)}</p>
-          </div>
-          <p className="mt-2 text-[12.5px] text-ink-2">{tl(level.level.meaning)}</p>
-          <p className="mt-3 flex items-center gap-1.5 rounded-xl border border-line bg-inset px-3 py-2 text-[11.5px] text-ink-2">
-            <ShieldCheck className="size-3.5 shrink-0 text-emerald-ink" aria-hidden />
-            {t('المهارات والأدلة الكاملة للكشّافين الموثّقين بموافقة الأسرة', 'Full skills and evidence: verified scouts, with family consent')}
-          </p>
-          <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[11.5px] text-ink-2">
-            <Film className="size-3.5 text-cyan-ink" aria-hidden />
-            {t(`${n(ev.count)} دليل موثّق · بموافقة الأسرة`, `${ev.count} verified evidence items · family-approved`)}
-          </p>
-        </div>
-      </LinkButtonless>
-    </article>
-  )
-}
-
-/** Plain link wrapper (keeps the whole card one focus target). */
-function LinkButtonless({ to, label, children }: { to: string; label: string; children: ReactNode }) {
-  return (
-    <Link to={to} aria-label={label} className="block h-full rounded-[24px]">
-      {children}
-    </Link>
-  )
-}
-
-/** The four-chapter journey: light grows from tunnel to spotlight. */
+/** The four-chapter development loop: consent, match, home drill, monthly progress. */
 function ChapterStory() {
   const { t, tl, n } = useI18n()
   const [ref, seen] = useInView<HTMLDivElement>()
@@ -154,7 +99,7 @@ function ChapterStory() {
           </li>
         ))}
       </ol>
-      <p className="sr-only">{t('أربع مراحل من النفق إلى الأضواء', 'Four chapters from the tunnel to the spotlight')}</p>
+      <p className="sr-only">{t('أربع خطوات تتكرر كل شهر: الموافقة، المباراة، تمرين البيت، والتقدّم', 'Four steps every month: consent, the match, home drills and progress')}</p>
     </div>
   )
 }
@@ -165,7 +110,6 @@ export default function Landing() {
   const { t, tl, d, n } = useI18n()
   const { state } = useStore()
   const switchRole = useSwitchRole()
-  const onStage = [...sel.publicPlayers(state)].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 4)
   const academies = state.academies.filter((a) => a.verified).slice(0, 3)
   const cup = state.tournaments.find((x) => x.id === 'tr-cup')
   const mainRoles = ROLE_ENTRIES.map((r) => r.id)
@@ -185,25 +129,27 @@ export default function Landing() {
           </div>
           <p className="mt-6 font-en text-[13px] font-extrabold tracking-[0.32em] text-white/60 animate-[rise_0.5s_var(--ease-out)_0.35s_both]">MOHIBINO · موهبينو</p>
           <h1 id="hero-title" className="display mt-4 text-[38px] font-black sm:text-[58px] lg:text-[68px] animate-[rise_0.6s_var(--ease-out)_0.45s_both]">
-            {t('كل موهبة', 'Every talent')}
+            {t('ملف تطوّر لكل لاعب', 'A development file for every player')}
             <br />
-            <span className="text-gradient-spot">{t('تستحق فرصة للظهور', 'deserves a stage')}</span>
+            <span className="text-gradient-spot">{t('والأسرة تقرّر من يراه', 'and the family decides who sees it')}</span>
           </h1>
           <p className="mt-5 max-w-2xl text-[15.5px] leading-relaxed text-white/75 sm:text-[17px] animate-[rise_0.6s_var(--ease-out)_0.55s_both]">
             {t(
-              'من نفق الأكاديمية إلى أضواء الاكتشاف: ملف رياضي موثّق، لقطات حقيقية يراجعها المدرب، وكشّافون يصلون إلى الموهبة عبر الأكاديمية وبموافقة الأسرة. نبدأ بكرة القدم.',
-              'From the academy tunnel to the spotlight of discovery: a verified sports profile, real moments reviewed by the coach, and scouts who reach talent through the academy with family consent. Starting with football.',
+              'موهبينو يعطي كل أكاديمية كرة قدم عربية ملف تطوّر رقمي لكل لاعب: لقطات من مبارياته، وتمارين بيت يتابعها مدربه، وتقدّم شهري يراه ولي الأمر — كل ذلك من موبايل المدرب، دون كاميرا خاصة.',
+              'MOHIBINO gives every Arab football academy a digital development file for each player: clips from their matches, home drills their coach follows, and monthly progress the guardian sees — all from the coach’s phone, no special camera.',
             )}
           </p>
           <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row animate-[rise_0.6s_var(--ease-out)_0.65s_both]">
-            <LinkButton to="/discover" size="lg" icon={Search} className="h-[52px]">{t('اكتشف المواهب', 'Discover talent')}</LinkButton>
-            <LinkButton to="/onboarding/academy" size="lg" variant="outline-light" icon={Building2} className="h-[52px]">{t('سجّل أكاديميتك', 'Register your academy')}</LinkButton>
+            <LinkButton to="/onboarding/academy" size="lg" icon={Building2} className="h-[52px]">{t('سجّل أكاديميتك', 'Register your academy')}</LinkButton>
+            <button type="button" onClick={() => switchRole('guardian')} className="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl border border-white/30 px-6 text-[15px] font-bold text-white hover:bg-white/10">
+              <HeartHandshake className="size-4" aria-hidden />{t('شاهد ما تراه الأسرة', 'See what the family sees')}
+            </button>
           </div>
           <dl className="mt-12 grid w-full max-w-2xl grid-cols-3 gap-2 sm:gap-4 animate-[rise_0.6s_var(--ease-out)_0.8s_both]">
             {[
-              { v: n(state.academies.length * 37), k: t('أكاديمية تنضم', 'academies joining'), m: t('كل ملف يبدأ من جهة موثّقة', 'every profile starts at a verified source') },
-              { v: n(2400), k: t('لاعب بموافقة الأسرة', 'family-consented players'), m: t('لا ظهور دون إذن', 'no visibility without permission') },
-              { v: `${n(100)}%`, k: t('لقطات بمراجعة بشرية', 'human-reviewed clips'), m: t('الذكاء الاصطناعي يقترح فقط', 'AI only suggests') },
+              { v: n(3), k: t('موافقات منفصلة لكل طفل', 'separate consents per child'), m: t('الملف، النشر، والكشّافون', 'profile, publishing, scouts') },
+              { v: `${n(100)}%`, k: t('لقطات يعتمدها المدرب', 'clips approved by the coach'), m: t('الذكاء الاصطناعي يقترح فقط', 'AI only suggests') },
+              { v: n(0), k: t('كاميرات خاصة', 'special cameras'), m: t('موبايل المدرب يكفي', 'the coach’s phone is enough') },
             ].map((s) => (
               <div key={s.k} className="rounded-2xl border border-white/10 bg-night/40 px-2 py-3 sm:px-4">
                 <dt className="sr-only">{s.k}</dt>
@@ -213,16 +159,15 @@ export default function Landing() {
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-[11px] text-white/40">{t('أرقام توضيحية للنموذج الأولي', 'Illustrative prototype figures')}</p>
         </div>
       </section>
 
       {/* ============ Story: tunnel → spotlight ============ */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20" aria-labelledby="story">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-emerald-ink">{t('من النفق إلى الأضواء', 'From the tunnel to the spotlight')}</p>
-          <h2 id="story" className="display mt-2 text-[28px] font-black sm:text-[36px]">{t('رحلة الموهبة في أربعة فصول', 'The talent journey in four chapters')}</h2>
-          <p className="mt-2 text-[14.5px] text-ink-2">{t('كل فصل يفتح الذي يليه — والأسرة تملك القرار في كل خطوة.', 'Each chapter unlocks the next — and the family decides at every step.')}</p>
+          <p className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-emerald-ink">{t('كيف يعمل', 'How it works')}</p>
+          <h2 id="story" className="display mt-2 text-[28px] font-black sm:text-[36px]">{t('دورة تطوّر تتكرر كل شهر', 'A development loop, every month')}</h2>
+          <p className="mt-2 text-[14.5px] text-ink-2">{t('تبدأ بموافقة الأسرة وتنتهي بتقدّم تراه الأسرة — والقرار لها في كل خطوة.', 'It starts with the family’s consent and ends with progress the family sees — and the family decides at every step.')}</p>
         </div>
         <div className="mt-10">
           <ChapterStory />
@@ -232,22 +177,25 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ============ On stage tonight ============ */}
-      <section className="relative overflow-hidden border-y border-line bg-night py-16 sm:py-20" aria-labelledby="onstage">
+      {/* ============ What the family sees each month ============ */}
+      <section className="relative overflow-hidden border-y border-line bg-night py-16 sm:py-20" aria-labelledby="family">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgb(255_255_255/0.07),transparent)]" aria-hidden />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-gold-ink"><Sparkles className="size-4" aria-hidden />{t('على المسرح الليلة', 'On stage tonight')}</p>
-              <h2 id="onstage" className="display mt-2 text-[28px] font-black sm:text-[36px]">{t('مواهب جاهزة للظهور', 'Talent ready for the spotlight')}</h2>
-              <p className="mt-1 text-[14px] text-ink-2">{t('ملفات عامة بموافقة الأسرة، بأدلة اعتمدها المدربون.', 'Public, family-approved profiles with coach-verified evidence.')}</p>
-            </div>
-            <LinkButton to="/search" variant="secondary" iconEnd={ArrowRight}>{t('كل المواهب', 'All talent')}</LinkButton>
+          <div className="max-w-2xl">
+            <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-gold-ink"><Sparkles className="size-4" aria-hidden />{t('ما تبيعه الأكاديمية للأهالي', 'What the academy gives parents')}</p>
+            <h2 id="family" className="display mt-2 text-[28px] font-black sm:text-[36px]">{t('ما تراه الأسرة كل شهر', 'What the family sees every month')}</h2>
+            <p className="mt-1 text-[14px] text-ink-2">{t('خاص بالأسرة والأكاديمية. لا شيء يُنشر للعامة إلا بموافقة منفصلة.', 'Private to the family and the academy. Nothing goes public without a separate consent.')}</p>
           </div>
-          <ul className="no-scrollbar -mx-4 mt-8 flex snap-x gap-4 overflow-x-auto px-4 pb-2 stagger md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-4">
-            {onStage.map((p, i) => (
-              <li key={p.id} className="w-[78%] shrink-0 snap-start sm:w-[46%] md:w-auto">
-                <StageCard player={p} index={i} />
+          <ul className="mt-8 grid gap-4 md:grid-cols-3">
+            {[
+              { icon: Film, title: t('ريل العائلة', 'The family reel'), body: t('لقطات ابنكم من مباريات الأكاديمية، يعتمدها المدرب قبل أن تصلكم.', 'Your child’s clips from academy matches, approved by the coach before they reach you.') },
+              { icon: Dumbbell, title: t('تمارين البيت', 'Home drills'), body: t('ما طلبه المدرب، وما أنجزه ابنكم، وتقييم المدرب لكل تمرين.', 'What the coach asked for, what your child did, and the coach’s rating for each drill.') },
+              { icon: ClipboardPen, title: t('ملاحظة المدرب', 'The coach’s note'), body: t('أين تحسّن هذا الشهر وما الخطوة القادمة — بلغة واضحة.', 'Where they improved this month and what comes next — in plain words.') },
+            ].map((c) => (
+              <li key={c.title} className="rounded-[22px] border border-line bg-surface p-5">
+                <span className="grid size-11 place-items-center rounded-2xl bg-emerald-soft text-emerald-ink"><c.icon className="size-5" aria-hidden /></span>
+                <h3 className="mt-4 text-[16px] font-extrabold">{c.title}</h3>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{c.body}</p>
               </li>
             ))}
           </ul>
@@ -261,7 +209,7 @@ export default function Landing() {
           <h2 id="who" className="display mt-2 text-[28px] font-black sm:text-[36px]">{t('اختر مكانك في الرحلة', 'Choose your place in the journey')}</h2>
           <p className="mt-2 text-[14px] text-ink-2">{t('جرّب النموذج بأي دور — تسجيل الدخول محاكى دون بيانات حقيقية.', 'Try the prototype as any role — sign-in is simulated with no real credentials.')}</p>
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {ROLE_ENTRIES.map((entry) => {
             const r = ROLES[entry.id]
             return (
@@ -299,12 +247,12 @@ export default function Landing() {
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
           <div>
             <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-emerald-ink"><ShieldCheck className="size-4" aria-hidden />{t('الحماية أولًا، دائمًا', 'Safeguarding first, always')}</p>
-            <h2 id="trust" className="display mt-2 text-[28px] font-black sm:text-[36px]">{t('الأضواء لا تُشعَل إلا بإذن الأسرة', 'The spotlight only turns on with the family’s permission')}</h2>
+            <h2 id="trust" className="display mt-2 text-[28px] font-black sm:text-[36px]">{t('ولي الأمر هو من يقرّر من يرى ابنه', 'The guardian decides who sees their child')}</h2>
             <ul className="mt-6 space-y-4">
               {[
-                { icon: ShieldCheck, title: t('ثلاث موافقات منفصلة', 'Three separate consents'), body: t('الملف، النشر، والظهور للكشّافين — قابلة للتعديل أو السحب في أي وقت.', 'Profile, publishing and scout visibility — editable or revocable at any time.') },
+                { icon: ShieldCheck, title: t('ثلاث موافقات منفصلة', 'Three separate consents'), body: t('الملف، النشر، والظهور للكشّافين — والسحب فوري: تُزال اللقطات والتمارين في الحال.', 'Profile, publishing and scout visibility — and withdrawal is instant: clips and drills are removed right away.') },
                 { icon: Lock, title: t('لا تواصل مباشر مع القاصرين', 'No direct contact with minors'), body: t('لا يحصل الكشّاف على بيانات تواصل خاصة، وكل طلب يُسجَّل في سجل تدقيق.', 'Scouts never receive private contact details, and every request is audit-logged.') },
-                { icon: ScanFace, title: t('ذكاء اصطناعي تحت إشراف بشري', 'AI under human supervision'), body: t('الذكاء الاصطناعي يقترح فقط؛ المدرب ومدير المحتوى يعتمدان كل لقطة.', 'AI only suggests; the coach and media manager approve every clip.') },
+                { icon: ScanFace, title: t('ذكاء اصطناعي تحت إشراف بشري', 'AI under human supervision'), body: t('الذكاء الاصطناعي يقترح فقط؛ المدرب يعتمد كل لقطة قبل أن تصل للأسرة.', 'AI only suggests; the coach approves every clip before it reaches the family.') },
               ].map((c) => (
                 <li key={c.title} className="flex gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-soft text-emerald-ink"><c.icon className="size-5" aria-hidden /></span>
@@ -318,7 +266,10 @@ export default function Landing() {
           </div>
           {/* Contact flow */}
           <figure className="panel p-5 sm:p-6">
-            <figcaption className="text-[13px] font-extrabold text-ink">{t('كيف يصل الكشّاف إلى الموهبة', 'How a scout reaches a player')}</figcaption>
+            <figcaption>
+              <span className="block text-[13px] font-extrabold text-ink">{t('لاحقًا، وبقرار الأسرة فقط: كيف يصل الكشّاف إلى اللاعب', 'Later, and only if the family chooses: how a scout reaches a player')}</span>
+              <span className="mt-1 block text-[12px] text-ink-2">{t('الظهور للكشّافين مغلق افتراضيًا. الأسرة تفتحه متى أرادت.', 'Scout visibility is off by default. The family turns it on if and when they want.')}</span>
+            </figcaption>
             <ol className="mt-5 grid gap-3 sm:grid-cols-4">
               {[
                 { icon: ScanSearch, label: t('الكشّاف يرسل طلبًا', 'Scout sends a request'), cls: 'text-gold-ink bg-gold-soft' },
@@ -375,12 +326,12 @@ export default function Landing() {
           <div className="spotlight-cone" aria-hidden />
           <PitchMarkings />
           <div className="relative">
-            <h2 id="cta" className="display text-[28px] font-black sm:text-[40px]">{t('امنح مواهبك المسرح الذي تستحقه', 'Give your talent the stage it deserves')}</h2>
-            <p className="mx-auto mt-3 max-w-xl text-[15px] text-white/75">{t('أنشئ ملف أكاديميتك خلال دقائق، أو جرّب الرحلة كلاعب أو كوليّ أمر.', 'Create your academy profile in minutes, or try the journey as a player or a parent.')}</p>
+            <h2 id="cta" className="display text-[28px] font-black sm:text-[40px]">{t('أرِ كل أسرة أن ابنها يتطوّر', 'Show every family their child is improving')}</h2>
+            <p className="mx-auto mt-3 max-w-xl text-[15px] text-white/75">{t('أنشئ ملف أكاديميتك خلال دقائق، أو جرّب الدورة كمدرب أو كوليّ أمر.', 'Create your academy profile in minutes, or try the loop as a coach or a parent.')}</p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
               <LinkButton to="/onboarding/academy" size="lg" icon={Building2}>{t('سجّل أكاديميتك', 'Register your academy')}</LinkButton>
-              <button type="button" onClick={() => switchRole('player', '/onboarding/player')} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-6 text-[15px] font-bold text-white hover:bg-white/10">
-                <UserRound className="size-4" aria-hidden />{t('أنا لاعب', 'I’m a player')}
+              <button type="button" onClick={() => switchRole('coach')} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-6 text-[15px] font-bold text-white hover:bg-white/10">
+                <ClipboardPen className="size-4" aria-hidden />{t('أنا مدرب', 'I’m a coach')}
               </button>
               <button type="button" onClick={() => switchRole('guardian')} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-6 text-[15px] font-bold text-white hover:bg-white/10">
                 <HeartHandshake className="size-4" aria-hidden />{t('أنا ولي أمر', 'I’m a parent')}
