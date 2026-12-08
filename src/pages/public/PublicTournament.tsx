@@ -4,7 +4,7 @@ import { CalendarDays, Clock, Crown, Handshake, Lock, MapPin, Trophy, Users } fr
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import type { Fixture, Tournament } from '../../lib/types'
-import { Badge, Button, LinkButton, Tabs, cn, type Tone } from '../../components/ui/primitives'
+import { Badge, Button, LinkButton, TabPanel, Tabs, cn, type Tone } from '../../components/ui/primitives'
 import { EmptyState, Skeleton } from '../../components/ui/feedback'
 import { Breadcrumbs } from '../../components/layout/shell'
 import { useSwitchRole } from '../../components/layout/prototype'
@@ -143,8 +143,8 @@ export default function PublicTournament() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <Tabs label={t('أقسام البطولة', 'Tournament sections')} value={tab} onChange={setTab} tabs={[{ id: 'schedule', label: t('الجدول', 'Schedule'), count: tr.fixtures.length }, { id: 'teams', label: t('الفرق', 'Teams'), count: tr.teams.length }, { id: 'standings', label: t('الترتيب', 'Standings') }]} />
-          <div className="mt-5">
+          <Tabs idBase="tournament" label={t('أقسام البطولة', 'Tournament sections')} value={tab} onChange={setTab} tabs={[{ id: 'schedule', label: t('الجدول', 'Schedule'), count: tr.fixtures.length }, { id: 'teams', label: t('الفرق', 'Teams'), count: tr.teams.length }, { id: 'standings', label: t('الترتيب', 'Standings') }]} />
+          <TabPanel idBase="tournament" tabId={tab} className="mt-5">
             <SigFrame status={status} skeleton={<div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div>} empty={{ icon: CalendarDays, title: t('الجدول لم يُعلن بعد', 'Schedule not announced yet'), body: t('ينشر المنظم المباريات بعد اكتمال التسجيل.', 'The organizer publishes fixtures once registration closes.') }}>
               {tab === 'schedule' && (
                 <ul className="space-y-3 stagger">
@@ -199,7 +199,7 @@ export default function PublicTournament() {
                 </div>
               )}
             </SigFrame>
-          </div>
+          </TabPanel>
         </div>
 
         <aside className="min-w-0 space-y-6" aria-label={t('المواهب والشركاء', 'Talent & partners')}>

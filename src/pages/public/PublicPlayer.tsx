@@ -7,7 +7,7 @@ import { POSITION_LABEL } from '../../lib/seed'
 import { ATTR_LABEL, developmentLevel, evidenceFor, potential, scoutingReadiness } from '../../lib/experience'
 import type { RoleId } from '../../lib/roles'
 import type { Attributes } from '../../lib/types'
-import { Badge, Button, LinkButton, Tabs, cn } from '../../components/ui/primitives'
+import { Badge, Button, LinkButton, TabPanel, Tabs, cn } from '../../components/ui/primitives'
 import { Callout, EmptyState, useToast } from '../../components/ui/feedback'
 import { SimulatedYouTube, VideoThumb, VisibilityBadge } from '../../components/ui/domain'
 import { Breadcrumbs } from '../../components/layout/shell'
@@ -251,6 +251,7 @@ export default function PublicPlayer() {
         />
 
         <Tabs
+          idBase="passport"
           label={t('أقسام الملف', 'Profile sections')}
           value={tab}
           onChange={setTab}
@@ -262,6 +263,7 @@ export default function PublicPlayer() {
           ]}
         />
 
+        <TabPanel idBase="passport" tabId={tab}>
         {tab === 'overview' && (
           <div className="space-y-6">
             <TalentPassport state={state} player={player} academy={academy} team={team} readiness={readiness.score} status={status} />
@@ -403,6 +405,7 @@ export default function PublicPlayer() {
             />
           </StageSection>
         )}
+        </TabPanel>
       </div>
     </Wrapper>
   )
