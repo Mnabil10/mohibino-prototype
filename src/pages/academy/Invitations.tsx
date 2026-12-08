@@ -7,6 +7,7 @@ import { Callout, EmptyState, Modal, useToast } from '../../components/ui/feedba
 import { DataTable } from '../../components/ui/data'
 import { JourneyRail, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
 import { useSwitchRole } from '../../components/layout/prototype'
+import { IncomingTransfers } from '../../components/signature/familyControl'
 import { useI18n } from '../../lib/i18n'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
@@ -117,6 +118,8 @@ export default function InvitationsPage() {
             {drafts.map((p) => tl(p.name)).join(t('، ', ', '))}
           </Callout>
         )}
+
+        <IncomingTransfers />
 
         <StageSection id="funnel-h" kicker={t('مسار الموافقة', 'Consent funnel')} title={t('من إرسال الدعوة حتى تفعيل الملف', 'From invitation to active profile')} meaning={t('كل مرحلة لها مالك واضح — الأكاديمية تدعو، والأسرة تقرّر.', 'Each stage has a clear owner — the academy invites, the family decides.')}>
           <JourneyRail status={sig} label={t('مسار الموافقة', 'Consent funnel')} stages={funnelStages} />

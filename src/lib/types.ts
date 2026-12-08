@@ -77,6 +77,9 @@ export type Consent = {
   publishing: boolean
   scoutVisibility: boolean
   updatedAt: string | null
+  /** First grant, and the last yearly renewal. Consent lapses one year after the later of the two. */
+  grantedAt?: string | null
+  renewedAt?: string | null
 }
 
 export type Player = {
@@ -207,6 +210,30 @@ export type Drill = {
  * A drill a coach assigns to a player. The player films the proof on a phone; the coach reviews it.
  * Proof videos are private to the player's circle (academy staff, the player, the guardian) and are never published.
  */
+/** The family shared the full profile with one club's scouts until a date — even while the profile is private. */
+export type ProfileShare = { id: string; playerId: string; orgId: string; createdAt: string; expiresOn: string; revokedAt?: string }
+
+/** A scout opened the full profile. Shown to the family as "who viewed your child's profile". */
+export type ProfileView = { id: string; playerId: string; orgId: string; viewer: L; at: string; via: 'share' | 'scout_visibility' }
+
+/** A simulated AI read of a drill video: a suggestion for the coach, never shown to the family. */
+export type DrillAiCheck = { reps: number; suggestedStars: number; confidence: number; note: L }
+
+/** Moving a child's profile to another academy. Asked by the family, accepted by the receiving academy. */
+export type TransferRequest = {
+  id: string
+  playerId: string
+  fromAcademyId: string
+  toAcademyId: string
+  requestedAt: string
+  requestedBy: L
+  /** What moves with the child. Match clips never move: they show other academies' children. */
+  carry: { notes: boolean; drills: boolean }
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled'
+  decidedAt?: string
+  toTeamId?: string
+}
+
 /** One academy plan priced per active player, or the two-month pilot before it. */
 export type AcademyPlan = 'pilot' | 'academy'
 
@@ -233,8 +260,8 @@ export type DrillAssignment = {
   /** Why the coach chose this drill — usually a line from a coach note or the weakest skill. */
   reason: L
   status: 'assigned' | 'submitted' | 'reviewed' | 'withdrawn'
-  submission?: { at: string; fileName: string; sizeMb: number }
-  review?: { at: string; stars: number; comment: string }
+  submission?: { at: string; fileName: string; sizeMb: number; ai?: DrillAiCheck }
+  review?: { at: string; stars: number; comment: string; /** What the AI suggested when the coach reviewed, if anything. */ aiStars?: number }
 }
 
 export type Shortlist = { id: string; name: L; description: L; playerIds: string[]; createdAt: string; notes: Record<string, string> }
@@ -391,5 +418,8 @@ export type AppState = {
   drills: Drill[]
   drillAssignments: DrillAssignment[]
   familyReports: FamilyReport[]
+  profileShares: ProfileShare[]
+  profileViews: ProfileView[]
+  transferRequests: TransferRequest[]
   experience: ExperienceState
 }

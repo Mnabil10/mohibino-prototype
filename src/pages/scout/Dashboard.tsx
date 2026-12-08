@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowRight, BellRing, CheckCircle2, Clock, Eye, ListChecks, ScanSearch, Search, Users, X } from 'lucide-react'
+import { ArrowRight, BellRing, CheckCircle2, Clock, Eye, ListChecks, ScanSearch, Search, Share2, Users, X } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
@@ -19,6 +19,11 @@ export default function ScoutDashboard() {
   const [slPlayer, setSlPlayer] = useState<Player>()
 
   const pool = sel.discoverable(state)
+  // Profiles a family shared with this scout's club for a limited time — may be private to everyone else.
+  const sharedWithUs = state.profileShares
+    .filter((x) => x.orgId === state.orgId && sel.activeShare(state, x.playerId, state.orgId)?.id === x.id && sel.consentCurrent(state, x.playerId))
+    .map((x) => ({ share: x, player: sel.player(state, x.playerId) }))
+    .filter((x): x is { share: typeof x.share; player: Player } => x.player?.status === 'active')
   const poolIds = new Set(pool.map((p) => p.id))
   const fresh = pool.filter(isNewProspect)
   const feed = [...pool].sort((a, b) => Number(isNewProspect(b)) - Number(isNewProspect(a)) || b.stats.rating - a.stats.rating).slice(0, 4)
@@ -76,6 +81,24 @@ export default function ScoutDashboard() {
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0 space-y-6">
+            {sharedWithUs.length > 0 && (
+              <StageSection id="shared-h" kicker={t('شاركته الأسر معك', 'Shared with you')} title={t('ملفات مفتوحة لناديك لمدة محددة', 'Profiles open to your club for a limited time')} meaning={t('مشاركة من ولي الأمر نفسه. زيارتك تُسجَّل وتراها الأسرة.', 'Shared by the guardian themselves. Your visit is logged for the family.')} action={<Share2 className="size-5 text-ink-3" aria-hidden />}>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {sharedWithUs.map(({ share, player }) => (
+                    <li key={share.id}>
+                      <Link to={`/p/${player.id}`} className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-gold-soft p-3 transition-colors hover:border-gold">
+                        <Avatar name={player.name.en} hue={player.hue} size={44} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14px] font-extrabold">{tl(player.name)}</span>
+                          <span className="block text-[12px] text-ink-2">{tl(POSITION_LABEL[player.position])} · {t(`حتى ${d(share.expiresOn)}`, `until ${d(share.expiresOn)}`)}</span>
+                        </span>
+                        <ArrowRight className="size-4 text-ink-3 rtl:rotate-180" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </StageSection>
+            )}
             <StageSection
               id="feed-h"
               kicker={t('موجز الاكتشاف', 'Discovery feed')}

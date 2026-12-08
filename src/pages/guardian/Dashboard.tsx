@@ -167,6 +167,21 @@ export default function GuardianDashboardPage() {
       to: `/guardian/consent/${r.id}`,
       tone: 'gold' as const,
     })),
+    // Yearly renewal: shows a month ahead, and stays until renewed.
+    ...children.flatMap((c) => {
+      const r = sel.consentRenewal(state, c.id)
+      if (!r || r.status === 'ok' || sel.adulthood(c).adult) return []
+      return [{
+        id: `renew-${c.id}`,
+        title: r.status === 'overdue'
+          ? { ar: `انتهت موافقة ${c.name.ar.split(' ')[0]} — جدّدها`, en: `${c.name.en.split(' ')[0]}'s consent lapsed — renew it` }
+          : { ar: `جدّد موافقة ${c.name.ar.split(' ')[0]} لسنة`, en: `Renew ${c.name.en.split(' ')[0]}'s consent for a year` },
+        why: { ar: 'نطلب الموافقة مرة كل سنة لتبقى قرارًا واعيًا. الصلاحيات نفسها إلا إذا غيّرتها.', en: 'We ask once a year so consent stays a conscious choice. Same permissions unless you change them.' },
+        meta: `${tl(c.name)} · ${t('موعد التجديد', 'due')} ${d(r.dueOn)}`,
+        to: '/guardian/privacy',
+        tone: 'gold' as const,
+      }]
+    }),
     ...contact.map((r) => ({
       id: r.id,
       title: { ar: `طلب تواصل من ${r.club.ar}`, en: `Contact request from ${r.club.en}` },
