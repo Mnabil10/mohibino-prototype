@@ -75,6 +75,10 @@ export const SCREENS: ScreenDef[] = [
   { n: 56, path: '/notifications', sample: '/notifications', title: l('الإشعارات', 'Notifications centre'), group: 'reference' },
   { n: 57, path: '/journeys', sample: '/journeys', title: l('خريطة الرحلات', 'Journey map'), group: 'reference' },
   { n: 58, path: '/design-system', sample: '/design-system', title: l('نظام التصميم', 'Design system'), group: 'reference' },
+  // Development positioning (P0): coach-linked home drills and phone-first match upload
+  { n: 60, path: '/coach/drills', sample: '/coach/drills', title: l('تمارين البيت — الإسناد والتقييم', 'Home drills — assign & review'), group: 'coach', role: 'coach' },
+  { n: 61, path: '/coach/upload', sample: '/coach/upload', title: l('صوّر وارفع مباراة من الموبايل', 'Film & upload a match from the phone'), group: 'coach', role: 'coach' },
+  { n: 62, path: '/player/drills/:assignmentId', sample: '/player/drills/da-1', title: l('تمرين البيت — صوّر وأرسل', 'Home drill — film & send'), group: 'player', role: 'player' },
 ]
 
 export const GROUP_LABEL: Record<ScreenGroup, L> = {

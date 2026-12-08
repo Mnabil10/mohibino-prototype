@@ -49,7 +49,7 @@ export default function AcademyOnboarding() {
       kind: 'milestone',
       eyebrow: t('انضمام الأكاديمية', 'Academy accepted'),
       title: form.nameAr && t(form.nameAr, form.nameEn),
-      body: t('ملف أكاديميتك جاهز وطلب التحقق في الطريق. أول فريق هو بداية أول مسار مواهب.', 'Your academy profile is ready and verification is on its way. The first squad starts the first talent pathway.'),
+      body: t('ملف أكاديميتك جاهز وطلب التحقق في الطريق. أنشئ أول فريق وادعُ الأهالي — بعد موافقتهم يبدأ ملف تطوّر كل لاعب.', 'Your academy profile is ready and verification is on its way. Create your first squad and invite the parents — once they consent, each player’s development file starts.'),
       next: { label: t('إنشاء فريق', 'Create a team'), to: '/academy/teams' },
       onClose: () => actions.markMomentSeen('academy-onboarded'),
     })

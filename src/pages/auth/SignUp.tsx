@@ -64,9 +64,9 @@ export default function SignUp() {
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'academy', label: t('أكاديمية', 'Academy'), description: t('أدر فرقك ولاعبيك وملخصاتهم', 'Manage teams, players and highlights') },
-            { value: 'guardian', label: t('ولي أمر', 'Parent / guardian'), description: t('تابع ابنك وتحكم بالموافقات', 'Follow your child and control consent') },
-            { value: 'scout', label: t('كشّاف / نادٍ', 'Scout / club'), description: t('يتطلب التحقق من النادي', 'Requires club verification') },
+            { value: 'academy', label: t('أكاديمية', 'Academy'), description: t('ملف تطوّر لكل لاعب يراه الأهالي', 'A development file for every player, seen by parents') },
+            { value: 'guardian', label: t('ولي أمر', 'Parent / guardian'), description: t('شاهد ابنك يتطوّر وقرّر من يراه', 'Watch your child improve and decide who sees it') },
+            { value: 'scout', label: t('كشّاف / نادٍ', 'Scout / club'), description: t('لاحقًا — يتطلب التحقق من النادي وموافقة الأسرة', 'Later — needs club verification and family consent') },
             { value: 'organizer', label: t('منظم بطولات', 'Tournament organizer'), description: t('أنشئ بطولات وجداول', 'Create tournaments and fixtures') },
           ]}
         />

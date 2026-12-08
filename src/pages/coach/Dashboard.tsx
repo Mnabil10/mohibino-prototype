@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { Activity, AlertTriangle, ArrowRight, BatteryWarning, ClipboardCheck, ClipboardPen, FileBarChart, Gauge, NotebookPen, Scissors, ShieldAlert, Star, Timer, UserX, Users } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowRight, BatteryWarning, ClipboardCheck, ClipboardPen, Dumbbell, FileBarChart, Gauge, Inbox, NotebookPen, Scissors, ShieldAlert, Smartphone, Star, UserX, Users } from 'lucide-react'
 import { Avatar, Button, Field, LinkButton, Select, Textarea, cn } from '../../components/ui/primitives'
 import { useToast } from '../../components/ui/feedback'
 import { MatchdayTimeline, MeaningStat, ProgressStory, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
@@ -9,17 +9,10 @@ import { l, useI18n, type L } from '../../lib/i18n'
 import { POSITION_LABEL } from '../../lib/seed'
 import { ROLES } from '../../lib/roles'
 import { useStore } from '../../lib/store'
+import { DrillCard } from '../../components/signature/drills'
 import { ATTR_KEYS, ATTR_LABEL, matchdayFor, rating, seasonStartAttributes, squadReadiness, type ReadinessFlag } from '../../lib/experience'
 import type { CoachNote, Player } from '../../lib/types'
 import { coachTeamIds } from './coachScope'
-
-/* Today's session plan — realistic drill blocks for the U15 technical session. */
-const DRILLS: { id: string; title: L; focus: L; min: number; tone: string }[] = [
-  { id: 'd1', title: l('تفعيل وحركية — روندو ٥ ضد ٢', 'Activation — 5v2 rondo'), focus: l('سرعة القرار تحت الضغط', 'Decision speed under pressure'), min: 15, tone: 'bg-sky' },
-  { id: 'd2', title: l('الإنهاء تحت الضغط — ٣ محطات', 'Finishing under pressure — 3 stations'), focus: l('القدم الضعيفة والتسديد من لمسة', 'Weaker foot and first-time shots'), min: 25, tone: 'bg-cyan' },
-  { id: 'd3', title: l('مباراة مصغّرة ٧ ضد ٧ بتحوّل سريع', '7v7 small-sided game with fast transitions'), focus: l('الضغط العكسي خلال ٥ ثوانٍ', 'Counter-press within 5 seconds'), min: 30, tone: 'bg-emerald' },
-  { id: 'd4', title: l('تبريد ومراجعة فيديو قصيرة', 'Cool-down and short video review'), focus: l('لقطتان من ودية صقور الدلتا', 'Two clips from the Delta Falcons friendly'), min: 10, tone: 'bg-gold' },
-]
 
 const FLAG: Record<ReadinessFlag, { label: L; meaning: L; cls: string; rank: number }> = {
   load: { label: l('حمل مرتفع', 'High load'), meaning: l('خفّف الشدة اليوم لتجنّب الإصابة.', 'Reduce intensity today to avoid injury.'), cls: 'bg-error-soft text-error-ink', rank: 0 },
@@ -118,7 +111,11 @@ export default function CoachDashboardPage() {
   }
 
   const coachFirst = tl(ROLES.coach.persona)
-  const totalMin = DRILLS.reduce((s, x) => s + x.min, 0)
+  const squadIds = new Set(state.players.filter((p) => teamIds.includes(p.teamId)).map((p) => p.id))
+  const myDrills = state.drillAssignments.filter((a) => squadIds.has(a.playerId) && a.status !== 'withdrawn')
+  const drillQueue = myDrills.filter((a) => a.status === 'submitted')
+  const drillsOpen = myDrills.filter((a) => a.status === 'assigned').length
+  const drillsDone = myDrills.filter((a) => a.status === 'reviewed').length
 
   return (
     <StageGate requiredRoles={['coach']}>
@@ -142,6 +139,8 @@ export default function CoachDashboardPage() {
           ]}
           actions={
             <>
+              <LinkButton to="/coach/upload" variant="outline-light" size="sm" icon={Smartphone}>{t('صوّر وارفع مباراة', 'Film & upload a match')}</LinkButton>
+              <LinkButton to="/coach/drills" variant="outline-light" size="sm" icon={Dumbbell}>{t('تمارين البيت', 'Home drills')}</LinkButton>
               <LinkButton to="/coach/performance" variant="outline-light" size="sm" icon={Activity}>{t('قصة الفريق', 'Team progress')}</LinkButton>
               <LinkButton to="/coach/notes" variant="outline-light" size="sm" icon={NotebookPen}>{t('سجل التقييمات', 'Assessment history')}</LinkButton>
             </>
@@ -152,7 +151,7 @@ export default function CoachDashboardPage() {
                 <p className="text-[11.5px] font-extrabold text-cyan-ink">{t('الحصة القادمة', 'Next session')}</p>
                 <p className="mt-1 font-en text-[44px] font-black leading-none num" dir="ltr">{today.time}</p>
                 <p className="mt-2 text-[13px] font-bold text-white/85">{tl(mainTeam?.name)}</p>
-                <p className="text-[12px] text-white/60">{t(`${n(totalMin)} دقيقة · ${n(DRILLS.length)} تمارين`, `${totalMin} min · ${DRILLS.length} drills`)}</p>
+                <p className="text-[12px] text-white/60">{t(`${n(drillQueue.length)} تمرين بيت بانتظار تقييمك`, `${drillQueue.length} home drill(s) awaiting review`)}</p>
               </div>
             )
           }
@@ -160,24 +159,32 @@ export default function CoachDashboardPage() {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-6">
-            {/* Session plan */}
-            <StageSection id="plan-h" kicker={t('خطة الحصة', 'Session plan')} title={today ? tl(today.title) : t('حصة اليوم', 'Today’s session')} meaning={t('كل تمرين مرتبط بملاحظة من تقييمات الأسبوع الماضي.', 'Every drill links back to a note from last week’s assessments.')}>
-              <SigFrame status={status} empty={{ icon: Timer, title: t('لا حصة مجدولة اليوم', 'No session scheduled today'), body: t('أضف حصة للفريق لتظهر خطتها وتشكيلتها هنا.', 'Add a team session to see its plan and squad here.') }}>
-                <div className="flex h-3 overflow-hidden rounded-full" aria-hidden>
-                  {DRILLS.map((x) => <span key={x.id} className={cn('h-full border-e-2 border-surface last:border-e-0', x.tone)} style={{ width: `${(x.min / totalMin) * 100}%` }} />)}
-                </div>
-                <ol className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {DRILLS.map((x, i) => (
-                    <li key={x.id} className="flex items-start gap-3 rounded-2xl border border-line bg-surface-2 p-3.5">
-                      <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl text-[13px] font-black text-navy num', x.tone)}>{n(i + 1)}</span>
-                      <div className="min-w-0">
-                        <p className="text-[13.5px] font-extrabold leading-snug">{tl(x.title)}</p>
-                        <p className="mt-0.5 text-[12px] text-cyan-ink">{tl(x.focus)}</p>
-                        <p className="mt-1 text-[11.5px] text-ink-3"><span className="num">{n(x.min)}</span> {t('دقيقة', 'min')}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+            {/* Home drills */}
+            <StageSection
+              id="plan-h"
+              kicker={t('تمارين البيت', 'Home drills')}
+              title={drillQueue.length ? t(`${n(drillQueue.length)} فيديو تمرين بانتظار تقييمك`, `${drillQueue.length} drill video(s) waiting for you`) : t('تمارين البيت', 'Home drills')}
+              meaning={t('أنت تعطي التمرين من ملاحظتك، اللاعب يصوّر نفسه، وأنت تقيّم — والأسرة ترى.', 'You set the drill from your note, the player films it, you review — and the family sees.')}
+              action={<LinkButton to="/coach/drills" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('كل التمارين', 'All drills')}</LinkButton>}
+            >
+              <SigFrame status={status}>
+                <ul className="mb-4 flex flex-wrap gap-2 text-[11.5px]">
+                  <li className="rounded-full bg-gold-soft px-2.5 py-1 font-bold text-gold-ink">{t('بانتظار تقييمك', 'Waiting for you')} · <span className="num">{n(drillQueue.length)}</span></li>
+                  <li className="rounded-full bg-cyan-soft px-2.5 py-1 font-bold text-cyan-ink">{t('لم يصوّر بعد', 'Not filmed yet')} · <span className="num">{n(drillsOpen)}</span></li>
+                  <li className="rounded-full bg-emerald-soft px-2.5 py-1 font-bold text-emerald-ink">{t('قُيّمت', 'Reviewed')} · <span className="num">{n(drillsDone)}</span></li>
+                </ul>
+                {drillQueue.length === 0 ? (
+                  <p className="flex items-center gap-2 rounded-2xl border border-line bg-surface-2 p-3.5 text-[13px] text-ink-2"><Inbox className="size-4 shrink-0" aria-hidden />{t('لا فيديوهات جديدة. أعطِ تمرينًا لمن يحتاجه من قائمة التقييم.', 'No new videos. Set a drill for someone in the evaluation queue.')}</p>
+                ) : (
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {drillQueue.slice(0, 2).map((a) => (
+                      <li key={a.id}>
+                        <p className="mb-1.5 text-[12.5px] font-bold text-ink-2">{tl(state.players.find((p) => p.id === a.playerId)?.name)}</p>
+                        <DrillCard assignment={a} audience="other" to="/coach/drills" className="h-full" />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </SigFrame>
             </StageSection>
 

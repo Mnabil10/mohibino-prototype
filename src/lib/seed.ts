@@ -4,11 +4,11 @@
  */
 import { l, type L } from './i18n'
 import type {
-  Academy, AppState, AuditEntry, Branch, Clip, ClipKind, CoachNote, ContactRequest, Guardian, Invitation, ConsentRequest,
+  Academy, AppState, AuditEntry, Branch, Clip, ClipKind, CoachNote, ContactRequest, Drill, DrillAssignment, Guardian, Invitation, ConsentRequest,
   ModerationReport, Notification, Organization, Player, Position, Shortlist, StaffMember, Team, Ticket, Tournament, Video,
 } from './types'
 
-export const STATE_VERSION = 5
+export const STATE_VERSION = 6
 export const TODAY = '2026-11-29'
 
 /** Deterministic pseudo-random generator so seeded stats are stable across reloads. */
@@ -313,6 +313,8 @@ const videos: Video[] = [
   { id: 'v-final', academyId: 'a-nokhba', teamId: 't-u17', title: l('نهائي دوري الناشئين — النخبة ٣ : ١ الساحل', 'Youth League final — Nokhba 3–1 Alexandria Coast'), kind: 'match', opponent: l('الساحل الإسكندري', 'Alexandria Coast'), date: '2026-11-08', durationSec: 5520, fileName: 'final_u17_full.mp4', sizeMb: 3480, status: 'published', progress: 100, hue: 152, youtubeId: 'sim-NkF3aQ1', youtubeVisibility: 'public', publishedAt: '2026-11-10', highlightTitle: l('ملخص النهائي — أهداف ولقطات حاسمة', 'Final highlights — goals and key moments'), highlightClipIds: ['v-final-c1', 'v-final-c2', 'v-final-c4', 'v-final-c9'], attachedPlayerIds: ['p-yousef', 'p-omar', 'p-faisal'], views: 12840, createdAt: '2026-11-08' },
   { id: 'v-train', academyId: 'a-nokhba', teamId: 't-u15', title: l('حصة تدريبية — المهارات الفردية', 'Training — individual skills session'), kind: 'training', date: '2026-11-19', durationSec: 2700, fileName: 'u15_skills_1119.mp4', sizeMb: 1620, status: 'published', progress: 100, hue: 198, youtubeId: 'sim-Tr9pLm2', youtubeVisibility: 'unlisted', publishedAt: '2026-11-20', highlightTitle: l('أفضل لقطات حصة المهارات', 'Best moments from the skills session'), highlightClipIds: ['v-train-c2', 'v-train-c3'], attachedPlayerIds: ['p-faisal', 'p-hamad'], views: 2310, createdAt: '2026-11-19' },
   { id: 'v-friendly', academyId: 'a-nokhba', teamId: 't-u15', title: l('ودية تحت ١٥ — النخبة ضد صقور الدلتا', 'U15 friendly — Nokhba vs Delta Falcons'), kind: 'match', opponent: l('صقور الدلتا', 'Delta Falcons'), date: '2026-11-26', durationSec: 4800, fileName: 'u15_friendly_1126.mp4', sizeMb: 2950, status: 'review', progress: 100, hue: 42, highlightClipIds: [], attachedPlayerIds: [], createdAt: '2026-11-26' },
+  // Filmed on the coach's phone and reviewed: its approved clips live only in the families' private reels.
+  { id: 'v-u13', academyId: 'a-nokhba', teamId: 't-u13', title: l('تحت ١٣ — النخبة ضد نجوم المعادي (تصوير المدرب)', 'U13 — Nokhba vs Maadi Stars (coach phone)'), kind: 'match', opponent: l('نجوم المعادي', 'Maadi Stars'), date: '2026-11-22', durationSec: 2700, fileName: 'u13_phone_half_1122.mp4', sizeMb: 1240, status: 'editing', progress: 100, hue: 128, highlightClipIds: [], attachedPlayerIds: [], createdAt: '2026-11-22' },
   { id: 'v-sahel', academyId: 'a-sahel', teamId: 't-sahel-u17', title: l('الساحل تحت ١٧ — الجولة ٩', 'Alexandria Coast U17 — Matchday 9'), kind: 'match', date: '2026-11-15', durationSec: 5400, fileName: 'md9.mp4', sizeMb: 3300, status: 'published', progress: 100, hue: 198, youtubeId: 'sim-Sh7kQ0x', youtubeVisibility: 'public', publishedAt: '2026-11-16', highlightTitle: l('أبرز لقطات الجولة ٩', 'Matchday 9 highlights'), highlightClipIds: ['v-sahel-c1', 'v-sahel-c2'], attachedPlayerIds: ['p-ziyad', 'p-nawaf', 'p-hassan'], views: 8020, createdAt: '2026-11-15' },
   { id: 'v-suqoor', academyId: 'a-suqoor', teamId: 't-suqoor-u17', title: l('الصقور تحت ١٧ — ديربي طنطا', 'Falcons U17 — Tanta derby'), kind: 'match', date: '2026-11-12', durationSec: 5400, fileName: 'derby.mp4', sizeMb: 3100, status: 'published', progress: 100, hue: 42, youtubeId: 'sim-Fa2cWz8', youtubeVisibility: 'public', publishedAt: '2026-11-13', highlightTitle: l('ديربي طنطا — الملخص', 'Tanta derby — highlights'), highlightClipIds: ['v-suqoor-c1', 'v-suqoor-c3'], attachedPlayerIds: ['p-mishal', 'p-mansour', 'p-turki', 'p-bader'], views: 15400, createdAt: '2026-11-12' },
 ]
@@ -325,6 +327,7 @@ const clips: Clip[] = [
   ...reviewed(generateClips('v-final', u17, 3), [0, 1, 3, 8]),
   ...reviewed(generateClips('v-train', ['p-faisal', 'p-hamad'], 5), [1, 2]),
   ...generateClips('v-friendly', u15, 7),
+  ...reviewed(generateClips('v-u13', ['p-rayan', 'p-rakan'], 6), [0, 1, 2, 4, 7]),
   ...reviewed(generateClips('v-sahel', ['p-ziyad', 'p-nawaf', 'p-hassan', 'p-abdulrahman'], 2), [0, 1]),
   ...reviewed(generateClips('v-suqoor', ['p-mishal', 'p-mansour', 'p-turki', 'p-bader'], 4), [0, 2]),
 ]
@@ -464,6 +467,29 @@ const coachNotes: CoachNote[] = [
   { id: 'cn-4', playerId: 'p-yousef', author: l('ك. ماجد سليمان', 'Coach Maged Soliman'), date: '2026-11-18', category: 'physical', text: 'يحتاج لبرنامج قوة للجزء العلوي لتحسين الالتحامات.', rating: 3 },
 ]
 
+/** A small home-drill library the coach picks from. Every drill can be filmed on a phone at home or in a park. */
+export const DRILLS: Drill[] = [
+  { id: 'd-weakfoot', title: l('تمرير على الحائط بالقدم الضعيفة', 'Weak-foot wall passes'), focus: 'technique', howTo: l('قف على بعد ٥ أمتار من حائط ومرّر بالقدم الضعيفة واستلم بنفس القدم.', 'Stand 5 m from a wall, pass with your weaker foot and receive with the same foot.'), target: l('٥٠ تمريرة دون أن تفلت الكرة', '50 passes without losing the ball'), minutes: 10 },
+  { id: 'd-cones', title: l('مراوغة بين الأقماع', 'Cone dribbling'), focus: 'technique', howTo: l('٦ أقماع (أو زجاجات) بينها متر واحد. راوغ ذهابًا وإيابًا بالقدمين.', '6 cones (or bottles) 1 m apart. Dribble there and back with both feet.'), target: l('٥ جولات، كل جولة أسرع من السابقة', '5 rounds, each faster than the last'), minutes: 12 },
+  { id: 'd-scan', title: l('ارفع رأسك قبل التمرير', 'Scan before you pass'), focus: 'vision', howTo: l('اطلب من أحد أفراد الأسرة رفع لون قبل كل استلام، وقل اللون قبل أن تمرّر.', 'Ask a family member to raise a colour before each touch and call it before you pass.'), target: l('٣٠ استلامًا مع نداء صحيح', '30 touches with a correct call'), minutes: 10 },
+  { id: 'd-firsttouch', title: l('استلام بلمسة أولى', 'First-touch control'), focus: 'technique', howTo: l('ارمِ الكرة عاليًا واستلمها بالفخذ أو القدم لتستقر في لمسة واحدة.', 'Throw the ball up and kill it with your thigh or foot in one touch.'), target: l('٢٠ استلامًا نظيفًا بكل قدم', '20 clean touches with each foot'), minutes: 10 },
+  { id: 'd-sprint', title: l('انطلاقات ١٠ أمتار', '10 m sprints'), focus: 'pace', howTo: l('علّم ١٠ أمتار. انطلق من وضع الوقوف وارجع مشيًا.', 'Mark 10 m. Sprint from standing and walk back.'), target: l('٨ انطلاقات بأقصى سرعة', '8 sprints at full speed'), minutes: 8 },
+  { id: 'd-ladder', title: l('خطوات سريعة', 'Quick feet'), focus: 'pace', howTo: l('ارسم سلمًا بالطباشير أو استخدم خطوطًا على الأرض. خطوتان في كل مربع.', 'Draw a ladder in chalk or use floor lines. Two steps per square.'), target: l('٦ مرات ذهابًا وإيابًا', '6 times there and back'), minutes: 8 },
+  { id: 'd-core', title: l('تمارين الجذع', 'Core circuit'), focus: 'physical', howTo: l('بلانك أمامي وجانبي مع ثبات الظهر.', 'Front and side planks with a straight back.'), target: l('٣ جولات × ٣٠ ثانية لكل وضع', '3 rounds × 30 s per position'), minutes: 10 },
+  { id: 'd-target', title: l('تسديد على هدف صغير', 'Small-target finishing'), focus: 'finishing', howTo: l('ضع هدفًا صغيرًا (كرسي أو حقيبتين) وسدّد من ٨ أمتار بباطن القدم.', 'Set a small goal (a chair or two bags) and shoot from 8 m with the inside of the foot.'), target: l('١٥ إصابة من ٢٥ تسديدة', '15 hits from 25 shots'), minutes: 12 },
+  { id: 'd-juggle', title: l('تنطيط الكرة', 'Keepy-uppy'), focus: 'technique', howTo: l('نطّط الكرة بالقدمين والفخذين دون أن تلمس الأرض.', 'Juggle with feet and thighs without letting it touch the ground.'), target: l('حاول تحطيم رقمك الشخصي', 'Try to beat your personal best'), minutes: 8 },
+  { id: 'd-shuffle', title: l('خطوات دفاعية جانبية', 'Defensive shuffle'), focus: 'defending', howTo: l('قمعان على بعد ٤ أمتار. تحرك جانبيًا وأنت منخفض دون تقاطع القدمين.', 'Two cones 4 m apart. Shuffle sideways, low, without crossing your feet.'), target: l('٦ جولات × ٢٠ ثانية', '6 rounds × 20 s'), minutes: 8 },
+]
+
+/** Seed assignments: one awaiting review, one reviewed, one just assigned; plus the guardian persona's younger child. */
+const drillAssignments: DrillAssignment[] = [
+  { id: 'da-1', drillId: 'd-scan', playerId: 'p-faisal', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-24', dueOn: '2026-11-30', reason: l('من ملاحظة ٢٤ نوفمبر: «تحسن ملحوظ، نكمل على رفع الرأس قبل التمرير».', 'From the 24 Nov note: “clear progress, keep scanning before passing”.'), status: 'submitted', submission: { at: '2026-11-28', fileName: 'fares_scan_drill.mp4', sizeMb: 86 } },
+  { id: 'da-2', drillId: 'd-firsttouch', playerId: 'p-hamad', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-18', dueOn: '2026-11-25', reason: l('أضعف مهارة في آخر تقييم: التحكم بالكرة.', 'Weakest skill at the last assessment: ball control.'), status: 'reviewed', submission: { at: '2026-11-23', fileName: 'hamza_first_touch.mp4', sizeMb: 64 }, review: { at: '2026-11-24', stars: 4, comment: 'استلام ممتاز بالقدم اليمنى، كرر نفس التمرين بالقدم اليسرى الأسبوع القادم.' } },
+  { id: 'da-3', drillId: 'd-core', playerId: 'p-yousef', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-27', dueOn: '2026-12-04', reason: l('من ملاحظة ١٨ نوفمبر: «يحتاج لبرنامج قوة للجزء العلوي».', 'From the 18 Nov note: “needs an upper-body strength programme”.'), status: 'assigned' },
+  { id: 'da-4', drillId: 'd-weakfoot', playerId: 'p-rayan', assignedBy: l('ك. عادل فوزي', 'Coach Adel Fawzy'), assignedAt: '2026-11-16', dueOn: '2026-11-23', reason: l('القدم اليسرى تحتاج ثقة أكبر في التمرير.', 'The left foot needs more confidence in passing.'), status: 'reviewed', submission: { at: '2026-11-21', fileName: 'yassin_weak_foot.mp4', sizeMb: 72 }, review: { at: '2026-11-22', stars: 5, comment: 'أفضل تمرين وصلني هذا الشهر — تركيز وثبات، استمر.' } },
+  { id: 'da-5', drillId: 'd-cones', playerId: 'p-rayan', assignedBy: l('ك. عادل فوزي', 'Coach Adel Fawzy'), assignedAt: '2026-11-26', dueOn: '2026-12-03', reason: l('الخطوة التالية بعد تمرين القدم الضعيفة: المراوغة بالقدمين.', 'Next step after the weak-foot drill: dribbling with both feet.'), status: 'assigned' },
+]
+
 export function createSeed(): AppState {
   // Deep-clone so resets never share references with the module constants.
   return structuredClone({
@@ -492,6 +518,8 @@ export function createSeed(): AppState {
     reports,
     organizations,
     coachNotes,
+    drills: DRILLS,
+    drillAssignments,
     experience: { playerOnboarded: false, goals: [], seenMoments: [], watchlist: [{ playerId: 'p-ziyad', remindOn: '2026-12-03' }], scoutNotes: { 'p-yousef': 'إنهاء هادئ داخل المنطقة، يحتاج متابعة في مباراة ضغط عالٍ.' } },
   } satisfies AppState)
 }

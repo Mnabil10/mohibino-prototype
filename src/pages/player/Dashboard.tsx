@@ -1,14 +1,15 @@
-import { ArrowRight, Award, ExternalLink, Medal, MessageSquareQuote, Play, Sparkles, Star, Trophy } from 'lucide-react'
+import { ArrowRight, Award, Dumbbell, ExternalLink, Medal, MessageSquareQuote, Sparkles, Star, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button, LinkButton, cn } from '../../components/ui/primitives'
 import { useToast } from '../../components/ui/feedback'
 import { JerseyBadge, JourneyRail, MatchdayTimeline, MissionCard, MomentumRing, ProgressStory, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
-import { HighlightReel } from '../../components/signature/talent'
+import { DrillCard, FamilyReel, drillSummary } from '../../components/signature/drills'
+import { EmptyState } from '../../components/ui/feedback'
 import { useSpotlightMoment } from '../../components/signature/moment'
 import { useI18n } from '../../lib/i18n'
 import { POSITION_LABEL } from '../../lib/seed'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
-import { ATTR_LABEL, developmentLevel, matchdayFor, playerMissions, scoutingReadiness, weeklyMomentum } from '../../lib/experience'
+import { ATTR_LABEL, developmentLevel, matchdayFor, playerMissions, weeklyMomentum } from '../../lib/experience'
 import type { Attributes } from '../../lib/types'
 
 /** Player Career Command Center — North Star #3 (and #9 at 390 px). */
@@ -22,25 +23,22 @@ export default function PlayerDashboardPage() {
   const academy = sel.academy(state, player.academyId)
   const team = sel.team(state, player.teamId)
   const level = developmentLevel(player)
-  const readiness = scoutingReadiness(state, player)
   const momentum = weeklyMomentum(state, player)
-  const missions = playerMissions(state, player)
+  const consentMission = playerMissions(state, player).find((m) => m.id === 'm-consent')
   const schedule = matchdayFor(state, player.teamId)
   const notes = state.coachNotes.filter((c) => c.playerId === player.id).sort((a, b) => b.date.localeCompare(a.date))
-  const video = player.videoIds.map((id) => sel.video(state, id)).find((v) => v?.status === 'published')
-  const reelClips = video ? state.clips.filter((c) => video.highlightClipIds.includes(c.id)) : []
-  const playersById = Object.fromEntries(state.players.map((p) => [p.id, p]))
   const first = tl(player.name).split(' ')[0]
   const live = player.status === 'active' && player.consent.profile
-  const interest = state.contactRequests.filter((c) => c.playerId === player.id)
+  const drills = sel.drillsOf(state, player.id)
+  const summary = drillSummary(drills)
+  const reel = sel.familyReel(state, player.id)
 
   const stages: RailStage[] = [
     { id: 'created', label: t('الأكاديمية أنشأت ملفك', 'Academy created your profile'), caption: d(player.joinedAt), state: 'done' },
     { id: 'consent', label: t('موافقة ولي الأمر', 'Guardian consent'), caption: player.consent.profile ? t('تمت', 'Granted') : t('بانتظار القرار', 'Awaiting decision'), state: player.consent.profile ? 'done' : 'current', locked: !player.consent.profile },
-    { id: 'eval', label: t('تقييم موثّق', 'Verified assessment'), caption: t(`${n(readiness.evaluations)} تقييم`, `${readiness.evaluations} on record`), state: readiness.evaluations > 0 ? 'done' : 'upcoming' },
-    { id: 'highlight', label: t('أول لحظة منشورة', 'First published moment'), caption: video ? t('على الشريط', 'On your reel') : t('بعد الموافقة', 'After consent'), state: video ? 'done' : player.consent.profile ? 'current' : 'upcoming' },
-    { id: 'ready', label: t('جاهز للكشّافين', 'Scouting ready'), caption: t(`${n(readiness.score)}٪`, `${readiness.score}%`), state: readiness.score >= 80 ? 'done' : video ? 'current' : 'upcoming' },
-    { id: 'discovered', label: t('اكتشاف عبر الأكاديمية', 'Discovered via academy'), caption: interest.length ? t('اهتمام كشّاف', 'Scout interest') : t('الهدف', 'The goal'), state: interest.length ? 'done' : 'upcoming' },
+    { id: 'reel', label: t('أول لقطة في ريل العائلة', 'First clip in the family reel'), caption: reel.length ? t(`${n(reel.length)} لقطة`, `${reel.length} clip(s)`) : t('بعد أول مباراة', 'After your first match'), state: reel.length ? 'done' : player.consent.profile ? 'current' : 'upcoming' },
+    { id: 'drill', label: t('أول تمرين قيّمه المدرب', 'First drill reviewed by your coach'), caption: summary.done ? t(`${n(summary.done)} تمرين`, `${summary.done} drill(s)`) : t('صوّر تمرينك', 'Film your drill'), state: summary.done ? 'done' : drills.length ? 'current' : 'upcoming' },
+    { id: 'month', label: t('تقدّم الشهر يصل لأسرتك', 'Monthly progress reaches your family'), caption: t('نهاية الشهر', 'End of month'), state: summary.done && reel.length ? 'current' : 'upcoming' },
   ]
 
   const replayLevel = () =>
@@ -64,8 +62,8 @@ export default function PlayerDashboardPage() {
           <Link to="/onboarding/player" className="group flex items-center gap-3 rounded-2xl border border-emerald/40 bg-emerald-soft p-3.5 sm:p-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald text-navy"><Sparkles className="size-5" aria-hidden /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-extrabold">{t('جهّز ملفك ليكون جاهزًا للكشّافين', 'Get your profile ready for scouts')}</span>
-              <span className="block text-[12.5px] text-ink-2">{t('٣ دقائق: هويتك الكروية، أهدافك، وأول لحظة لك.', '3 minutes: your football identity, your goals and your first moment.')}</span>
+              <span className="block text-[14px] font-extrabold">{t('جهّز ملفك ليتابعه مدربك', 'Set up your profile for your coach')}</span>
+              <span className="block text-[12.5px] text-ink-2">{t('٣ دقائق: هويتك الكروية والمهارتان اللتان تريد تحسينهما.', '3 minutes: your football identity and the two skills you want to improve.')}</span>
             </span>
             <ArrowRight className="size-5 shrink-0 text-emerald-ink transition-transform group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" aria-hidden />
           </Link>
@@ -75,36 +73,38 @@ export default function PlayerDashboardPage() {
           status={status}
           identity={<JerseyBadge number={player.jersey} name={player.name.en} hue={player.hue} />}
           eyebrow={t(`مركز مسيرتك · ${team?.ageGroup ?? ''} · ${academy?.short.ar ?? ''}`, `Career Command Center · ${team?.ageGroup ?? ''} · ${academy?.short.en ?? ''}`)}
-          title={live ? t(`${first}، أنت تحت الأضواء`, `${first}, you’re in the spotlight`) : t(`${first}، مسرحك يُجهَّز`, `${first}, your stage is being prepared`)}
+          title={live ? t(`${first}، هذا تقدّمك`, `${first}, here’s your progress`) : t(`${first}، ملفك ينتظر موافقة ولي أمرك`, `${first}, your profile is waiting for your guardian`)}
           subtitle={`${tl(POSITION_LABEL[player.position])} · ${tl(level.level.name)} — ${tl(level.level.meaning)}`}
           objective={level.next ? { label: t('هدفك الحالي', 'Your current objective'), title: t(`الوصول إلى «${level.next.name.ar}» — باقي ${n(level.pointsToNext)} نقطة`, `Reach “${level.next.name.en}” — ${n(level.pointsToNext)} pts to go`), cta: <LinkButton to="/player/achievements" size="sm" variant="outline-light" iconEnd={ArrowRight}>{t('كيف أصل؟', 'How do I get there?')}</LinkButton> } : undefined}
           stats={[
             { label: t('مستوى التطور', 'Development level'), value: tl(level.level.name), hint: level.next ? t(`${n(level.pointsToNext)} نقطة للمستوى التالي`, `${n(level.pointsToNext)} pts to next level`) : undefined },
             { label: t('تقييم مركزك', 'Position rating'), value: <>{n(level.rating)} <span className="text-[12px] text-emerald-ink">+{n(level.seasonGain)}</span></>, hint: t('منذ بداية الموسم', 'since season start') },
-            { label: t('جاهزية الكشّافين', 'Scouting readiness'), value: `${n(readiness.score)}%`, hint: readiness.next ? tl(readiness.next.label) : t('مكتملة', 'Complete') },
+            { label: t('تمارين البيت', 'Home drills'), value: summary.total ? `${n(summary.done)} / ${n(summary.total)}` : '—', hint: summary.avg ? t(`متوسط تقييم المدرب ${n(summary.avg)} من ٥`, `coach average ${summary.avg} of 5`) : t('من مدربك', 'from your coach') },
             { label: t('المباراة القادمة', 'Next match'), value: d(schedule[schedule.length - 1].date), hint: tl(schedule[schedule.length - 1].title) },
           ]}
-          actions={<LinkButton to={`/p/${player.id}`} variant="outline-light" size="sm" icon={ExternalLink}>{live ? t('جواز موهبتي العام', 'My public Talent Passport') : t('معاينة جواز موهبتي', 'Preview my Talent Passport')}</LinkButton>}
+          actions={<LinkButton to={`/p/${player.id}`} variant="outline-light" size="sm" icon={ExternalLink}>{t('ملفي كما تراه أسرتي', 'My file as my family sees it')}</LinkButton>}
           aside={<MomentumRing status={status} score={momentum.score} delta={momentum.delta} segments={momentum.segments} size={168} showLegend={false} onDark />}
         />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0 space-y-6">
-            {/* Missions */}
-            <section aria-labelledby="missions-h">
-              <div className="mb-3 flex items-end justify-between gap-3">
-                <div>
-                  <h2 id="missions-h" className="text-[18px] font-extrabold">{t('مهامك هذا الأسبوع', 'Your missions this week')}</h2>
-                  <p className="text-[12.5px] text-ink-2">{t('كل مهمة مرتبطة بسلوك كروي حقيقي — لا نقاط مقابل النقرات.', 'Every mission is real football behaviour — no points for clicks.')}</p>
-                </div>
+            {/* Home drills from the coach */}
+            <section aria-labelledby="drills-h">
+              <div className="mb-3">
+                <h2 id="drills-h" className="text-[18px] font-extrabold">{t('تمارين من مدربك', 'Drills from your coach')}</h2>
+                <p className="text-[12.5px] text-ink-2">{t('صوّر نفسك بالموبايل وارفع الفيديو — يراه مدربك وأسرتك فقط.', 'Film yourself on your phone and upload — only your coach and your family see it.')}</p>
               </div>
-              <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 xl:grid-cols-3">
-                {missions.map((m, i) => (
-                  <li key={m.id} className="w-[80%] shrink-0 snap-start sm:w-[60%] md:w-auto">
-                    <MissionCard mission={m} primary={i === 0} status={status} onAction={m.waiting ? remind : undefined} />
-                  </li>
-                ))}
-              </ul>
+              {consentMission ? (
+                <div className="max-w-md"><MissionCard mission={consentMission} primary status={status} onAction={remind} /></div>
+              ) : drills.length === 0 ? (
+                <div className="panel"><EmptyState compact icon={Dumbbell} title={t('لا تمارين الآن', 'No drills right now')} body={t('عندما يعطيك مدربك تمرينًا يظهر هنا مع سبب اختياره.', 'When your coach sets a drill it appears here with the reason they chose it.')} /></div>
+              ) : (
+                <ul className="grid gap-3 md:grid-cols-2">
+                  {drills.map((a) => (
+                    <li key={a.id}><DrillCard assignment={a} to={`/player/drills/${a.id}`} className="h-full" /></li>
+                  ))}
+                </ul>
+              )}
             </section>
 
             {/* Mobile schedule strip */}
@@ -113,19 +113,12 @@ export default function PlayerDashboardPage() {
               <MatchdayTimeline items={schedule} status={status} variant="strip" />
             </section>
 
-            <StageSection id="journey-h" kicker={t('من النفق إلى الأضواء', 'From the tunnel to the spotlight')} title={t('رحلتك نحو الاكتشاف', 'Your road to discovery')} meaning={t('كل مرحلة تفتح بابًا جديدًا. الاكتشاف يتم دائمًا عبر أكاديميتك وبموافقة أسرتك.', 'Each stage opens a new door. Discovery always happens through your academy with your family’s consent.')}>
-              <JourneyRail status={status} stages={stages} label={t('رحلتك نحو الاكتشاف', 'Your road to discovery')} />
+            <StageSection id="journey-h" kicker={t('خطوة بخطوة', 'Step by step')} title={t('رحلة تطوّرك', 'Your development journey')} meaning={t('كل خطوة تبدأ بموافقة أسرتك وتنتهي بتقدّم تراه أسرتك.', 'Every step starts with your family’s consent and ends with progress your family sees.')}>
+              <JourneyRail status={status} stages={stages} label={t('رحلة تطوّرك', 'Your development journey')} />
             </StageSection>
 
-            <StageSection id="reel-h" kicker={t('شريط اللقطات', 'Highlight Reel')} title={t('لحظاتك الموثّقة', 'Your verified moments')} meaning={t('لقطات اعتمدها مدربك وتُعرض للكشّافين بعد موافقة ولي الأمر.', 'Clips your coach approved; shown to scouts after guardian consent.')} action={<LinkButton to="/player/videos" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('الشريط كاملًا', 'Full reel')}</LinkButton>}>
-              <HighlightReel
-                status={status}
-                video={video}
-                clips={reelClips}
-                playersById={playersById}
-                focusPlayerId={player.id}
-                emptyAction={<LinkButton to="/player/videos" size="sm" icon={Play}>{t('أضف لحظة تُظهر موهبتك', 'Add a moment that shows your talent')}</LinkButton>}
-              />
+            <StageSection id="reel-h" kicker={t('ريل العائلة', 'Family reel')} title={t('لقطاتك من المباريات', 'Your match clips')} meaning={t('لقطات اعتمدها مدربك. خاصة بك وبأسرتك وأكاديميتك.', 'Clips your coach approved. Private to you, your family and your academy.')} action={<LinkButton to="/player/videos" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('كل اللقطات', 'All clips')}</LinkButton>}>
+              <FamilyReel playerId={player.id} />
             </StageSection>
 
             <div className="grid gap-6 xl:grid-cols-2">
@@ -169,30 +162,13 @@ export default function PlayerDashboardPage() {
           </div>
 
           {/* Right column */}
-          <aside className="min-w-0 space-y-6" aria-label={t('أسبوعك وجاهزيتك', 'Your week and readiness')}>
+          <aside className="min-w-0 space-y-6" aria-label={t('أسبوعك وإنجازاتك', 'Your week and achievements')}>
             <StageSection id="week-h" className="hidden lg:block" kicker={t('جدول المباريات', 'Matchday')} title={t('أسبوعك في الملعب', 'Your week on the pitch')}>
               <MatchdayTimeline items={schedule} status={status} />
             </StageSection>
 
             <StageSection id="momentum-h" kicker={t('زخم الأسبوع', 'Weekly momentum')} title={t('ما الذي يبني زخمك؟', 'What builds your momentum?')} meaning={t('يُحسب من الحضور والتقييم والأدلة ودقائق اللعب فقط.', 'Built only from attendance, assessment, evidence and minutes played.')}>
               <MomentumRing status={status} score={momentum.score} delta={momentum.delta} segments={momentum.segments} size={132} />
-            </StageSection>
-
-            <StageSection id="ready-h" kicker={t('جاهزية الكشّافين', 'Scouting readiness')} title={t(`${n(readiness.score)}٪ جاهز للكشّافين`, `${readiness.score}% scouting ready`)} meaning={t('ما ينقص ملفك ومن يملك الخطوة.', 'What your profile is missing and who owns the step.')}>
-              <div className="mb-3 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={readiness.score} aria-valuemin={0} aria-valuemax={100} aria-label={t('جاهزية الكشّافين', 'Scouting readiness')}>
-                <div className="sweep h-full rounded-full bg-gradient-to-r from-emerald to-gold rtl:bg-gradient-to-l" style={{ width: `${readiness.score}%` }} />
-              </div>
-              <ul className="space-y-2">
-                {readiness.items.map((it) => (
-                  <li key={it.id} className="flex items-start gap-2.5">
-                    <span className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-black', it.done ? 'bg-emerald text-navy' : 'border border-line-strong text-ink-3')} aria-hidden>{it.done ? '✓' : ''}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className={cn('text-[13px] font-bold', it.done && 'text-ink-2 line-through decoration-line-strong')}>{tl(it.label)} <span className="text-[11px] font-extrabold text-gold-ink num">+{n(it.weight)}%</span></p>
-                      {!it.done && <p className="text-[11.5px] text-ink-3">{tl(it.hint)}</p>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
             </StageSection>
 
             <StageSection id="ach-h" kicker={t('لحظات المسيرة', 'Career moments')} title={t('إنجازاتك', 'Your achievements')} action={<Button size="sm" variant="ghost" icon={Sparkles} onClick={replayLevel}>{t('استعد اللحظة', 'Replay moment')}</Button>}>

@@ -5,6 +5,7 @@ import { Callout, Modal, useToast } from '../../components/ui/feedback'
 import { SimulatedYouTube, VideoThumb, fmtTime } from '../../components/ui/domain'
 import { JourneyRail, MeaningStat, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
 import { HighlightReel } from '../../components/signature/talent'
+import { FamilyReel } from '../../components/signature/drills'
 import { useI18n } from '../../lib/i18n'
 import { CLIP_KIND_LABEL } from '../../lib/seed'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
@@ -38,6 +39,7 @@ export default function PlayerVideosPage() {
   const onReel = approved.filter((c) => publishedClipIds.has(c.id))
   const consentPublishing = player.consent.profile && player.consent.publishing
   const views = published.reduce((s, v) => s + (v.views ?? 0), 0)
+  const familyClips = sel.familyReel(state, player.id)
 
   const byVideo = myClips.reduce<Record<string, Clip[]>>((acc, c) => ((acc[c.videoId] ??= []).push(c), acc), {})
 
@@ -47,16 +49,16 @@ export default function PlayerVideosPage() {
       : c.status === 'suggested'
         ? ['gold', t('اقترحه الذكاء الاصطناعي — بانتظار المدرب', 'AI suggestion — awaiting coach'), Sparkles]
         : publishedClipIds.has(c.id)
-          ? ['emerald', t('منشور على شريطك', 'Published on your reel'), Eye]
-          : consentPublishing
-            ? ['ok', t('اعتمده المدرب — جاهز للنشر', 'Coach approved — ready to publish'), CheckCircle2]
-            : ['warn', t('اعتمده المدرب — بانتظار موافقة النشر', 'Coach approved — awaiting publishing consent'), Lock]
+          ? ['emerald', t('في ريل العائلة · منشور للعامة', 'In the family reel · public'), Eye]
+          : player.consent.profile
+            ? ['ok', t('اعتمده المدرب — في ريل العائلة', 'Coach approved — in the family reel'), CheckCircle2]
+            : ['warn', t('اعتمده المدرب — بانتظار موافقة ولي الأمر', 'Coach approved — awaiting guardian consent'), Lock]
 
   const stages: RailStage[] = [
     { id: 'ai', label: t('الذكاء الاصطناعي يقترح', 'AI suggests'), caption: t(`${n(myClips.length)} لقطة فيها أنت`, `${myClips.length} clips with you`), state: myClips.length ? 'done' : 'current' },
     { id: 'coach', label: t('المدرب يعتمد', 'Coach approves'), caption: t(`${n(approved.length)} معتمدة · ${n(suggested.length)} بانتظاره`, `${approved.length} approved · ${suggested.length} waiting`), state: approved.length ? 'done' : myClips.length ? 'current' : 'upcoming' },
-    { id: 'consent', label: t('ولي الأمر يوافق على النشر', 'Guardian consents to publish'), caption: consentPublishing ? t('تمت الموافقة', 'Granted') : t('لم تُمنح بعد', 'Not granted yet'), state: consentPublishing ? 'done' : approved.length ? 'current' : 'upcoming', locked: !consentPublishing },
-    { id: 'published', label: t('على شريطك', 'On your reel'), caption: t(`${n(onReel.length)} لحظة منشورة`, `${onReel.length} published moments`), state: onReel.length ? 'done' : consentPublishing && approved.length ? 'current' : 'upcoming' },
+    { id: 'family', label: t('ريل العائلة', 'Family reel'), caption: t(`${n(familyClips.length)} لقطة خاصة`, `${familyClips.length} private clips`), state: familyClips.length ? 'done' : approved.length ? 'current' : 'upcoming', locked: !player.consent.profile },
+    { id: 'published', label: t('نشر عام (اختياري)', 'Public (optional)'), caption: consentPublishing ? t(`${n(onReel.length)} لحظة منشورة`, `${onReel.length} published moments`) : t('بموافقة ولي الأمر فقط', 'Only with guardian consent'), state: onReel.length ? 'done' : 'upcoming', locked: !consentPublishing },
   ]
 
   // Matches the player can flag a moment from: recent team videos + the next fixture.
@@ -90,27 +92,31 @@ export default function PlayerVideosPage() {
         <SpotlightHero
           compact
           status={status}
-          eyebrow={t(`شريط اللقطات · ${team?.ageGroup ?? ''}`, `Highlight Reel · ${team?.ageGroup ?? ''}`)}
+          eyebrow={t(`ريل العائلة · ${team?.ageGroup ?? ''}`, `Family reel · ${team?.ageGroup ?? ''}`)}
           title={t('قصتك الكروية في لحظات', 'Your football story in moments')}
-          subtitle={t('كل لقطة هنا من مباراة حقيقية: يقترحها الذكاء الاصطناعي، يعتمدها مدربك، ولا تُنشر إلا بموافقة ولي أمرك.', 'Every clip here comes from a real match: AI suggests it, your coach approves it, and it is only published with your guardian’s consent.')}
+          subtitle={t('كل لقطة هنا من مباراة حقيقية: يقترحها الذكاء الاصطناعي ويعتمدها مدربك، فتدخل ريل عائلتك الخاص. النشر العام اختياري وبموافقة ولي أمرك فقط.', 'Every clip here comes from a real match: AI suggests it and your coach approves it, so it joins your private family reel. Public publishing is optional and only with your guardian’s consent.')}
           stats={[
-            { label: t('لحظات على شريطك', 'Moments on your reel'), value: n(onReel.length), hint: t('يراها الكشّافون المصرّح لهم', 'visible to permitted scouts') },
+            { label: t('في ريل العائلة', 'In the family reel'), value: n(familyClips.length), hint: t('خاص بك وبأسرتك وأكاديميتك', 'private to you, your family and academy') },
             { label: t('اعتمدها المدرب', 'Coach approved'), value: n(approved.length), hint: t('أدلة موثّقة على مهاراتك', 'verified proof of your skills') },
             { label: t('بانتظار المدرب', 'Awaiting coach'), value: n(suggested.length), hint: t('اقتراحات الذكاء الاصطناعي', 'AI suggestions') },
-            { label: t('مشاهدات الملخصات', 'Highlight views'), value: n(views), hint: t('على يوتيوب (محاكاة)', 'on YouTube (simulated)') },
+            { label: t('منشورة للعامة', 'Public'), value: n(onReel.length), hint: views ? t(`${n(views)} مشاهدة (محاكاة)`, `${views} views (simulated)`) : t('اختياري', 'optional') },
           ]}
           actions={addButton}
         />
 
         {!consentPublishing && (
-          <Callout tone="warn" icon={Lock} title={t('لقطاتك تُراجع، لكنها لا تُنشر بعد', 'Your clips are being reviewed, but not published yet')}>
-            {t('يستطيع مدربك مراجعة واعتماد اللقطات التي تظهر فيها، لكن لا شيء يُنشر على شريطك أو يظهر للكشّافين قبل أن يوافق ولي أمرك على النشر.', 'Your coach can review and approve clips you appear in, but nothing is published on your reel or shown to scouts until your guardian consents to publishing.')}
+          <Callout tone="info" icon={Lock} title={t('لقطاتك خاصة بعائلتك', 'Your clips stay with your family')}>
+            {t('اللقطات التي يعتمدها مدربك تدخل ريل العائلة الخاص. لا شيء يُنشر للعامة أو يظهر للكشّافين إلا إذا وافق ولي أمرك على النشر.', 'Clips your coach approves go into your private family reel. Nothing is made public or shown to scouts unless your guardian consents to publishing.')}
           </Callout>
         )}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
-            <StageSection id="reel-h" kicker={t('الشريط', 'The reel')} title={reelVideo ? tl(reelVideo.highlightTitle ?? reelVideo.title) : t('شريطك المنشور', 'Your published reel')} meaning={t('اختر لحظة لتشاهدها مع سياقها: نوعها، توقيتها، وملاحظة المدرب.', 'Pick a moment to see it with its context: type, timing and the coach’s note.')}>
+            <StageSection id="family-h" kicker={t('خاص', 'Private')} title={t('ريل العائلة', 'Family reel')} meaning={t('لقطات اعتمدها مدربك من آخر مباراة — تراها أنت وأسرتك وأكاديميتك فقط.', 'Clips your coach approved from the latest match — only you, your family and your academy see them.')}>
+              <FamilyReel playerId={player.id} emptyAction={addButton} />
+            </StageSection>
+
+            <StageSection id="reel-h" kicker={t('نشر عام — اختياري', 'Public — optional')} title={reelVideo ? tl(reelVideo.highlightTitle ?? reelVideo.title) : t('ملخصك المنشور', 'Your published highlight')} meaning={t('اختر لحظة لتشاهدها مع سياقها: نوعها، توقيتها، وملاحظة المدرب.', 'Pick a moment to see it with its context: type, timing and the coach’s note.')}>
               <HighlightReel
                 status={status}
                 video={reelVideo}
@@ -132,7 +138,7 @@ export default function PlayerVideosPage() {
               )}
             </StageSection>
 
-            <StageSection id="pipe-h" kicker={t('من الملعب إلى الشريط', 'From the pitch to your reel')} title={t('كيف تصل لحظتك إلى الكشّافين', 'How your moment reaches scouts')} meaning={t('أربع محطات، ولكل محطة صاحب قرار.', 'Four stations, each with its own decision-maker.')}>
+            <StageSection id="pipe-h" kicker={t('من الملعب إلى الشريط', 'From the pitch to your reel')} title={t('كيف تصل لحظتك إلى ريلك', 'How your moment reaches your reel')} meaning={t('أربع محطات، ولكل محطة صاحب قرار.', 'Four stations, each with its own decision-maker.')}>
               <JourneyRail status={status} stages={stages} label={t('مسار نشر اللحظات', 'Moment publishing path')} />
             </StageSection>
 

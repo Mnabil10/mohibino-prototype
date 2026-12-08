@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import { Activity, ArrowRight, BadgeCheck, Clapperboard, Cpu, ExternalLink, Inbox, MailCheck, Medal, NotebookPen, Scissors, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react'
-import { LinkButton, cn } from '../../components/ui/primitives'
+import { Activity, ArrowRight, BadgeCheck, Clapperboard, Cpu, Dumbbell, ExternalLink, Film, HeartHandshake, Inbox, MailCheck, Medal, NotebookPen, Scissors, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react'
+import { LinkButton, ProgressBar, cn } from '../../components/ui/primitives'
 import { Timeline } from '../../components/ui/data'
 import { JourneyRail, MeaningStat, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
 import { l, useI18n, type L } from '../../lib/i18n'
@@ -9,7 +9,7 @@ import { talentFunnel, teamHealth } from '../../lib/experience'
 import type { ContactStatus } from '../../lib/types'
 
 const SEED_TEAMS = ['t-u13', 't-u15', 't-u17', 't-sahel-u17', 't-suqoor-u17']
-const SEED_VIDEOS = ['v-final', 'v-train', 'v-friendly', 'v-sahel', 'v-suqoor']
+const SEED_VIDEOS = ['v-final', 'v-train', 'v-friendly', 'v-u13', 'v-sahel', 'v-suqoor']
 
 /** Where each funnel stage is moved forward. */
 const FUNNEL_LINK: Record<string, { to: string; cta: L }> = {
@@ -57,8 +57,14 @@ export default function AcademyDashboardPage() {
   const avgAttendance = health.length ? Math.round(health.reduce((s, h) => s + h.attendance, 0) / health.length) : 0
   const avgRetention = health.length ? Math.round(health.reduce((s, h) => s + h.retention, 0) / health.length) : 0
   const aiPct = org ? Math.round((org.aiMinutesUsed / Math.max(1, org.aiMinutesQuota)) * 100) : 0
-  const discoverable = funnel.find((f) => f.id === 'discoverable')?.value ?? 0
-  const trials = funnel.find((f) => f.id === 'trial')?.value ?? 0
+  const consented = players.filter((p) => p.consent.profile)
+  const families = new Set(players.map((p) => p.guardianId)).size
+  const consentedFamilies = new Set(consented.map((p) => p.guardianId)).size
+  const withPublishing = players.filter((p) => p.consent.publishing).length
+  const playerIds = new Set(players.map((p) => p.id))
+  const academyDrills = state.drillAssignments.filter((a) => playerIds.has(a.playerId) && a.status !== 'withdrawn')
+  const drillsReviewed = academyDrills.filter((a) => a.status === 'reviewed').length
+  const withReel = consented.filter((p) => sel.familyReel(state, p.id).length > 0).length
 
   // Primary demo journey (academy-side steps) — kept as a Journey Rail.
   const steps = [
@@ -66,9 +72,10 @@ export default function AcademyDashboardPage() {
     { id: 'team', label: t('فريق جديد', 'New team'), done: state.teams.some((x) => !SEED_TEAMS.includes(x.id)), to: '/academy/teams' },
     { id: 'invite', label: t('دعوة سليم وأسرته', 'Invite Selim & family'), done: !!salman && salman.status !== 'draft', to: '/academy/invitations' },
     { id: 'consent', label: t('موافقة ولي الأمر', 'Guardian consent'), done: !!salman?.consent.profile, to: '/academy/invitations' },
-    { id: 'upload', label: t('رفع مباراة', 'Upload a match'), done: newVideos.length > 0, to: '/media/upload' },
+    { id: 'upload', label: t('المدرب يصوّر مباراة', 'Coach films a match'), done: newVideos.length > 0, to: '/coach/upload' },
     { id: 'review', label: t('مراجعة المدرب', 'Coach review'), done: newVideos.some((v) => !['processing', 'review'].includes(v.status)), to: '/coach/clips' },
-    { id: 'publish', label: t('نشر الملخص', 'Publish highlight'), done: (salman?.videoIds.length ?? 0) > 0, to: '/media/publish' },
+    { id: 'reel', label: t('ريل العائلة', 'Family reel'), done: !!salman && sel.familyReel(state, salman.id).length > 0, to: '/coach/clips' },
+    { id: 'drill', label: t('أول تمرين بيت', 'First home drill'), done: !!salman && sel.drillsOf(state, salman.id).length > 0, to: '/coach/drills' },
     { id: 'requests', label: t('طلبات الكشّافين', 'Scout requests'), done: openRequests.length === 0, to: '/academy/requests' },
   ]
   const firstOpen = steps.findIndex((s) => !s.done)
@@ -100,17 +107,17 @@ export default function AcademyDashboardPage() {
           }
           eyebrow={t(`مركز قيادة الأكاديمية · باقة ${academy?.plan === 'elite' ? 'النخبة' : academy?.plan === 'pro' ? 'الاحترافية' : 'البداية'}`, `Academy Command Center · ${academy?.plan ?? ''} plan`)}
           title={tl(academy?.name)}
-          subtitle={t(`${academy?.city.ar ?? ''} · تأسست ${academy?.founded ?? ''} · ${academy?.verified ? 'أكاديمية موثّقة' : 'بانتظار التوثيق'} — مصنع مواهب من التسجيل حتى الاكتشاف.`, `${academy?.city.en ?? ''} · founded ${academy?.founded ?? ''} · ${academy?.verified ? 'verified academy' : 'verification pending'} — a talent pipeline from registration to discovery.`)}
+          subtitle={t(`${academy?.city.ar ?? ''} · تأسست ${academy?.founded ?? ''} · ${academy?.verified ? 'أكاديمية موثّقة' : 'بانتظار التوثيق'} — نظام تطوير تثق به الأسر: موافقة واضحة، تمارين من المدرب، وتقدّم تراه كل شهر.`, `${academy?.city.en ?? ''} · founded ${academy?.founded ?? ''} · ${academy?.verified ? 'verified academy' : 'verification pending'} — a development system families trust: clear consent, coach drills and progress they see every month.`)}
           objective={{
             label: t('أولويتك الآن', 'Your priority now'),
             title: undecided.length ? t(`${n(undecided.length)} أسرة لم تحسم الموافقة بعد`, `${undecided.length} ${undecided.length === 1 ? "family" : "families"} still to decide on consent`) : nextStep ? nextStep.label : t('كل الدعوات محسومة', 'All invitations are decided'),
             cta: <LinkButton to={undecided.length ? '/academy/invitations' : nextStep?.to ?? '/academy/invitations'} size="sm" iconEnd={ArrowRight}>{t('تابع الآن', 'Follow up')}</LinkButton>,
           }}
           stats={[
-            { label: t('مواهب مسجّلة', 'Registered talent'), value: n(players.length), hint: t(`في ${n(health.length)} فرق`, `across ${health.length} teams`) },
-            { label: t('موافقة الأسر', 'Family consent'), value: `${n(consentRate)}%`, hint: t('ملفات يمكن تطويرها ونشرها', 'profiles you can develop & publish') },
-            { label: t('مرئيون للكشّافين', 'Discoverable'), value: n(discoverable), hint: t('في بحث الكشّافين الموثّقين', 'in verified scout search') },
-            { label: t('دعوات تجربة', 'Trial invitations'), value: n(trials), hint: t('نتائج المواهب هذا الموسم', 'talent outcomes this season') },
+            { label: t('أسر وافقت', 'Families consented'), value: `${n(consentedFamilies)}/${n(families)}`, hint: t('الأساس قبل أي تصوير', 'the basis before any filming') },
+            { label: t('لاعبون', 'Players'), value: n(players.length), hint: t(`في ${n(health.length)} فرق`, `across ${health.length} teams`) },
+            { label: t('تمارين بيت مُقيّمة', 'Home drills reviewed'), value: `${n(drillsReviewed)}/${n(academyDrills.length)}`, hint: t('تمارين أرسلها المدربون', 'drills sent by coaches') },
+            { label: t('أسر لديها ريل', 'Families with a reel'), value: n(withReel), hint: t('لقطات خاصة اعتمدها المدرب', 'private coach-approved clips') },
           ]}
           actions={
             <>
@@ -120,6 +127,17 @@ export default function AcademyDashboardPage() {
             </>
           }
         />
+
+        {/* Consent first — the trust story families buy into */}
+        <StageSection id="consent-h" kicker={t('الثقة أولًا', 'Trust first')} title={t(`${n(consentedFamilies)} من ${n(families)} أسر وافقت`, `${consentedFamilies} of ${families} families have consented`)} meaning={t('لا تصوير ولا لقطات ولا تمارين قبل موافقة ولي الأمر — والسحب يُزيل كل شيء فورًا.', 'No filming, clips or drills before the guardian consents — and withdrawal removes everything immediately.')} action={<LinkButton to="/academy/invitations" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('متتبع الموافقات', 'Consent tracker')}</LinkButton>}>
+          <ProgressBar value={consentedFamilies} max={Math.max(1, families)} label={t('نسبة الأسر الموافقة', 'Share of families consented')} />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <MeaningStat icon={HeartHandshake} tone="emerald" label={t('ملفات تطوير مفعّلة', 'Development profiles on')} value={`${n(consentRate)}%`} meaning={t(`${n(consented.length)} لاعب يمكن تقييمه وإرسال تمارين له`, `${consented.length} players can be assessed and sent drills`)} />
+            <MeaningStat icon={ShieldCheck} tone="gold" label={t('بانتظار قرار الأسرة', 'Awaiting the family')} value={n(pendingConsents.length + undecided.length)} meaning={t('طلبات ودعوات لم تُحسم بعد', 'requests and invitations not yet decided')} />
+            <MeaningStat icon={Film} tone="cyan" label={t('موافقة النشر العام', 'Public publishing consent')} value={n(withPublishing)} meaning={t('اختياري — الريل العائلي لا يحتاجها', 'optional — the family reel does not need it')} />
+            <MeaningStat icon={Dumbbell} tone="emerald" label={t('تمارين بيت مفتوحة', 'Open home drills')} value={n(academyDrills.length - drillsReviewed)} meaning={t('بانتظار تصوير اللاعب أو تقييم المدرب', 'waiting for the player’s video or the coach’s review')} />
+          </div>
+        </StageSection>
 
         {/* Talent funnel */}
         <StageSection id="funnel-h" kicker={t('مسار إنتاج المواهب', 'Talent production line')} title={t('من التسجيل إلى الاكتشاف', 'From registration to discovery')} meaning={t('كل مرحلة تشرح ما تعنيه، ومن أين تحرّكها للأمام.', 'Each stage says what it means and where you move it forward.')}>

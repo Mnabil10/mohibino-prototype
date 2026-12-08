@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { ArrowDown, ArrowRight, ArrowUp, FileDown, Plus, Star, Target, TrendingUp, UserRound } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Dumbbell, FileDown, Plus, ShieldAlert, Star, Target, TrendingUp, UserRound } from 'lucide-react'
 import { Badge, Button, Field, LinkButton, RadioGroup, Select, Textarea, cn } from '../../components/ui/primitives'
 import { EmptyState, Modal, useToast } from '../../components/ui/feedback'
 import { RadarChart } from '../../components/ui/data'
+import { DrillCard } from '../../components/signature/drills'
 import { JerseyBadge, MeaningStat, ProgressStory, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
@@ -41,6 +42,8 @@ export default function DevReportPage() {
   const notes = state.coachNotes.filter((c) => c.playerId === player.id).sort((a, b) => b.date.localeCompare(a.date))
   const catLabel: Record<CoachNote['category'], string> = { technical: t('فني', 'Technical'), tactical: t('تكتيكي', 'Tactical'), physical: t('بدني', 'Physical'), mental: t('ذهني', 'Mental') }
   const weakest = [...ATTR_KEYS].sort((a, b) => player.attributes[a] - player.attributes[b]).slice(0, 2)
+  const canDrill = sel.canReceiveDrill(state, player.id)
+  const drills = sel.drillsOf(state, player.id)
   const improved = ATTR_KEYS.filter((k) => player.attributes[k] > start[k]).length
 
   const save = () => {
@@ -124,11 +127,16 @@ export default function DevReportPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-          <StageSection id="goals-h" kicker={t('الربع القادم', 'Next quarter')} title={t('أهداف التطوير', 'Development goals')} meaning={t('أضعف مهارتين في مركزه، مع خطة قابلة للقياس.', 'The two weakest skills for his position, with a measurable plan.')}>
+          <StageSection id="goals-h" kicker={t('الربع القادم', 'Next quarter')} title={t('أهداف التطوير', 'Development goals')} meaning={t('أضعف مهارتين في مركزه — وتمرين بيت لكل هدف.', 'The two weakest skills for his position — and a home drill for each.')}>
             <ul className="space-y-2">
               {weakest.map((k) => (
                 <li key={k}>
-                  <MeaningStat icon={TrendingUp} tone="cyan" label={t(`رفع ${tl(ATTR_LABEL[k])}`, `Raise ${tl(ATTR_LABEL[k])}`)} value={<>{n(player.attributes[k])} <ArrowRight className="inline size-4 rtl:-scale-x-100" aria-hidden /> {n(Math.min(99, player.attributes[k] + 5))}</>} meaning={t('حصتان إضافيتان أسبوعيًا مع متابعة بالفيديو', 'Two extra sessions per week with video follow-up')} />
+                  <MeaningStat icon={TrendingUp} tone="cyan" label={t(`رفع ${tl(ATTR_LABEL[k])}`, `Raise ${tl(ATTR_LABEL[k])}`)} value={<>{n(player.attributes[k])} <ArrowRight className="inline size-4 rtl:-scale-x-100" aria-hidden /> {n(Math.min(99, player.attributes[k] + 5))}</>} meaning={t('تمرين بيت يصوّره اللاعب وتقيّمه أنت', 'A home drill the player films and you review')} />
+                  {canDrill ? (
+                    <LinkButton to={`/coach/drills?player=${player.id}&focus=${k}`} size="sm" variant="secondary" icon={Dumbbell} className="mt-1.5">{t('أعطِ تمرينًا لهذا الهدف', 'Set a drill for this goal')}</LinkButton>
+                  ) : (
+                    <p className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-warning-ink"><ShieldAlert className="size-3.5" aria-hidden />{t('التمارين بعد موافقة ولي الأمر على الملف', 'Drills unlock once the guardian consents to the profile')}</p>
+                  )}
                 </li>
               ))}
               <li>
@@ -136,6 +144,14 @@ export default function DevReportPage() {
               </li>
             </ul>
           </StageSection>
+
+          {drills.length > 0 && (
+            <StageSection id="drills-h" kicker={t('تمارين البيت', 'Home drills')} title={t('تمارينه الأخيرة', 'His recent drills')}>
+              <ul className="grid gap-3 md:grid-cols-2">
+                {drills.slice(0, 4).map((a) => <li key={a.id}><DrillCard assignment={a} audience="other" className="h-full" /></li>)}
+              </ul>
+            </StageSection>
+          )}
 
           <StageSection id="notes-h" kicker={t('داخلي', 'Internal')} title={t('ملاحظات المدرب', 'Coach notes')} meaning={t('ملاحظات داخلية لا تظهر للكشّافين.', 'Internal notes, never shown to scouts.')} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>}>
             {notes.length === 0 ? (

@@ -34,6 +34,7 @@ export default function AdminSafeguarding() {
     access: ['neutral', t('وصول', 'Access')],
     account: ['navy', t('حسابات', 'Account')],
     moderation: ['err', t('إشراف', 'Moderation')],
+    development: ['info', t('تطوير', 'Development')],
   }
   const filtered = state.audit.filter((a) => (!cat || a.category === cat) && (!q || [a.actor.ar, a.actor.en, a.action.ar, a.action.en, a.target.ar, a.target.en].some((s) => s.toLowerCase().includes(q.toLowerCase()))))
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE))
