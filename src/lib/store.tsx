@@ -33,6 +33,12 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
   const actorFor = (s: AppState): L => ROLES[s.role].persona
   const playerName = (s: AppState, id: string): L => s.players.find((p) => p.id === id)?.name ?? l('لاعب', 'Player')
   const patchPlayer = (s: AppState, id: string, fn: (p: Player) => Player) => s.players.map((p) => (p.id === id ? fn(p) : p))
+  /** Drops players from the Scout Lens once the guardian no longer lets scouts see them. */
+  const pruneCompare = (s: AppState): AppState => {
+    const visible = new Set(sel.discoverable(s).map((p) => p.id))
+    const compare = s.compare.filter((id) => visible.has(id))
+    return compare.length === s.compare.length ? s : { ...s, compare }
+  }
 
   return {
     reset: () => set(() => createSeed()),
@@ -142,7 +148,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
           visibility: decline ? p.visibility : scopes.scoutVisibility ? (p.visibility === 'private' ? 'scouts' : p.visibility) : 'private',
         }))
         const pn = playerName(s, req.playerId)
-        return {
+        return pruneCompare({
           ...s,
           players,
           consentRequests: s.consentRequests.map((r) => (r.id === requestId ? { ...r, status, scopes, respondedAt: nowIso() } : r)),
@@ -153,15 +159,30 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
             action: status === 'declined' ? l('رفض طلب الموافقة', 'Declined consent request') : l(`منح موافقة: ${[scopes.profile && 'الملف', scopes.publishing && 'النشر', scopes.scoutVisibility && 'الظهور للكشافين'].filter(Boolean).join('، ')}`, `Granted consent: ${[scopes.profile && 'profile', scopes.publishing && 'publishing', scopes.scoutVisibility && 'scout visibility'].filter(Boolean).join(', ')}`),
             target: pn,
           }),
-        }
+        })
       }),
 
+    /**
+     * Guardian privacy changes. Withdrawing scout visibility also takes the player out of the Scout Lens;
+     * withdrawing publishing consent hides every published highlight featuring the player from public pages
+     * (re-checked at read time by `sel.videoPublishable`).
+     */
     updatePrivacy: (playerId: string, patch: Partial<Pick<Player, 'visibility'>> & { consent?: Partial<Player['consent']> }) =>
-      set((s) => ({
-        ...s,
-        players: patchPlayer(s, playerId, (p) => ({ ...p, visibility: patch.visibility ?? p.visibility, consent: { ...p.consent, ...patch.consent, updatedAt: nowIso() } })),
-        audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('حدّث إعدادات الخصوصية', 'Updated privacy settings'), target: playerName(s, playerId) }),
-      })),
+      set((s) => {
+        const before = s.players.find((p) => p.id === playerId)
+        const players = patchPlayer(s, playerId, (p) => ({ ...p, visibility: patch.visibility ?? p.visibility, consent: { ...p.consent, ...patch.consent, updatedAt: nowIso() } }))
+        const withdrewPublishing = !!before?.consent.publishing && patch.consent?.publishing === false
+        const hidden = withdrewPublishing ? s.videos.filter((v) => v.status === 'published' && videoPlayerIds(s, v).includes(playerId)).length : 0
+        let entries = audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('حدّث إعدادات الخصوصية', 'Updated privacy settings'), target: playerName(s, playerId) })
+        if (hidden > 0) {
+          entries = audit({ ...s, audit: entries }, {
+            actor: actorFor(s), role: s.role, category: 'publish',
+            action: l(`سُحبت موافقة النشر — أُخفي ${hidden} من الملخصات المنشورة عن الصفحات العامة`, `Publishing consent withdrawn — ${hidden} published highlight(s) hidden from public pages`),
+            target: playerName(s, playerId),
+          })
+        }
+        return pruneCompare({ ...s, players, audit: entries })
+      }),
 
     completePlayerOnboarding: (playerId: string, patch: Partial<Player>, goals: AppState['experience']['goals']) =>
       set((s) => ({
@@ -223,22 +244,44 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         videos: s.videos.map((v) => (v.id === videoId ? { ...v, highlightClipIds: clipIds, highlightTitle: title, status: v.status === 'published' ? v.status : 'ready' } : v)),
         clips: s.clips.map((c) => (c.videoId === videoId ? { ...c, order: clipIds.includes(c.id) ? clipIds.indexOf(c.id) : 99 } : c)),
       })),
+    /** Removes every highlight clip that features one of `playerIds` (clears the publishing consent gate). */
+    removeHighlightPlayers: (videoId: string, playerIds: string[]) =>
+      set((s) => {
+        const v = s.videos.find((x) => x.id === videoId)
+        if (!v) return s
+        const drop = new Set(s.clips.filter((c) => v.highlightClipIds.includes(c.id) && c.playerIds.some((pid) => playerIds.includes(pid))).map((c) => c.id))
+        if (drop.size === 0) return s
+        return {
+          ...s,
+          videos: s.videos.map((x) => (x.id === videoId ? { ...x, highlightClipIds: x.highlightClipIds.filter((id) => !drop.has(id)) } : x)),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'publish', action: l(`أزال ${drop.size} لقطات للاعبين بلا موافقة نشر`, `Removed ${drop.size} clip(s) of players without publishing consent`), target: v.highlightTitle ?? v.title }),
+        }
+      }),
     publishVideo: (videoId: string, opts: { visibility: 'public' | 'unlisted'; attachPlayerIds: string[]; channel: string }) =>
       set((s) => {
         const v = s.videos.find((x) => x.id === videoId)
         if (!v) return s
+        // Consent gate: nothing goes on stage while it features a player without guardian publishing consent.
+        if (sel.publishBlockers(s, videoId).length > 0) return s
+        const cleared = new Set(s.players.filter((p) => p.consent.publishing).map((p) => p.id))
+        const attachPlayerIds = opts.attachPlayerIds.filter((id) => cleared.has(id))
         const youtubeId = `sim-${Math.random().toString(36).slice(2, 9)}`
         return {
           ...s,
-          videos: s.videos.map((x) => (x.id === videoId ? { ...x, status: 'published', youtubeId, youtubeVisibility: opts.visibility, publishedAt: nowIso(), attachedPlayerIds: opts.attachPlayerIds, views: 0 } : x)),
-          players: s.players.map((p) => (opts.attachPlayerIds.includes(p.id) && !p.videoIds.includes(videoId) ? { ...p, videoIds: [videoId, ...p.videoIds] } : p)),
+          videos: s.videos.map((x) => (x.id === videoId ? { ...x, status: 'published', youtubeId, youtubeVisibility: opts.visibility, publishedAt: nowIso(), attachedPlayerIds: attachPlayerIds, views: 0 } : x)),
+          players: s.players.map((p) => (attachPlayerIds.includes(p.id) && !p.videoIds.includes(videoId) ? { ...p, videoIds: [videoId, ...p.videoIds] } : p)),
           notifications: notify(s, { roles: ['player', 'guardian', 'academy_owner'], title: l('ملخص جديد على الملف', 'New highlight on profile'), body: v.highlightTitle ?? v.title, link: '/player/videos', tone: 'ok' }),
-          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'publish', action: l(`نشر على يوتيوب (محاكاة) وأرفق بـ ${opts.attachPlayerIds.length} ملفات`, `Published to YouTube (simulated), attached to ${opts.attachPlayerIds.length} profiles`), target: v.highlightTitle ?? v.title }),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'publish', action: l(`نشر على يوتيوب (محاكاة) وأرفق بـ ${attachPlayerIds.length} ملفات`, `Published to YouTube (simulated), attached to ${attachPlayerIds.length} profiles`), target: v.highlightTitle ?? v.title }),
         }
       }),
 
     toggleCompare: (playerId: string) =>
-      set((s) => ({ ...s, compare: s.compare.includes(playerId) ? s.compare.filter((x) => x !== playerId) : [...s.compare, playerId].slice(-3) })),
+      set((s) => {
+        if (s.compare.includes(playerId)) return { ...s, compare: s.compare.filter((x) => x !== playerId) }
+        // Only players a scout may currently discover can go under the lens.
+        if (!sel.discoverable(s).some((p) => p.id === playerId)) return s
+        return { ...s, compare: [...s.compare, playerId].slice(-3) }
+      }),
     clearCompare: () => set((s) => ({ ...s, compare: [] })),
     createShortlist: (name: L, playerIds: string[] = []): string => {
       const id = uid('sl')
@@ -397,6 +440,40 @@ export const sel = {
   myNotifications: (s: AppState) => s.notifications.filter((n) => n.roles.includes(s.role)),
   /** The guardian persona's children */
   myChildren: (s: AppState) => s.players.filter((p) => p.guardianId === 'g-abdullah'),
+  /**
+   * The player's own circle: the guardian of that child, the player's own account, or staff of the
+   * player's academy (the academy currently selected). Everyone else falls through to the public/scout tiers.
+   */
+  inCircle: (s: AppState, player: Player | undefined): boolean => {
+    if (!player) return false
+    if (s.role === 'guardian') return sel.myChildren(s).some((c) => c.id === player.id)
+    if (s.role === 'player') return player.id === JOURNEY_PLAYER_ID
+    if (ROLES[s.role].orgKind === 'academy') return sel.currentAcademyId(s) === player.academyId
+    return false
+  },
+  /** Scout Lens players, re-checked against current scout-visibility consent. */
+  comparePlayers: (s: AppState): Player[] => {
+    const visible = new Map(sel.discoverable(s).map((p) => [p.id, p]))
+    return s.compare.map((id) => visible.get(id)).filter((p): p is Player => !!p)
+  },
+  /** Players tagged in a highlight who lack guardian publishing consent — publishing is blocked while any remain. */
+  publishBlockers: (s: AppState, videoId: string): Player[] => {
+    const v = s.videos.find((x) => x.id === videoId)
+    if (!v) return []
+    const ids = new Set(s.clips.filter((c) => v.highlightClipIds.includes(c.id)).flatMap((c) => c.playerIds))
+    return s.players.filter((p) => ids.has(p.id) && !p.consent.publishing)
+  },
+  /** A published highlight may be shown publicly only while every featured or attached player keeps publishing consent. */
+  videoPublishable: (s: AppState, v: Video): boolean =>
+    v.status === 'published' && videoPlayerIds(s, v).every((id) => s.players.find((p) => p.id === id)?.consent.publishing ?? true),
+  /** Published highlights that may appear on public pages right now. */
+  publicVideos: (s: AppState): Video[] => s.videos.filter((v) => sel.videoPublishable(s, v)),
+}
+
+/** Everyone a video features: players tagged in its highlight clips plus the profiles it is attached to. */
+function videoPlayerIds(s: AppState, v: Video): string[] {
+  const tagged = s.clips.filter((c) => v.highlightClipIds.includes(c.id)).flatMap((c) => c.playerIds)
+  return [...new Set([...tagged, ...v.attachedPlayerIds])]
 }
 
 export const JOURNEY_PLAYER_ID = 'p-salman'

@@ -23,7 +23,8 @@ export default function ScoutCompare() {
   const { celebrate } = useSpotlightMoment()
   const [slPlayer, setSlPlayer] = useState<Player>()
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const all = state.compare.map((id) => sel.player(state, id)).filter((p): p is Player => !!p)
+  // Re-checked against current scout-visibility consent, like the shortlist lens.
+  const all = sel.comparePlayers(state)
   const players = all.slice(-LENS_MAX)
   const totalEvidence = players.reduce((s, p) => s + evidenceFor(state, p).count, 0)
 

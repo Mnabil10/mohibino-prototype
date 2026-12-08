@@ -29,6 +29,7 @@ function useMatrix(p: Player) {
     { label: t('الاسم', 'Name'), pub: pub ? 'teaser' : 'none', scouts: scouts ? 'full' : 'none', academy: 'full' },
     { label: t('المركز والأكاديمية ومستوى التطور', 'Position, academy & development level'), pub: pub ? 'full' : 'none', scouts: scouts ? 'full' : 'none', academy: 'full' },
     { label: t('المهارات والتقييمات والإمكانات', 'Skills, assessments & potential'), pub: 'none', scouts: scouts ? 'full' : 'none', academy: 'full' },
+    // Highlights are re-checked against publishing consent when shown (sel.videoPublishable): withdrawing it hides them publicly.
     { label: t('الملخصات المنشورة', 'Published highlights'), pub: pub && p.consent.publishing ? 'full' : 'none', scouts: scouts && p.consent.publishing ? 'full' : 'none', academy: 'full' },
     { label: t('ملاحظات المدرب التفصيلية', 'Detailed coach notes'), pub: 'none', scouts: 'none', academy: 'full' },
     { label: t('بيانات الاتصال بالأسرة', 'Family contact details'), pub: 'none', scouts: 'none', academy: 'full' },
@@ -135,7 +136,7 @@ export default function GuardianPrivacyPage() {
                       disabled={!p.consent.profile}
                       onChange={(v) => { actions.updatePrivacy(p.id, { consent: { publishing: v } }); saved() }}
                       label={t('نشر الملخصات', 'Publishing highlights')}
-                      description={t('نشر الملخصات المعتمدة على يوتيوب وموهبينو.', 'Publish approved highlights on YouTube and MOHIBINO.')}
+                      description={t('نشر الملخصات المعتمدة على يوتيوب وموهبينو. عند الإيقاف لا يُنشر أي ملخص جديد يظهر فيه ابنك، وتُخفى الملخصات المنشورة التي يظهر فيها عن الصفحات العامة.', 'Publish approved highlights on YouTube and MOHIBINO. Switching it off blocks any new highlight featuring your child and hides published ones featuring them from public pages.')}
                     />
                     <Toggle
                       checked={p.consent.scoutVisibility}
@@ -205,10 +206,10 @@ export default function GuardianPrivacyPage() {
           onClose={() => setWithdraw(false)}
           onConfirm={() => {
             actions.updatePrivacy(p.id, { visibility: 'private', consent: { profile: false, publishing: false, scoutVisibility: false } })
-            toast({ title: t('تم سحب كل الموافقات', 'All consent withdrawn'), body: t('سيُخفى الملف وتُزال الملخصات (محاكاة).', 'The profile will be hidden and highlights removed (simulated).'), tone: 'warn' })
+            toast({ title: t('تم سحب كل الموافقات', 'All consent withdrawn'), body: t('أُخفي الملف، وأُخفيت الملخصات المنشورة التي يظهر فيها عن الصفحات العامة.', 'The profile is hidden, and published highlights featuring your child are hidden from public pages.'), tone: 'warn' })
           }}
           title={t('سحب كل الموافقات؟', 'Withdraw all consent?')}
-          body={t(`سيُخفى ملف ${p.name.ar} عن الجميع، ولن تُنشر أي ملخصات جديدة، وستُبلَّغ الأكاديمية.`, `${p.name.en}'s profile will be hidden from everyone, no new highlights will be published, and the academy will be notified.`)}
+          body={t(`سيُخفى ملف ${p.name.ar} عن الجميع، وتُخفى الملخصات المنشورة التي يظهر فيها عن الصفحات العامة، ولن يُنشر أي ملخص جديد يظهر فيه، ويُسجَّل ذلك في سجل الأكاديمية.`, `${p.name.en}'s profile will be hidden from everyone, published highlights featuring them will be hidden from public pages, no new highlight featuring them can be published, and the change is recorded in the academy's audit log.`)}
           confirmLabel={t('سحب الموافقات', 'Withdraw consent')}
           tone="danger"
         />

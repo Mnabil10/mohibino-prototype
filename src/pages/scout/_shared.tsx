@@ -108,7 +108,7 @@ export function CompareTray() {
   const { state, actions } = useStore()
   const { t, tl } = useI18n()
   const navigate = useNavigate()
-  const players = state.compare.map((id) => state.players.find((p) => p.id === id)).filter((p): p is Player => !!p)
+  const players = sel.comparePlayers(state)
   if (!players.length) return null
   return (
     <div className="sticky bottom-28 z-30 mt-6 lg:bottom-4" role="region" aria-label={t('عدسة المقارنة', 'Comparison lens')}>

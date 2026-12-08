@@ -145,7 +145,7 @@ export default function Discover() {
   const [q, setQ] = useState('')
   const pub = sel.publicPlayers(state)
   const featured = pub.filter((p) => p.featured).concat(pub.filter((p) => !p.featured)).slice(0, 4)
-  const highlights = state.videos.filter((v) => v.status === 'published' && v.youtubeVisibility === 'public' && v.attachedPlayerIds.length > 0).slice(0, 3)
+  const highlights = sel.publicVideos(state).filter((v) => v.youtubeVisibility === 'public' && v.attachedPlayerIds.length > 0).slice(0, 3)
   const verified = state.academies.filter((a) => a.verified).length
 
   const submit = (e: FormEvent) => {
