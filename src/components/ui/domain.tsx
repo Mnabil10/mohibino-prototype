@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { BadgeCheck, Bell, Check, CheckCircle2, Circle, FileVideo, Loader2, Play, Sparkles, UploadCloud, Users } from 'lucide-react'
+import { BadgeCheck, Bell, Camera, Check, CheckCircle2, Circle, FileVideo, Loader2, Play, Smartphone, Sparkles, UploadCloud, Users } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
@@ -274,10 +274,15 @@ export function ComparisonTable({ players, academies }: { players: Player[]; aca
   )
 }
 
-export function FileUpload({ onFile, accept = 'video/*', hint }: { onFile: (f: { name: string; sizeMb: number }) => void; accept?: string; hint?: string }) {
+/**
+ * Video picker. `phone` mode leads with "Film now" (opens the phone camera via `capture`) and "From gallery";
+ * the default desktop mode is drag-and-drop. Files never leave the browser in the prototype.
+ */
+export function FileUpload({ onFile, accept = 'video/*', hint, phone, sample = { name: 'u15_match_full_2026-11-29.mp4', sizeMb: 3120 } }: { onFile: (f: { name: string; sizeMb: number }) => void; accept?: string; hint?: string; phone?: boolean; sample?: { name: string; sizeMb: number } }) {
   const { t } = useI18n()
   const [drag, setDrag] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
   const take = (file?: File) => file && onFile({ name: file.name, sizeMb: Math.max(1, Math.round(file.size / 1024 / 1024)) })
   return (
     <div
@@ -294,19 +299,25 @@ export function FileUpload({ onFile, accept = 'video/*', hint }: { onFile: (f: {
       className={cn('flex flex-col items-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors', drag ? 'border-cyan bg-cyan-soft' : 'border-line bg-inset/60')}
     >
       <span className="grid size-14 place-items-center rounded-2xl bg-navy text-emerald">
-        <UploadCloud className="size-7" aria-hidden />
+        {phone ? <Smartphone className="size-7" aria-hidden /> : <UploadCloud className="size-7" aria-hidden />}
       </span>
-      <p className="mt-4 text-[15px] font-extrabold">{t('اسحب ملف الفيديو وأفلته هنا', 'Drag and drop your video file here')}</p>
+      <p className="mt-4 text-[15px] font-extrabold">{phone ? t('صوّر الآن أو اختر فيديو من موبايلك', 'Film now or pick a video from your phone') : t('اسحب ملف الفيديو وأفلته هنا', 'Drag and drop your video file here')}</p>
       <p className="mt-1 text-[13px] text-ink-2">{hint ?? t('MP4 أو MOV حتى ٨ جيجابايت. الملف لا يُرفع فعليًا في النموذج.', 'MP4 or MOV up to 8 GB. Files are not actually uploaded in the prototype.')}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => input.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white hover:bg-navy-2">
-          <FileVideo className="size-4" aria-hidden /> {t('اختيار ملف', 'Choose file')}
+        {phone && (
+          <button type="button" onClick={() => camera.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald px-4 text-sm font-extrabold text-navy hover:brightness-105">
+            <Camera className="size-4" aria-hidden /> {t('صوّر الآن', 'Film now')}
+          </button>
+        )}
+        <button type="button" onClick={() => input.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white hover:bg-navy-2">
+          <FileVideo className="size-4" aria-hidden /> {phone ? t('من المعرض', 'From gallery') : t('اختيار ملف', 'Choose file')}
         </button>
-        <button type="button" onClick={() => onFile({ name: 'u15_match_full_2026-11-29.mp4', sizeMb: 3120 })} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:bg-surface-2">
+        <button type="button" onClick={() => onFile(sample)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:bg-surface-2">
           <Sparkles className="size-4" aria-hidden /> {t('استخدام ملف تجريبي', 'Use sample file')}
         </button>
       </div>
       <input ref={input} type="file" accept={accept} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => take(e.target.files?.[0])} />
+      {phone && <input ref={camera} type="file" accept={accept} capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => take(e.target.files?.[0])} />}
     </div>
   )
 }
@@ -349,7 +360,7 @@ export function AiProgress({ progress }: { progress: number }) {
   )
 }
 
-const clipColor: Record<Clip['status'], string> = { suggested: 'bg-gold', approved: 'bg-emerald', rejected: 'bg-error/60' }
+const clipColor: Record<Clip['status'], string> = { suggested: 'bg-gold', approved: 'bg-emerald', rejected: 'bg-error/60', withdrawn: 'bg-ink-3/40' }
 
 /** Horizontal match timeline with clip markers. Always LTR (time flows left to right). */
 export function VideoTimeline({ duration, clips, selectedId, onSelect }: { duration: number; clips: Clip[]; selectedId?: string; onSelect?: (id: string) => void }) {

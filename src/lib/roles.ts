@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Building2, Users, UserRound, MailCheck, ShieldCheck, LayoutDashboard, MapPin, Activity, FileBarChart, Scissors,
-  NotebookPen, Clapperboard, Upload, Film, Send, UserCircle, Trophy, PlaySquare, ShieldHalf, Eye, Search, GitCompare,
+  NotebookPen, Clapperboard, Upload, Film, Smartphone, Dumbbell, Send, UserCircle, Trophy, PlaySquare, ShieldHalf, Eye, Search, GitCompare,
   ListChecks, MessageSquareShare, CalendarRange, Settings2, Star, Globe, CreditCard, ScrollText, LifeBuoy, Inbox,
 } from 'lucide-react'
 import { l, type L } from './i18n'
@@ -49,7 +49,9 @@ const coachNav: NavItem[] = [
   { to: '/coach', label: l('مركز التدريب', 'Training Command Center'), icon: LayoutDashboard, end: true },
   { to: '/coach/performance', label: l('قصة الفريق', 'Team progress'), icon: Activity },
   { to: '/coach/players/p-salman/report', label: l('تقرير تطور لاعب', 'Development report'), icon: FileBarChart },
-  { to: '/coach/clips', label: l('قائمة التقييم', 'Evaluation queue'), icon: Scissors },
+  { to: '/coach/upload', label: l('صوّر وارفع مباراة', 'Film & upload a match'), icon: Smartphone },
+  { to: '/coach/clips', label: l('مراجعة اللقطات', 'Clip review'), icon: Scissors },
+  { to: '/coach/drills', label: l('تمارين البيت', 'Home drills'), icon: Dumbbell },
   { to: '/coach/notes', label: l('الملاحظات الفنية', 'Technical notes'), icon: NotebookPen },
 ]
 
@@ -85,7 +87,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     id: 'coach',
     label: l('المدرب', 'Coach'),
     persona: l('ك. ماجد سليمان', 'Coach Maged Soliman'),
-    description: l('يقيّم اللاعبين ويراجع مقاطع الذكاء الاصطناعي', 'Assesses players and reviews AI clips'),
+    description: l('يصوّر المباريات بالموبايل، يراجع اللقطات، ويعطي تمارين البيت', 'Films matches on a phone, reviews clips and sets home drills'),
     home: '/coach',
     areas: ['coach'],
     nav: coachNav,
@@ -109,9 +111,9 @@ export const ROLES: Record<RoleId, RoleDef> = {
     home: '/player',
     areas: ['player'],
     nav: [
-      { to: '/player', label: l('مركز مسيرتي', 'Career Command Center'), icon: LayoutDashboard, end: true },
+      { to: '/player', label: l('تقدّمي وتماريني', 'My progress & drills'), icon: LayoutDashboard, end: true },
       { to: '/player/profile', label: l('جواز الموهبة', 'Talent Passport'), icon: UserCircle },
-      { to: '/player/videos', label: l('شريط لقطاتي', 'Highlight Reel'), icon: PlaySquare },
+      { to: '/player/videos', label: l('ريل العائلة', 'Family reel'), icon: PlaySquare },
       { to: '/player/achievements', label: l('رحلة تطوري', 'My development'), icon: Trophy },
     ],
     orgKind: 'family',

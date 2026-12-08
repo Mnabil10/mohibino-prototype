@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Activity, ArrowRight, Award, Eye, HeartHandshake, Lock, MessageSquareQuote, MessageSquareShare, ShieldCheck, ShieldHalf, Sparkles } from 'lucide-react'
+import { Activity, ArrowRight, Award, Dumbbell, Eye, Film, HeartHandshake, Lock, MessageSquareQuote, MessageSquareShare, ShieldCheck, ShieldHalf, Sparkles } from 'lucide-react'
 import { Avatar, Badge, LinkButton, cn } from '../../components/ui/primitives'
 import { Timeline } from '../../components/ui/data'
 import { ConsentBadges, ContactStatusBadge } from '../../components/ui/domain'
@@ -8,6 +8,7 @@ import { useI18n, type L } from '../../lib/i18n'
 import { POSITION_LABEL } from '../../lib/seed'
 import { sel, useStore } from '../../lib/store'
 import { developmentLevel, matchdayFor } from '../../lib/experience'
+import { DrillCard, FamilyReel, drillSummary } from '../../components/signature/drills'
 import type { AppState, Player } from '../../lib/types'
 
 const GUARDIAN_ID = 'g-abdullah'
@@ -15,13 +16,13 @@ const GUARDIAN_ID = 'g-abdullah'
 /** The consent journey of one child, from the guardian's point of view. */
 function consentStages(s: AppState, p: Player, t: (ar: string, en: string) => string): RailStage[] {
   const live = p.status === 'active' && p.consent.profile
-  const published = p.videoIds.some((id) => sel.video(s, id)?.status === 'published')
+  const reel = sel.familyReel(s, p.id).length > 0
   const scouts = p.consent.scoutVisibility && p.visibility !== 'private'
   return [
     { id: 'invite', label: t('دعوة الأكاديمية', 'Academy invitation'), state: 'done' },
     { id: 'consent', label: t('موافقتك', 'Your consent'), caption: p.consent.profile ? t('تمت', 'Given') : t('بانتظارك', 'Waiting for you'), state: p.consent.profile ? 'done' : 'current' },
     { id: 'profile', label: t('الملف نشط', 'Profile active'), state: live ? 'done' : 'upcoming', locked: !p.consent.profile },
-    { id: 'highlight', label: t('أول ملخص منشور', 'First highlight'), state: published ? 'done' : live && p.consent.publishing ? 'current' : 'upcoming', locked: !p.consent.publishing },
+    { id: 'reel', label: t('أول لقطات في ريل العائلة', 'First clips in the family reel'), caption: t('خاص بكم', 'Private to you'), state: reel ? 'done' : live ? 'current' : 'upcoming', locked: !p.consent.profile },
     { id: 'scouts', label: t('ظاهر للكشّافين', 'Visible to scouts'), caption: scouts ? t('بقرارك', 'Your choice') : t('اختياري', 'Optional'), state: scouts ? 'done' : 'upcoming', locked: !scouts },
   ]
 }
@@ -36,6 +37,8 @@ function ChildStory({ p }: { p: Player }) {
   const note = state.coachNotes.filter((c) => c.playerId === p.id).sort((a, b) => b.date.localeCompare(a.date))[0]
   const proud = [...p.achievements].sort((a, b) => b.date.localeCompare(a.date))[0]
   const week = matchdayFor(state, p.teamId).filter((i) => i.kind !== 'deadline')
+  const drills = sel.drillsOf(state, p.id)
+  const sum = drillSummary(drills)
   return (
     <article className="panel overflow-hidden" aria-labelledby={`child-${p.id}`}>
       <header className="flex flex-wrap items-center gap-3 border-b border-line p-4 sm:p-5">
@@ -82,6 +85,27 @@ function ChildStory({ p }: { p: Player }) {
             <figcaption className="mt-2 text-[12px] text-ink-2">{t('ملخص ملاحظة المدرب', 'Coach feedback summary')} · {tl(note.author)} · {d(note.date)}</figcaption>
           </figure>
         )}
+
+        <section aria-labelledby={`drills-${p.id}`}>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <p id={`drills-${p.id}`} className="flex items-center gap-1.5 text-[12.5px] font-bold text-ink-2"><Dumbbell className="size-4 text-emerald-ink" aria-hidden />{t('تمارين البيت من المدرب', 'Home drills from the coach')}</p>
+            {sum.total > 0 && <span className="text-[12px] text-ink-3">{t(`أنجز ${n(sum.done)} من ${n(sum.total)}`, `${sum.done} of ${sum.total} done`)}</span>}
+          </div>
+          {drills.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-line-strong p-3 text-[12.5px] text-ink-2">
+              {p.consent.profile ? t('لا تمارين بعد. عندما يرسل المدرب تمرينًا مرتبطًا بتقييمه يظهر هنا مع سببه وتعليقه.', 'No drills yet. When the coach sends a drill tied to his assessment, it appears here with the reason and his comment.') : t('تبدأ التمارين بعد موافقتك على الملف.', 'Drills start after you consent to the profile.')}
+            </p>
+          ) : (
+            <div className="grid gap-2">
+              {drills.slice(0, 2).map((a) => <DrillCard key={a.id} assignment={a} audience="other" />)}
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby={`reel-${p.id}`}>
+          <p id={`reel-${p.id}`} className="mb-2 flex items-center gap-1.5 text-[12.5px] font-bold text-ink-2"><Film className="size-4 text-cyan-ink" aria-hidden />{t('ريل العائلة — لقطات اعتمدها المدرب', 'Family reel — clips the coach approved')}</p>
+          <FamilyReel playerId={p.id} />
+        </section>
 
         <section aria-label={t('أسبوعه في الأكاديمية', 'His week at the academy')}>
           <p className="mb-2 text-[12.5px] font-bold text-ink-2">{t('أسبوعه في الأكاديمية — الحضور والمواعيد', 'His week at the academy — attendance and schedule')}</p>
@@ -143,7 +167,7 @@ export default function GuardianDashboardPage() {
           status={status}
           eyebrow={t('مركز الأسرة', 'Family centre')}
           title={t(`مرحبًا ${first}`, `Hello, ${first}`)}
-          subtitle={t('قصة تطور أبنائك في مكان واحد — وأنت من يقرر ما يُشارك ومع من.', 'Your children’s progress story in one place — and you decide what is shared, and with whom.')}
+          subtitle={t('ماذا تعلّم ابنك، ماذا يتمرّن في البيت، ولقطاته من المباريات — في مكان واحد، وأنت من يقرر ما يُشارك ومع من.', 'What your child learned, what he practises at home and his match clips — in one place, and you decide what is shared, and with whom.')}
           objective={
             next
               ? { label: t('قرار ينتظرك', 'A decision is waiting'), title: tl(next.title), cta: <LinkButton to={next.to} size="sm" iconEnd={ArrowRight}>{t('مراجعة', 'Review')}</LinkButton> }
@@ -234,7 +258,7 @@ export default function GuardianDashboardPage() {
           <h2 id="safety-h" className="flex items-center gap-2 text-[15px] font-extrabold"><HeartHandshake className="size-5 text-emerald-ink" aria-hidden /> {t('كيف نحمي أبناءك', 'How we protect your children')}</h2>
           <ul className="mt-3 grid gap-2 text-[13.5px] text-ink-2 md:grid-cols-3">
             <li className="rounded-xl bg-inset p-3">{t('لا يحصل أي كشّاف على رقم هاتفك أو بيانات ابنك الخاصة — كل تواصل يمر عبر الأكاديمية.', 'No scout ever receives your phone number or your child’s private details — all contact goes through the academy.')}</li>
-            <li className="rounded-xl bg-inset p-3">{t('يمكنك سحب أي موافقة في أي وقت، وتُزال الملخصات من الملف خلال ٤٨ ساعة.', 'You can withdraw any consent at any time; highlights are removed from the profile within 48 hours.')}</li>
+            <li className="rounded-xl bg-inset p-3">{t('يمكنك سحب أي موافقة في أي وقت، ويُزال أثرها فورًا — من الملف والريل والتمارين.', 'You can withdraw any consent at any time, and it takes effect immediately — across the profile, the reel and the drills.')}</li>
             <li className="rounded-xl bg-inset p-3">{t('أبلغ الدعم فورًا عن أي رسالة مباشرة من شخص يدّعي أنه كشّاف.', 'Report any direct message from someone claiming to be a scout to support immediately.')}</li>
           </ul>
         </section>

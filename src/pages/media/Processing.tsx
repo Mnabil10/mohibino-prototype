@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { Cpu, FastForward, Film, Radio, ScanFace, Scissors, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useSwitchRole } from '../../components/layout/prototype'
 import { Avatar, Badge, Button, LinkButton, cn } from '../../components/ui/primitives'
@@ -12,10 +12,14 @@ import { CLIP_KIND_LABEL } from '../../lib/seed'
 import { sel, useStore } from '../../lib/store'
 import type { ClipKind } from '../../lib/types'
 
-const ROLES = ['media_manager', 'academy_owner'] as const
+const MEDIA_ROLES = ['media_manager', 'academy_owner'] as const
+const COACH_ROLES = ['coach', 'academy_owner'] as const
+/** The control room is shared by the media studio (/media/processing) and the coach's phone flow (/coach/processing). */
+const useArea = () => (useLocation().pathname.startsWith('/coach') ? '/coach' : '/media')
 
 function VideoPicker() {
   const { state } = useStore()
+  const base = useArea()
   const { t, tl, d } = useI18n()
   const status = useSigStatus()
   const academyId = sel.currentAcademyId(state)
@@ -25,13 +29,13 @@ function VideoPicker() {
   return (
     <SigFrame
       status={list.length === 0 && status === 'ready' ? 'empty' : status}
-      empty={{ icon: Cpu, title: t('غرفة التحكم هادئة', 'The control room is quiet'), body: t('أضف مباراة وسيبدأ التحليل المحاكى هنا مباشرة.', 'Add a match and the simulated analysis starts here right away.'), action: <LinkButton to="/media/upload" icon={Upload}>{t('أضف مباراة', 'Add a match')}</LinkButton> }}
+      empty={{ icon: Cpu, title: t('غرفة التحكم هادئة', 'The control room is quiet'), body: t('أضف مباراة وسيبدأ التحليل المحاكى هنا مباشرة.', 'Add a match and the simulated analysis starts here right away.'), action: <LinkButton to={`${base}/upload`} icon={Upload}>{t('أضف مباراة', 'Add a match')}</LinkButton> }}
     >
       <StageSection id="pick-h" kicker={t('غرفة التحكم', 'Control room')} title={t('اختر مباراة', 'Choose a match')} meaning={t('مباريات قيد التحليل أو حُلّلت حديثًا.', 'Matches being analysed or recently analysed.')}>
         <ul className="space-y-2">
           {list.map((v) => (
             <li key={v.id}>
-              <Link to={`/media/processing/${v.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 hover:border-line-strong">
+              <Link to={`${base}/processing/${v.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2.5 hover:border-line-strong">
                 <VideoThumb video={v} className="w-28 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-bold">{tl(v.title)}</span>
@@ -54,6 +58,8 @@ export default function MediaProcessingPage() {
   const status = useSigStatus()
   const toast = useToast()
   const switchRole = useSwitchRole()
+  const base = useArea()
+  const ROLES = base === '/coach' ? COACH_ROLES : MEDIA_ROLES
   const video = sel.video(state, videoId)
   const progressRef = useRef(video?.progress ?? 0)
   const vStatus = video?.status
@@ -98,7 +104,7 @@ export default function MediaProcessingPage() {
           {!videoId ? (
             <VideoPicker />
           ) : (
-            <SigFrame status="empty" empty={{ icon: Film, title: t('المباراة غير موجودة', 'Match not found'), body: t('ربما أُعيد ضبط بيانات العرض. اختر مباراة من الاستوديو.', 'The demo data may have been reset. Pick a match from the studio.'), action: <LinkButton to="/media">{t('العودة للاستوديو', 'Back to studio')}</LinkButton> }}><span /></SigFrame>
+            <SigFrame status="empty" empty={{ icon: Film, title: t('المباراة غير موجودة', 'Match not found'), body: t('ربما أُعيد ضبط بيانات العرض. اختر مباراة من الاستوديو.', 'The demo data may have been reset. Pick a match from the studio.'), action: <LinkButton to={base === '/coach' ? '/coach/upload' : '/media'}>{base === '/coach' ? t('صوّر وارفع مباراة', 'Film & upload a match') : t('العودة للاستوديو', 'Back to studio')}</LinkButton> }}><span /></SigFrame>
           )}
         </div>
       </StageGate>
@@ -222,8 +228,8 @@ export default function MediaProcessingPage() {
             </Callout>
             {done && (
               <div className="space-y-2">
-                <Button block size="lg" icon={Scissors} onClick={() => switchRole('coach', `/coach/clips/${video.id}`)}>{t('إرسال لمراجعة المدرب', 'Send to coach review')}</Button>
-                <Button
+                <Button block size="lg" icon={Scissors} onClick={() => switchRole('coach', `/coach/clips/${video.id}`)}>{base === '/coach' ? t('راجع اللقطات الآن', 'Review the clips now') : t('إرسال لمراجعة المدرب', 'Send to coach review')}</Button>
+                {base === '/media' && <Button
                   block
                   variant="secondary"
                   onClick={() =>
@@ -233,7 +239,7 @@ export default function MediaProcessingPage() {
                   }
                 >
                   {t('المراجعة بنفسي في المحرر', 'Review myself in editor')}
-                </Button>
+                </Button>}
                 <p className="flex items-start gap-1.5 text-[11.5px] text-ink-3">
                   <ScanFace className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                   {t('المدرب يرى نفس اللحظات ويقرر ما يصل إلى المسرح.', 'The coach sees the same moments and decides what reaches the stage.')}

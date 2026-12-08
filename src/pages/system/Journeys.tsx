@@ -11,7 +11,7 @@ import { Badge, Button, Card, ProgressBar, cn } from '../../components/ui/primit
 import { Callout, ConfirmDialog, useToast } from '../../components/ui/feedback'
 import { useState } from 'react'
 
-const SEED_VIDEOS = ['v-final', 'v-train', 'v-friendly', 'v-sahel', 'v-suqoor']
+const SEED_VIDEOS = ['v-final', 'v-train', 'v-friendly', 'v-u13', 'v-sahel', 'v-suqoor']
 
 type Step = { n: number; title: L; detail: L; role: RoleId; to: string; done: (s: AppState) => boolean; alt?: { role: RoleId; to: string; label: L } }
 

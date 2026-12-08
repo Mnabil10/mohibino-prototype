@@ -3,7 +3,7 @@ import { l, type L } from './i18n'
 import { ROLES, type RoleId } from './roles'
 import { createSeed, generateClips, STATE_VERSION } from './seed'
 import type {
-  AppState, AuditEntry, ConsentScopes, ContactRequest, DemoState, Notification, Player, Team, Tournament, Video, CoachNote, Branch, StaffMember, Clip,
+  AppState, AuditEntry, ConsentScopes, ContactRequest, DemoState, Notification, Player, Team, Tournament, Video, CoachNote, Branch, StaffMember, Clip, DrillAssignment,
 } from './types'
 
 const STORAGE_KEY = 'mohibino.state.v1'
@@ -163,16 +163,44 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
       }),
 
     /**
-     * Guardian privacy changes. Withdrawing scout visibility also takes the player out of the Scout Lens;
-     * withdrawing publishing consent hides every published highlight featuring the player from public pages
-     * (re-checked at read time by `sel.videoPublishable`).
+     * Guardian privacy changes, applied immediately. Withdrawing scout visibility also takes the player out of the
+     * Scout Lens; withdrawing publishing consent hides every published highlight featuring the player from public
+     * pages (re-checked at read time by `sel.videoPublishable`). Withdrawing profile consent removes the player from
+     * every clip (a clip left with nobody becomes `withdrawn`, leaving every reel) and withdraws their home drills,
+     * deleting the proof videos — the same rule the backend applies.
      */
     updatePrivacy: (playerId: string, patch: Partial<Pick<Player, 'visibility'>> & { consent?: Partial<Player['consent']> }) =>
       set((s) => {
         const before = s.players.find((p) => p.id === playerId)
         const players = patchPlayer(s, playerId, (p) => ({ ...p, visibility: patch.visibility ?? p.visibility, consent: { ...p.consent, ...patch.consent, updatedAt: nowIso() } }))
         const withdrewPublishing = !!before?.consent.publishing && patch.consent?.publishing === false
+        const withdrewProfile = !!before?.consent.profile && patch.consent?.profile === false
         const hidden = withdrewPublishing ? s.videos.filter((v) => v.status === 'published' && videoPlayerIds(s, v).includes(playerId)).length : 0
+        let clips = s.clips
+        let videos = s.videos
+        let drillAssignments = s.drillAssignments
+        let clipsRemoved = 0
+        let drillsWithdrawn = 0
+        if (withdrewProfile) {
+          // Clips the child appears in also leave every highlight, so no published reel keeps showing them.
+          const featuring = new Set(s.clips.filter((c) => c.playerIds.includes(playerId)).map((c) => c.id))
+          videos = s.videos.map((v) =>
+            v.highlightClipIds.some((id) => featuring.has(id)) || v.attachedPlayerIds.includes(playerId)
+              ? { ...v, highlightClipIds: v.highlightClipIds.filter((id) => !featuring.has(id)), attachedPlayerIds: v.attachedPlayerIds.filter((id) => id !== playerId) }
+              : v,
+          )
+          clips = s.clips.map((c) => {
+            if (!c.playerIds.includes(playerId) || c.status === 'withdrawn') return c
+            if (c.status !== 'rejected') clipsRemoved++
+            const rest = c.playerIds.filter((id) => id !== playerId)
+            return { ...c, playerIds: rest, status: rest.length === 0 ? 'withdrawn' : c.status }
+          })
+          drillAssignments = s.drillAssignments.map((a) => {
+            if (a.playerId !== playerId || a.status === 'withdrawn') return a
+            drillsWithdrawn++
+            return { ...a, status: 'withdrawn', submission: undefined }
+          })
+        }
         let entries = audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('حدّث إعدادات الخصوصية', 'Updated privacy settings'), target: playerName(s, playerId) })
         if (hidden > 0) {
           entries = audit({ ...s, audit: entries }, {
@@ -181,7 +209,61 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
             target: playerName(s, playerId),
           })
         }
-        return pruneCompare({ ...s, players, audit: entries })
+        if (clipsRemoved + drillsWithdrawn > 0) {
+          entries = audit({ ...s, audit: entries }, {
+            actor: actorFor(s), role: s.role, category: 'consent',
+            action: l(`سُحبت موافقة الملف — أُزيل اللاعب من ${clipsRemoved} لقطة وسُحب ${drillsWithdrawn} تمرين وحُذفت فيديوهاتها`, `Profile consent withdrawn — player removed from ${clipsRemoved} clip(s); ${drillsWithdrawn} drill(s) withdrawn and their videos deleted`),
+            target: playerName(s, playerId),
+          })
+        }
+        return pruneCompare({ ...s, players: withdrewProfile ? players.map((p) => (p.id === playerId ? { ...p, videoIds: [] } : p)) : players, clips, videos, drillAssignments, audit: entries })
+      }),
+
+    /** Coach assigns a home drill. Only players whose guardian granted profile consent can receive one. Returns how many were assigned. */
+    assignDrill: (input: { drillId: string; playerIds: string[]; dueOn: string; reason: L }): number => {
+      let count = 0
+      set((s) => {
+        const drill = s.drills.find((d) => d.id === input.drillId)
+        const eligible = input.playerIds.filter((id) => sel.canReceiveDrill(s, id))
+        count = eligible.length
+        if (!drill || eligible.length === 0) return s
+        const fresh: DrillAssignment[] = eligible.map((playerId) => ({ id: uid('da'), drillId: drill.id, playerId, assignedBy: actorFor(s), assignedAt: nowIso(), dueOn: input.dueOn, reason: input.reason, status: 'assigned' }))
+        const target = eligible.length === 1 ? playerName(s, eligible[0]) : l(`${eligible.length} لاعبين`, `${eligible.length} players`)
+        return {
+          ...s,
+          drillAssignments: [...fresh, ...s.drillAssignments],
+          notifications: notify(s, { roles: ['player', 'guardian'], title: l('تمرين جديد من المدرب', 'New drill from your coach'), body: drill.title, link: '/player', tone: 'info' }),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'development', action: l(`أسند تمرين بيت: ${drill.title.ar}`, `Assigned a home drill: ${drill.title.en}`), target }),
+        }
+      })
+      return count
+    },
+    /** Player uploads the phone video proving the drill. */
+    submitDrill: (assignmentId: string, file: { name: string; sizeMb: number }) =>
+      set((s) => {
+        const a = s.drillAssignments.find((x) => x.id === assignmentId)
+        if (!a || a.status !== 'assigned' || !sel.canReceiveDrill(s, a.playerId)) return s
+        const drill = s.drills.find((d) => d.id === a.drillId)
+        return {
+          ...s,
+          drillAssignments: s.drillAssignments.map((x) => (x.id === assignmentId ? { ...x, status: 'submitted', submission: { at: nowIso(), fileName: file.name, sizeMb: file.sizeMb } } : x)),
+          notifications: notify(s, { roles: ['coach'], title: l('تمرين بانتظار تقييمك', 'A drill is waiting for your review'), body: l(`${playerName(s, a.playerId).ar} — ${drill?.title.ar ?? ''}`, `${playerName(s, a.playerId).en} — ${drill?.title.en ?? ''}`), link: '/coach/drills', tone: 'info' }),
+          audit: audit(s, { actor: playerName(s, a.playerId), role: 'player', category: 'development', action: l('رفع فيديو إثبات التمرين (خاص)', 'Uploaded drill proof video (private)'), target: drill?.title ?? l('تمرين', 'Drill') }),
+        }
+      }),
+    /** Coach rates the proof video (1–5) and leaves a comment the player and guardian see. */
+    reviewDrill: (assignmentId: string, stars: number, comment: string) =>
+      set((s) => {
+        const a = s.drillAssignments.find((x) => x.id === assignmentId)
+        if (!a || a.status !== 'submitted') return s
+        const drill = s.drills.find((d) => d.id === a.drillId)
+        const safeStars = Math.min(5, Math.max(1, Math.round(stars)))
+        return {
+          ...s,
+          drillAssignments: s.drillAssignments.map((x) => (x.id === assignmentId ? { ...x, status: 'reviewed', review: { at: nowIso(), stars: safeStars, comment } } : x)),
+          notifications: notify(s, { roles: ['player', 'guardian'], title: l('المدرب قيّم تمرينك', 'Your coach reviewed your drill'), body: drill?.title ?? l('تمرين', 'Drill'), link: '/player', tone: 'ok' }),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'development', action: l(`قيّم تمرين بيت (${safeStars}/٥)`, `Reviewed a home drill (${safeStars}/5)`), target: playerName(s, a.playerId) }),
+        }
       }),
 
     completePlayerOnboarding: (playerId: string, patch: Partial<Player>, goals: AppState['experience']['goals']) =>
@@ -231,13 +313,25 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
     reviewClip: (clipId: string, status: Clip['status'], note?: string) =>
       set((s) => ({ ...s, clips: s.clips.map((c) => (c.id === clipId ? { ...c, status, note: note ?? c.note } : c)) })),
     tagClipPlayers: (clipId: string, playerIds: string[]) => set((s) => ({ ...s, clips: s.clips.map((c) => (c.id === clipId ? { ...c, playerIds } : c)) })),
+    /**
+     * Coach finishes the review. Approved clips go straight into each player's private family reel (no editor, no
+     * publishing step); a public highlight stays optional and still needs publishing consent.
+     */
     finishReview: (videoId: string) =>
-      set((s) => ({
-        ...s,
-        videos: s.videos.map((v) => (v.id === videoId && v.status === 'review' ? { ...v, status: 'editing' } : v)),
-        notifications: notify(s, { roles: ['media_manager'], title: l('اكتملت مراجعة المدرب', 'Coach review complete'), body: l('المقاطع المعتمدة جاهزة لبناء الملخص', 'Approved clips are ready for the highlight'), link: `/media/editor/${videoId}`, tone: 'ok' }),
-        audit: audit(s, { actor: actorFor(s), role: s.role, category: 'publish', action: l('أنهى مراجعة المقاطع', 'Completed clip review'), target: s.videos.find((v) => v.id === videoId)?.title ?? l('فيديو', 'Video') }),
-      })),
+      set((s) => {
+        const v = s.videos.find((x) => x.id === videoId)
+        if (!v || v.status !== 'review') return s
+        const featured = new Set(s.clips.filter((c) => c.videoId === videoId && c.status === 'approved').flatMap((c) => c.playerIds))
+        const inReel = s.players.filter((p) => featured.has(p.id) && p.consent.profile).length
+        let notifications = notify(s, { roles: ['media_manager'], title: l('اكتملت مراجعة المدرب', 'Coach review complete'), body: l('ملخص عام اختياري — يتطلب موافقة النشر', 'Optional public highlight — needs publishing consent'), link: `/media/editor/${videoId}`, tone: 'ok' })
+        if (inReel > 0) notifications = notify({ ...s, notifications }, { roles: ['player', 'guardian'], title: l('لقطات جديدة في ريل العائلة', 'New clips in the family reel'), body: v.title, link: '/player/videos', tone: 'ok' })
+        return {
+          ...s,
+          videos: s.videos.map((x) => (x.id === videoId ? { ...x, status: 'editing' } : x)),
+          notifications,
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'publish', action: l(`أنهى مراجعة المقاطع — أُضيفت لريل ${inReel} من العائلات (خاص)`, `Completed clip review — added to ${inReel} family reel(s) (private)`), target: v.title }),
+        }
+      }),
     setHighlight: (videoId: string, clipIds: string[], title: L) =>
       set((s) => ({
         ...s,
@@ -431,7 +525,8 @@ export const sel = {
   team: (s: AppState, id?: string) => s.teams.find((t) => t.id === id),
   video: (s: AppState, id?: string) => s.videos.find((v) => v.id === id),
   guardian: (s: AppState, id?: string) => s.guardians.find((g) => g.id === id),
-  clipsOf: (s: AppState, videoId: string) => s.clips.filter((c) => c.videoId === videoId).sort((a, b) => a.start - b.start),
+  /** A video's clips; withdrawn clips (consent removed every player in them) are gone from every view. */
+  clipsOf: (s: AppState, videoId: string) => s.clips.filter((c) => c.videoId === videoId && c.status !== 'withdrawn').sort((a, b) => a.start - b.start),
   /** Players a scout may discover: consent for scout visibility and not private. */
   discoverable: (s: AppState) => s.players.filter((p) => p.status === 'active' && p.consent.profile && p.consent.scoutVisibility && p.visibility !== 'private'),
   /** Players visible on the public web (no login). */
@@ -468,6 +563,27 @@ export const sel = {
     v.status === 'published' && videoPlayerIds(s, v).every((id) => s.players.find((p) => p.id === id)?.consent.publishing ?? true),
   /** Published highlights that may appear on public pages right now. */
   publicVideos: (s: AppState): Video[] => s.videos.filter((v) => sel.videoPublishable(s, v)),
+  /**
+   * The private family reel: coach-approved clips featuring the player from matches whose review is finished.
+   * Visible only to the player's circle, and empty while the guardian has not granted (or has withdrawn) profile consent.
+   */
+  familyReel: (s: AppState, playerId: string): Clip[] => {
+    const p = s.players.find((x) => x.id === playerId)
+    if (!p?.consent.profile) return []
+    const done = new Map(s.videos.filter((v) => v.status !== 'processing' && v.status !== 'review').map((v) => [v.id, v]))
+    return s.clips
+      .filter((c) => c.status === 'approved' && c.playerIds.includes(playerId) && done.has(c.videoId))
+      .sort((a, b) => (done.get(b.videoId)!.date.localeCompare(done.get(a.videoId)!.date)) || a.start - b.start)
+  },
+  drill: (s: AppState, id?: string) => s.drills.find((d) => d.id === id),
+  /** A player's live drills (withdrawn ones are gone), newest first. */
+  drillsOf: (s: AppState, playerId: string): DrillAssignment[] =>
+    s.drillAssignments.filter((a) => a.playerId === playerId && a.status !== 'withdrawn').sort((a, b) => b.assignedAt.localeCompare(a.assignedAt)),
+  /** Home drills need an active player whose guardian granted profile consent. */
+  canReceiveDrill: (s: AppState, playerId: string): boolean => {
+    const p = s.players.find((x) => x.id === playerId)
+    return !!p && p.status === 'active' && p.consent.profile
+  },
 }
 
 /** Everyone a video features: players tagged in its highlight clips plus the profiles it is attached to. */

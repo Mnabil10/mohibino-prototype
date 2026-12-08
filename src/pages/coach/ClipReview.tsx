@@ -115,15 +115,15 @@ export default function ClipReviewPage() {
 
   const finish = () => {
     actions.finishReview(video.id)
-    toast({ title: t('اكتملت المراجعة', 'Review complete'), body: t(`${approved} مقاطع معتمدة جاهزة لمدير المحتوى`, `${approved} approved clips ready for the media manager`) })
+    toast({ title: t('اكتملت المراجعة', 'Review complete'), body: t(`${approved} مقاطع معتمدة أُضيفت إلى ريل العائلة لكل لاعب وافقت أسرته`, `${approved} approved clips added to the family reel of every consented player`) })
     const key = `review-${video.id}`
     if (!state.experience.seenMoments.includes(key)) {
       celebrate({
         id: key,
         kind: 'evaluation',
         eyebrow: t('اكتملت مراجعتك', 'Your review is complete'),
-        title: t(`${n(approved)} لحظات جاهزة للشريط`, `${approved} moments ready for the reel`),
-        body: t('قرارك البشري هو ما يجعل هذه اللحظات أدلة يثق بها الكشّافون.', 'Your human decision is what turns these moments into evidence scouts trust.'),
+        title: t(`${n(approved)} لحظات في ريل العائلة`, `${approved} moments in the family reel`),
+        body: t('وصلت الأسر إشعارًا الآن. قرارك البشري هو ما يجعل هذه اللحظات تستحق الثقة — لا شيء يُنشر للعامة دون موافقة النشر.', 'Families were just notified. Your human decision is what makes these moments trustworthy — nothing goes public without publishing consent.'),
         stat: { value: approved, label: t('لحظة معتمدة', 'approved moments') },
         onClose: () => actions.markMomentSeen(key),
       })
@@ -340,7 +340,7 @@ export default function ClipReviewPage() {
         onClose={() => setConfirmFinish(false)}
         onConfirm={finish}
         title={t('إنهاء المراجعة الآن؟', 'Finish review now?')}
-        body={t(`ما زال ${count('suggested')} مقطع دون قرار، ولن تُضمَّن في الملخص.`, `${count('suggested')} clips still have no decision and won’t be included in the highlight.`)}
+        body={t(`ما زال ${count('suggested')} مقطع دون قرار، ولن تدخل ريل العائلة.`, `${count('suggested')} clips still have no decision and won’t join the family reel.`)}
         confirmLabel={t('إنهاء المراجعة', 'Finish review')}
       />
     </StageGate>

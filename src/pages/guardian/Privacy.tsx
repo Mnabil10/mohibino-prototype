@@ -31,6 +31,7 @@ function useMatrix(p: Player) {
     { label: t('المهارات والتقييمات والإمكانات', 'Skills, assessments & potential'), pub: 'none', scouts: scouts ? 'full' : 'none', academy: 'full' },
     // Highlights are re-checked against publishing consent when shown (sel.videoPublishable): withdrawing it hides them publicly.
     { label: t('الملخصات المنشورة', 'Published highlights'), pub: pub && p.consent.publishing ? 'full' : 'none', scouts: scouts && p.consent.publishing ? 'full' : 'none', academy: 'full' },
+    { label: t('ريل العائلة وفيديوهات التمارين', 'Family reel & drill videos'), pub: 'none', scouts: 'none', academy: 'full' },
     { label: t('ملاحظات المدرب التفصيلية', 'Detailed coach notes'), pub: 'none', scouts: 'none', academy: 'full' },
     { label: t('بيانات الاتصال بالأسرة', 'Family contact details'), pub: 'none', scouts: 'none', academy: 'full' },
   ]
@@ -186,7 +187,7 @@ export default function GuardianPrivacyPage() {
                     </Button>
                     <Button variant="danger" icon={ShieldOff} className="min-h-11" onClick={() => setWithdraw(true)}>{t('سحب كل الموافقات', 'Withdraw all consent')}</Button>
                   </div>
-                  <p className="mt-3 text-[12px] text-ink-3">{t('السحب فوري: يُخفى الملف وتُزال الملخصات خلال ٤٨ ساعة.', 'Withdrawal is instant: the profile is hidden and highlights removed within 48 hours.')}</p>
+                  <p className="mt-3 text-[12px] text-ink-3">{t('السحب فوري: يُخفى الملف، وتُزال لقطاته من ريل العائلة والملخصات، وتُحذف فيديوهات تمارينه — في اللحظة نفسها.', 'Withdrawal is instant: the profile is hidden, his clips leave the family reel and highlights, and his drill videos are deleted — all at once.')}</p>
                 </div>
                 <StageSection id="history-h" kicker={t('سجل', 'Record')} title={t('سجل الموافقات', 'Consent history')} action={<History className="size-5 text-ink-3" aria-hidden />}>
                   {history.length === 0 ? (
@@ -206,10 +207,10 @@ export default function GuardianPrivacyPage() {
           onClose={() => setWithdraw(false)}
           onConfirm={() => {
             actions.updatePrivacy(p.id, { visibility: 'private', consent: { profile: false, publishing: false, scoutVisibility: false } })
-            toast({ title: t('تم سحب كل الموافقات', 'All consent withdrawn'), body: t('أُخفي الملف، وأُخفيت الملخصات المنشورة التي يظهر فيها عن الصفحات العامة.', 'The profile is hidden, and published highlights featuring your child are hidden from public pages.'), tone: 'warn' })
+            toast({ title: t('تم سحب كل الموافقات', 'All consent withdrawn'), body: t('أُخفي الملف، وأُزيلت لقطاته من الريل والملخصات، وحُذفت فيديوهات تمارينه.', 'The profile is hidden, your child’s clips were removed from the reel and highlights, and drill videos were deleted.'), tone: 'warn' })
           }}
           title={t('سحب كل الموافقات؟', 'Withdraw all consent?')}
-          body={t(`سيُخفى ملف ${p.name.ar} عن الجميع، وتُخفى الملخصات المنشورة التي يظهر فيها عن الصفحات العامة، ولن يُنشر أي ملخص جديد يظهر فيه، ويُسجَّل ذلك في سجل الأكاديمية.`, `${p.name.en}'s profile will be hidden from everyone, published highlights featuring them will be hidden from public pages, no new highlight featuring them can be published, and the change is recorded in the academy's audit log.`)}
+          body={t(`سيُخفى ملف ${p.name.ar} عن الجميع فورًا، وتُزال لقطاته من ريل العائلة ومن كل الملخصات، وتُحذف فيديوهات تمارين البيت، ولن تُضاف له لقطات جديدة — ويُسجَّل ذلك في سجل الأكاديمية.`, `${p.name.en}'s profile will be hidden from everyone immediately, their clips removed from the family reel and every highlight, home-drill videos deleted, and no new clips added — and the change is recorded in the academy's audit log.`)}
           confirmLabel={t('سحب الموافقات', 'Withdraw consent')}
           tone="danger"
         />
