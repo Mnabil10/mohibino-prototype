@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BadgeCheck, Building2, Check, FileCheck2, Plus, ShieldCheck } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
+import { PLAN_INCLUDES, PRICING } from '../../lib/pricing'
+import type { AcademyPlan } from '../../lib/types'
 import { Badge, Button, Card, Checkbox, Chip, Field, Input, MultiSelect, Textarea, cn } from '../../components/ui/primitives'
 import { Callout, useToast } from '../../components/ui/feedback'
 import { FileUpload, KeyValue } from '../../components/ui/domain'
@@ -10,7 +12,7 @@ import { useSwitchRole } from '../../components/layout/prototype'
 import { JourneyRail } from '../../components/signature/core'
 import { useSpotlightMoment } from '../../components/signature/moment'
 
-type Plan = 'starter' | 'pro' | 'elite'
+type Plan = AcademyPlan
 const AGE_GROUPS = ['U9', 'U11', 'U13', 'U15', 'U17', 'U19']
 
 export default function AcademyOnboarding() {
@@ -93,10 +95,9 @@ export default function AcademyOnboarding() {
     }
   }
 
-  const plans: { id: Plan; name: string; price: string; features: string[] }[] = [
-    { id: 'starter', name: t('البداية', 'Starter'), price: t('٢٬٩٠٠ ج.م / شهر', 'EGP 2,900 / mo'), features: [t('حتى ٦٠ لاعبًا', 'Up to 60 players'), t('٣٠٠ دقيقة ذكاء اصطناعي', '300 AI minutes'), t('فرع واحد', '1 branch')] },
-    { id: 'pro', name: t('احترافي', 'Pro'), price: t('٧٬٩٠٠ ج.م / شهر', 'EGP 7,900 / mo'), features: [t('حتى ٢٥٠ لاعبًا', 'Up to 250 players'), t('١٢٠٠ دقيقة ذكاء اصطناعي', '1,200 AI minutes'), t('٣ فروع', '3 branches')] },
-    { id: 'elite', name: t('النخبة', 'Elite'), price: t('١٧٬٩٠٠ ج.م / شهر', 'EGP 17,900 / mo'), features: [t('لاعبون بلا حد', 'Unlimited players'), t('٣٠٠٠ دقيقة ذكاء اصطناعي', '3,000 AI minutes'), t('دعم مخصص', 'Dedicated support')] },
+  const plans: { id: Plan; name: string; price: string; note: string }[] = [
+    { id: 'pilot', name: t('ابدأ بتجربة شهرين', 'Start with a 2-month pilot'), price: t(`${n(PRICING.pilotPrice)} ج.م للتجربة كلها`, `EGP ${PRICING.pilotPrice} for the whole pilot`), note: t('كل المزايا من اليوم الأول، ثم تقرر.', 'Every feature from day one, then you decide.') },
+    { id: 'academy', name: t('باقة الأكاديمية', 'Academy plan'), price: t(`${n(PRICING.perActivePlayer)} ج.م لكل لاعب نشط شهريًا`, `EGP ${PRICING.perActivePlayer} per active player / month`), note: t('تدفع فقط عن اللاعبين الذين وافقت أسرهم.', 'You pay only for players whose family consented.') },
   ]
 
   if (done) {
@@ -202,21 +203,25 @@ export default function AcademyOnboarding() {
               {errors.ages && <p role="alert" className="mt-1 text-[12px] font-semibold text-error-ink">{errors.ages}</p>}
             </div>
             <fieldset>
-              <legend className="mb-2 text-[13px] font-bold">{t('الباقة', 'Plan')}</legend>
-              <div className="grid gap-3 md:grid-cols-3">
+              <legend className="mb-2 text-[13px] font-bold">{t('الباقة — واحدة لكل الأكاديميات', 'Plan — one for every academy')}</legend>
+              <div className="grid gap-3 md:grid-cols-2">
                 {plans.map((p) => (
                   <label key={p.id} className={cn('relative cursor-pointer rounded-2xl border-2 p-4 transition-colors', plan === p.id ? 'border-emerald bg-emerald-soft' : 'border-line bg-surface hover:border-line-strong')}>
                     <input type="radio" name="plan" value={p.id} checked={plan === p.id} onChange={() => setPlan(p.id)} className="sr-only" />
-                    {p.id === 'pro' && <Badge tone="gold" className="absolute -top-2.5 end-3">{t('الأكثر اختيارًا', 'Most popular')}</Badge>}
+                    {p.id === 'pilot' && <Badge tone="gold" className="absolute -top-2.5 end-3">{t('موصى به للبداية', 'Recommended to start')}</Badge>}
                     <span className="block text-[16px] font-extrabold">{p.name}</span>
                     <span className="block text-[13px] font-bold text-emerald-ink">{p.price}</span>
-                    <ul className="mt-3 space-y-1">
-                      {p.features.map((f) => <li key={f} className="flex items-center gap-1.5 text-[13px]"><Check className="size-3.5 text-emerald-ink" aria-hidden /> {f}</li>)}
-                    </ul>
+                    <span className="mt-1 block text-[12.5px] text-ink-2">{p.note}</span>
                   </label>
                 ))}
               </div>
-              <p className="mt-2 text-[12px] text-ink-2">{t('الأسعار توضيحية — لا يتم أي دفع في النموذج.', 'Prices are illustrative — no payment happens in the prototype.')}</p>
+              <div className="mt-3 rounded-2xl border border-line bg-surface-2 p-4">
+                <p className="text-[13px] font-extrabold">{t('كل ذلك في الباقة — بلا عدّاد دقائق', 'All of this in the plan — no minute counter')}</p>
+                <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                  {PLAN_INCLUDES.map((f) => <li key={f.en} className="flex items-center gap-1.5 text-[13px]"><Check className="size-3.5 shrink-0 text-emerald-ink" aria-hidden /> {tl(f)}</li>)}
+                </ul>
+              </div>
+              <p className="mt-2 text-[12px] text-ink-2">{t('أرقام مبدئية نختبرها مع الأكاديميات — لا يتم أي دفع في النموذج.', 'Placeholder figures we are testing with academies — no payment happens in the prototype.')}</p>
             </fieldset>
           </div>
         )}

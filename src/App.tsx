@@ -58,6 +58,7 @@ const GuardianDashboard = p(() => import('./pages/guardian/Dashboard'))
 const GuardianConsent = p(() => import('./pages/guardian/Consent'))
 const GuardianPrivacy = p(() => import('./pages/guardian/Privacy'))
 const GuardianActivity = p(() => import('./pages/guardian/Activity'))
+const GuardianReports = p(() => import('./pages/guardian/Reports'))
 // Scout
 const ScoutDashboard = p(() => import('./pages/scout/Dashboard'))
 const ScoutSearch = p(() => import('./pages/scout/Search'))
@@ -164,6 +165,7 @@ export function AppRoutes() {
           <Route path="consent/:requestId?" element={<GuardianConsent />} />
           <Route path="privacy" element={<GuardianPrivacy />} />
           <Route path="activity" element={<GuardianActivity />} />
+          <Route path="reports/:reportId?" element={<GuardianReports />} />
         </Route>
 
         <Route path="scout" element={<AppShell area="scout" />}>

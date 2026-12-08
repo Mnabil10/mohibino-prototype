@@ -8,6 +8,8 @@ import { ConsentBadges, VisibilityBadge } from '../../components/ui/domain'
 import { SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
+import { TODAY } from '../../lib/seed'
+import { downloadChildData } from '../../lib/exportData'
 import type { Player, Visibility } from '../../lib/types'
 
 type Access = 'full' | 'teaser' | 'none'
@@ -136,8 +138,8 @@ export default function GuardianPrivacyPage() {
                       checked={p.consent.publishing}
                       disabled={!p.consent.profile}
                       onChange={(v) => { actions.updatePrivacy(p.id, { consent: { publishing: v } }); saved() }}
-                      label={t('نشر الملخصات', 'Publishing highlights')}
-                      description={t('نشر الملخصات المعتمدة على يوتيوب وموهبينو. عند الإيقاف لا يُنشر أي ملخص جديد يظهر فيه ابنك، وتُخفى الملخصات المنشورة التي يظهر فيها عن الصفحات العامة.', 'Publish approved highlights on YouTube and MOHIBINO. Switching it off blocks any new highlight featuring your child and hides published ones featuring them from public pages.')}
+                      label={t('النشر العام — لاحقًا واختياري', 'Public publishing — later and optional')}
+                      description={t('غير مطلوب لريل العائلة أو التقرير الشهري. يسمح بنشر ملخصات معتمدة على الملف العام. عند الإيقاف لا يُنشر أي ملخص جديد يظهر فيه ابنك، وتُخفى الملخصات المنشورة التي يظهر فيها عن الصفحات العامة.', 'Not needed for the family reel or monthly report. Allows approved highlights on the public profile. Switching it off blocks any new highlight featuring your child and hides published ones featuring them from public pages.')}
                     />
                     <Toggle
                       checked={p.consent.scoutVisibility}
@@ -182,11 +184,17 @@ export default function GuardianPrivacyPage() {
                     </div>
                   </div>
                   <div className="mt-4 grid gap-2">
-                    <Button variant="secondary" icon={Download} className="min-h-11" onClick={() => toast({ title: t('تم تجهيز ملف البيانات (محاكاة)', 'Data export prepared (simulated)'), body: t('في الإنتاج يُرسل رابط آمن عبر التطبيق.', 'In production a secure link is sent in-app.'), tone: 'info' })}>
+                    <Button variant="secondary" icon={Download} className="min-h-11" onClick={() => {
+                      const ok = downloadChildData(state, p.id, TODAY)
+                      toast(ok
+                        ? { title: t('نزل ملف بيانات ابنك', 'Your child’s data file is downloading'), body: t('ملف JSON فيه الملف والموافقات والتقييمات والتمارين واللقطات والتقارير — يُجهّز على جهازك.', 'A JSON file with the profile, consent, assessments, drills, clips and reports — built on your device.'), tone: 'ok' }
+                        : { title: t('تعذّر التنزيل على هذا المتصفح', 'Download isn’t available in this browser'), tone: 'warn' })
+                    }}>
                       {t('تنزيل بيانات ابني', 'Download my child’s data')}
                     </Button>
                     <Button variant="danger" icon={ShieldOff} className="min-h-11" onClick={() => setWithdraw(true)}>{t('سحب كل الموافقات', 'Withdraw all consent')}</Button>
                   </div>
+                  <p className="mt-3 rounded-xl bg-emerald-soft/60 p-3 text-[12.5px] text-ink-2"><b className="text-ink">{t('الملف ملك ابنك وأسرتك.', 'The profile belongs to your child and family.')}</b> {t('الأكاديمية تديره بإذنكم، ويمكنكم تنزيل كل بياناته في أي وقت.', 'The academy manages it with your permission, and you can download all of its data at any time.')}</p>
                   <p className="mt-3 text-[12px] text-ink-3">{t('السحب فوري: يُخفى الملف، وتُزال لقطاته من ريل العائلة والملخصات، وتُحذف فيديوهات تمارينه — في اللحظة نفسها.', 'Withdrawal is instant: the profile is hidden, his clips leave the family reel and highlights, and his drill videos are deleted — all at once.')}</p>
                 </div>
                 <StageSection id="history-h" kicker={t('سجل', 'Record')} title={t('سجل الموافقات', 'Consent history')} action={<History className="size-5 text-ink-3" aria-hidden />}>

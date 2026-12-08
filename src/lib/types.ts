@@ -16,7 +16,7 @@ export type Academy = {
   hue: number
   about: L
   sports: L[]
-  plan: 'starter' | 'pro' | 'elite'
+  plan: AcademyPlan
   website: string
   playersCount: number
   coachesCount: number
@@ -207,6 +207,22 @@ export type Drill = {
  * A drill a coach assigns to a player. The player films the proof on a phone; the coach reviews it.
  * Proof videos are private to the player's circle (academy staff, the player, the guardian) and are never published.
  */
+/** One academy plan priced per active player, or the two-month pilot before it. */
+export type AcademyPlan = 'pilot' | 'academy'
+
+/** The monthly family report a coach sends to the guardian: the month's reel clips, drills and coach notes, computed live. */
+export type FamilyReport = {
+  id: string
+  playerId: string
+  /** YYYY-MM */
+  month: string
+  sentAt: string
+  sentBy: L
+  /** The coach's personal message for the family. */
+  message: string
+  readAt?: string
+}
+
 export type DrillAssignment = {
   id: string
   drillId: string
@@ -314,7 +330,7 @@ export type Organization = {
   name: L
   kind: 'academy' | 'club' | 'organizer'
   city: L
-  plan: 'starter' | 'pro' | 'elite' | 'club' | 'event'
+  plan: AcademyPlan | 'club' | 'event'
   status: 'active' | 'pending' | 'suspended'
   aiMinutesUsed: number
   aiMinutesQuota: number
@@ -374,5 +390,6 @@ export type AppState = {
   coachNotes: CoachNote[]
   drills: Drill[]
   drillAssignments: DrillAssignment[]
+  familyReports: FamilyReport[]
   experience: ExperienceState
 }

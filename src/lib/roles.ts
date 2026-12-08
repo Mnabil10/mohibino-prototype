@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  FileText,
   Building2, Users, UserRound, MailCheck, ShieldCheck, LayoutDashboard, MapPin, Activity, FileBarChart, Scissors,
   NotebookPen, Clapperboard, Upload, Film, Smartphone, Dumbbell, Send, UserCircle, Trophy, PlaySquare, ShieldHalf, Eye, Search, GitCompare,
   ListChecks, MessageSquareShare, CalendarRange, Settings2, Star, Globe, CreditCard, ScrollText, LifeBuoy, Inbox,
@@ -127,6 +128,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     areas: ['guardian'],
     nav: [
       { to: '/guardian', label: l('الرئيسية', 'Home'), icon: LayoutDashboard, end: true },
+      { to: '/guardian/reports', label: l('التقارير الشهرية', 'Monthly reports'), icon: FileText },
       { to: '/guardian/consent', label: l('القرارات والموافقات', 'Decisions & consent'), icon: ShieldHalf },
       { to: '/guardian/privacy', label: l('الخصوصية والظهور', 'Privacy & visibility'), icon: Eye },
       { to: '/guardian/activity', label: l('النشاط وطلبات الكشافين', 'Activity & scout requests'), icon: MessageSquareShare },

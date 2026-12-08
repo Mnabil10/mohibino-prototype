@@ -79,6 +79,7 @@ export const SCREENS: ScreenDef[] = [
   { n: 60, path: '/coach/drills', sample: '/coach/drills', title: l('تمارين البيت — الإسناد والتقييم', 'Home drills — assign & review'), group: 'coach', role: 'coach' },
   { n: 61, path: '/coach/upload', sample: '/coach/upload', title: l('صوّر وارفع مباراة من الموبايل', 'Film & upload a match from the phone'), group: 'coach', role: 'coach' },
   { n: 62, path: '/player/drills/:assignmentId', sample: '/player/drills/da-1', title: l('تمرين البيت — صوّر وأرسل', 'Home drill — film & send'), group: 'player', role: 'player' },
+  { n: 63, path: '/guardian/reports/:reportId?', sample: '/guardian/reports/fr-rayan-2026-11', title: l('التقرير الشهري للأسرة', 'Monthly family report'), group: 'guardian', role: 'guardian' },
 ]
 
 export const GROUP_LABEL: Record<ScreenGroup, L> = {

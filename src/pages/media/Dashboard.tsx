@@ -34,7 +34,6 @@ export default function MediaDashboardPage() {
   const switchRole = useSwitchRole()
   const academyId = sel.currentAcademyId(state)
   const academy = sel.academy(state, academyId)
-  const org = state.organizations.find((o) => o.id === academyId)
   const videos = state.videos.filter((v) => v.academyId === academyId)
   const isLibrary = loc.pathname.endsWith('/library')
   const isPublished = loc.pathname.endsWith('/published')
@@ -91,8 +90,6 @@ export default function MediaDashboardPage() {
   }
   const listed = videos.filter((v) => tabFilter[tab].includes(v.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const queue = matchdayFor(state, 't-u15').filter((m) => m.kind === 'match' || m.kind === 'training' || m.kind === 'evaluation')
-  const aiPct = org && org.aiMinutesQuota ? Math.round((org.aiMinutesUsed / org.aiMinutesQuota) * 100) : 0
-  const aiLeft = org ? org.aiMinutesQuota - org.aiMinutesUsed : 0
 
   const emptyStudio = { icon: Clapperboard, title: t('الاستوديو ينتظر أول مباراة', 'The studio is waiting for its first match'), body: t('أضف مباراة وسيلتقط الذكاء الاصطناعي اللحظات، ثم يعتمدها المدرب قبل أي نشر.', 'Add a match and the AI will find the moments; the coach approves them before anything is published.'), action: <LinkButton to="/media/upload" icon={Upload}>{t('أضف مباراة', 'Add a match')}</LinkButton> }
 
@@ -183,15 +180,7 @@ export default function MediaDashboardPage() {
                       <MatchdayTimeline items={queue} status={status} variant="strip" />
                     </StageSection>
                     <div className="space-y-3">
-                      {org && (
-                        <MeaningStat
-                          icon={Cpu}
-                          tone={aiPct > 85 ? 'warn' : 'cyan'}
-                          label={t('دقائق الذكاء الاصطناعي هذا الشهر', 'AI minutes this month')}
-                          value={`${n(aiPct)}%`}
-                          meaning={t(`متبقٍ ${n(aiLeft)} دقيقة — تكفي نحو ${n(Math.floor(aiLeft / 90))} مباراة كاملة.`, `${n(aiLeft)} minutes left — about ${n(Math.floor(aiLeft / 90))} full matches.`)}
-                        />
-                      )}
+                      <MeaningStat icon={Cpu} tone="cyan" label={t('المعالجة بالذكاء الاصطناعي', 'AI processing')} value={t('ضمن الباقة', 'Included')} meaning={t('صوّر وارفع ما تشاء من المباريات — لا عدّاد دقائق على الأكاديمية.', 'Film and upload as many matches as you like — no minute counter for the academy.')} />
                       <MeaningStat icon={Send} tone="emerald" label={t('ملخصات على المسرح', 'Highlights on stage')} value={n(count(['published']))} meaning={t('مرفقة بملفات لاعبين بموافقة أسرهم', 'attached to profiles with family consent')} />
                       <MeaningStat icon={Users} tone="gold" label={t('لاعبون ظهروا في الملخصات', 'Players featured')} value={n(new Set(videos.flatMap((v) => v.attachedPlayerIds)).size)} meaning={t('كل لاعب منهم أقرب خطوة إلى الاكتشاف', 'each one a step closer to discovery')} />
                     </div>

@@ -307,7 +307,7 @@ function ConsentDetail({ requestId, crumbs }: { requestId: string; crumbs: Crumb
               <ScopeCard
                 icon={UserRound}
                 title={t('إنشاء الملف الرياضي', 'Create sports profile')}
-                description={t('ملف تطوّر داخل موهبينو: تقييمات المدرب، تمارين البيت، وريل عائلي خاص بلقطات يعتمدها المدرب.', 'A development profile in MOHIBINO: coach assessments, home drills and a private family reel of coach-approved clips.')}
+                description={t('ملف تطوّر ملك ابنك وأسرتك، تديره الأكاديمية بإذنكم: تقييمات المدرب، تمارين البيت، تقرير شهري، وريل عائلي خاص بلقطات يعتمدها المدرب.', 'A development profile owned by your child and family, managed by the academy with your permission: coach assessments, home drills, a monthly report and a private family reel of coach-approved clips.')}
                 shared={t('الاسم والمركز وتقييمات المدرب وفيديوهات التمارين ولقطات المباريات', 'Name, position, coach assessments, drill videos and match clips')}
                 audience={t('الأكاديمية والأسرة فقط', 'Only the academy and your family')}
                 withdraw={t('بضغطة من صفحة الخصوصية — تُزال اللقطات وفيديوهات التمارين فورًا', 'One tap on the privacy page — clips and drill videos are removed immediately')}
@@ -316,8 +316,8 @@ function ConsentDetail({ requestId, crumbs }: { requestId: string; crumbs: Crumb
               />
               <ScopeCard
                 icon={MonitorPlay}
-                title={t('نشر الملخصات', 'Publish highlights')}
-                description={t('نشر ملخصات يعتمدها المدرب على يوتيوب وعلى ملف موهبينو.', 'Publish coach-approved highlights on YouTube and the MOHIBINO profile.')}
+                title={t('النشر العام — لاحقًا واختياري', 'Public publishing — later and optional')}
+                description={t('غير مطلوب لريل العائلة أو التقرير الشهري. لو فعّلته لاحقًا تُنشر ملخصات يعتمدها المدرب على الملف العام.', 'Not needed for the family reel or the monthly report. If you turn it on later, coach-approved highlights are published on the public profile.')}
                 shared={t('لقطات مباريات اعتمدها المدرب فقط', 'Only coach-approved match clips')}
                 audience={t('حسب مستوى الظهور الذي تختاره أدناه', 'Depends on the visibility you choose below')}
                 withdraw={t('تُخفى الملخصات عن الصفحات العامة فور السحب', 'Highlights are hidden from public pages the moment you withdraw')}
