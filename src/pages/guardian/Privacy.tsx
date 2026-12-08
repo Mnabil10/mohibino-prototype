@@ -10,6 +10,7 @@ import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { TODAY } from '../../lib/seed'
 import { downloadChildData } from '../../lib/exportData'
+import { AdulthoodCard, ConsentRenewalCard, ShareSection, TransferSection, ViewLog } from '../../components/signature/familyControl'
 import type { Player, Visibility } from '../../lib/types'
 
 type Access = 'full' | 'teaser' | 'none'
@@ -101,6 +102,8 @@ export default function GuardianPrivacyPage() {
   const saved = () => toast({ title: t('تم تحديث الصلاحيات', 'Permissions updated'), body: t('سُجّل التغيير في سجل التدقيق.', 'The change was recorded in the audit log.'), tone: 'ok' })
   const history = p ? state.audit.filter((a) => a.category === 'consent' && a.target.en === p.name.en) : []
   const granted = p ? [p.consent.profile, p.consent.publishing, p.consent.scoutVisibility].filter(Boolean).length : 0
+  /** From 18 the player decides; the guardian's controls become read-only. */
+  const adult = !!p && sel.adulthood(p).adult
   const visLabel = (v: Visibility) => (v === 'public' ? t('عام (عرض مختصر)', 'Public (teaser)') : v === 'scouts' ? t('الكشافون الموثقون', 'Verified scouts') : t('خاص', 'Private'))
 
   return (
@@ -128,22 +131,25 @@ export default function GuardianPrivacyPage() {
               <div className="min-w-0 space-y-6">
                 <StageSection id="consents-h" kicker={t('الموافقات', 'Consents')} title={t('ما تسمح به', 'What you allow')} meaning={t('إيقاف الملف الرياضي يوقف النشر والظهور تلقائيًا.', 'Switching off the sports profile also stops publishing and visibility.')} action={<SlidersHorizontal className="size-5 text-ink-3" aria-hidden />}>
                   <div className="space-y-5">
+                    <ConsentRenewalCard p={p} readOnly={adult} />
+                    <AdulthoodCard p={p} />
                     <Toggle
                       checked={p.consent.profile}
+                      disabled={adult}
                       onChange={(v) => { actions.updatePrivacy(p.id, { consent: v ? { profile: true } : { profile: false, publishing: false, scoutVisibility: false }, visibility: v ? p.visibility : 'private' }); saved() }}
                       label={t('الملف الرياضي', 'Sports profile')}
                       description={t('السماح للأكاديمية بإنشاء وإدارة الملف الرياضي.', 'Allow the academy to create and manage the sports profile.')}
                     />
                     <Toggle
                       checked={p.consent.publishing}
-                      disabled={!p.consent.profile}
+                      disabled={adult || !p.consent.profile}
                       onChange={(v) => { actions.updatePrivacy(p.id, { consent: { publishing: v } }); saved() }}
                       label={t('النشر العام — لاحقًا واختياري', 'Public publishing — later and optional')}
                       description={t('غير مطلوب لريل العائلة أو التقرير الشهري. يسمح بنشر ملخصات معتمدة على الملف العام. عند الإيقاف لا يُنشر أي ملخص جديد يظهر فيه ابنك، وتُخفى الملخصات المنشورة التي يظهر فيها عن الصفحات العامة.', 'Not needed for the family reel or monthly report. Allows approved highlights on the public profile. Switching it off blocks any new highlight featuring your child and hides published ones featuring them from public pages.')}
                     />
                     <Toggle
                       checked={p.consent.scoutVisibility}
-                      disabled={!p.consent.profile}
+                      disabled={adult || !p.consent.profile}
                       onChange={(v) => { actions.updatePrivacy(p.id, { consent: { scoutVisibility: v }, visibility: v ? (p.visibility === 'private' ? 'scouts' : p.visibility) : 'private' }); saved() }}
                       label={t('الظهور للكشافين الموثقين', 'Visible to verified scouts')}
                       description={t('الظهور في البحث. التواصل يمر عبر الأكاديمية وبموافقتك دائمًا.', 'Appear in search. Contact always goes through the academy with your approval.')}
@@ -157,6 +163,7 @@ export default function GuardianPrivacyPage() {
                     name={`vis-${p.id}`}
                     value={p.visibility}
                     onChange={(v) => {
+                      if (adult) return
                       if (v !== 'private' && !p.consent.profile) return toast({ title: t('فعّل الملف الرياضي أولًا', 'Enable the sports profile first'), tone: 'warn' })
                       actions.updatePrivacy(p.id, { visibility: v, consent: { scoutVisibility: v !== 'private' } })
                       saved()
@@ -171,7 +178,11 @@ export default function GuardianPrivacyPage() {
 
                 <StageSection id="matrix-h" kicker={t('شفافية كاملة', 'Full transparency')} title={t('ما يراه كل طرف', 'What each audience sees')} meaning={t('يتحدث تلقائيًا مع إعداداتك.', 'Updates automatically with your settings.')}>
                   <Matrix p={p} />
+                  <p className="mt-2 text-[12px] text-ink-3">{t('المشاركة المحددة مع نادٍ تفتح الملف كاملًا لكشّافيه فقط حتى تنتهي.', 'A targeted share with a club opens the full profile to its scouts only, until it ends.')}</p>
                 </StageSection>
+
+                <ShareSection p={p} readOnly={adult} />
+                <TransferSection p={p} readOnly={adult} />
               </div>
 
               <aside className="space-y-4" aria-label={t('أدوات البيانات', 'Data tools')}>
@@ -192,11 +203,12 @@ export default function GuardianPrivacyPage() {
                     }}>
                       {t('تنزيل بيانات ابني', 'Download my child’s data')}
                     </Button>
-                    <Button variant="danger" icon={ShieldOff} className="min-h-11" onClick={() => setWithdraw(true)}>{t('سحب كل الموافقات', 'Withdraw all consent')}</Button>
+                    <Button variant="danger" icon={ShieldOff} className="min-h-11" disabled={adult} onClick={() => setWithdraw(true)}>{t('سحب كل الموافقات', 'Withdraw all consent')}</Button>
                   </div>
                   <p className="mt-3 rounded-xl bg-emerald-soft/60 p-3 text-[12.5px] text-ink-2"><b className="text-ink">{t('الملف ملك ابنك وأسرتك.', 'The profile belongs to your child and family.')}</b> {t('الأكاديمية تديره بإذنكم، ويمكنكم تنزيل كل بياناته في أي وقت.', 'The academy manages it with your permission, and you can download all of its data at any time.')}</p>
                   <p className="mt-3 text-[12px] text-ink-3">{t('السحب فوري: يُخفى الملف، وتُزال لقطاته من ريل العائلة والملخصات، وتُحذف فيديوهات تمارينه — في اللحظة نفسها.', 'Withdrawal is instant: the profile is hidden, his clips leave the family reel and highlights, and his drill videos are deleted — all at once.')}</p>
                 </div>
+                <ViewLog p={p} />
                 <StageSection id="history-h" kicker={t('سجل', 'Record')} title={t('سجل الموافقات', 'Consent history')} action={<History className="size-5 text-ink-3" aria-hidden />}>
                   {history.length === 0 ? (
                     <p className="text-[13px] text-ink-2">{t('لا سجل بعد. كل قرار تتخذه يُضاف هنا بالتاريخ.', 'No history yet. Every decision you make is added here with its date.')}</p>

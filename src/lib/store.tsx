@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { l, type L } from './i18n'
 import { ROLES, type RoleId } from './roles'
-import { createSeed, generateClips, STATE_VERSION } from './seed'
-import { monthLabel } from './month'
+import { createSeed, generateClips, STATE_VERSION, TODAY } from './seed'
+import { addDays, addYears, daysBetween } from './dates'
+import { aiDrillCheck } from './drillAi'
+import { dayLabel, monthLabel } from './month'
 import type {
-  AppState, AuditEntry, ConsentScopes, ContactRequest, DemoState, Notification, Player, Team, Tournament, Video, CoachNote, Branch, StaffMember, Clip, DrillAssignment, FamilyReport,
+  AppState, AuditEntry, ConsentScopes, ContactRequest, DemoState, Notification, Player, Team, Tournament, Video, CoachNote, Branch, StaffMember, Clip, DrillAssignment, FamilyReport, ProfileShare, TransferRequest,
 } from './types'
 
 const STORAGE_KEY = 'mohibino.state.v1'
@@ -145,7 +147,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         const players = patchPlayer(s, req.playerId, (p) => ({
           ...p,
           status: decline || !scopes.profile ? p.status : 'active',
-          consent: decline ? p.consent : { profile: scopes.profile, publishing: scopes.publishing, scoutVisibility: scopes.scoutVisibility, updatedAt: nowIso() },
+          consent: decline ? p.consent : { profile: scopes.profile, publishing: scopes.publishing, scoutVisibility: scopes.scoutVisibility, updatedAt: nowIso(), grantedAt: scopes.profile ? (p.consent.grantedAt ?? nowIso()) : p.consent.grantedAt, renewedAt: p.consent.renewedAt ?? null },
           visibility: decline ? p.visibility : scopes.scoutVisibility ? (p.visibility === 'private' ? 'scouts' : p.visibility) : 'private',
         }))
         const pn = playerName(s, req.playerId)
@@ -183,6 +185,8 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         let clipsRemoved = 0
         let drillsWithdrawn = 0
         let familyReports = s.familyReports
+        let profileShares = s.profileShares
+        let transferRequests = s.transferRequests
         if (withdrewProfile) {
           // Clips the child appears in also leave every highlight, so no published reel keeps showing them.
           const featuring = new Set(s.clips.filter((c) => c.playerIds.includes(playerId)).map((c) => c.id))
@@ -203,6 +207,8 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
             return { ...a, status: 'withdrawn', submission: undefined }
           })
           familyReports = s.familyReports.filter((r) => r.playerId !== playerId)
+          profileShares = s.profileShares.map((x) => (x.playerId === playerId && !x.revokedAt ? { ...x, revokedAt: nowIso() } : x))
+          transferRequests = s.transferRequests.map((x) => (x.playerId === playerId && x.status === 'pending' ? { ...x, status: 'cancelled', decidedAt: nowIso() } : x))
         }
         let entries = audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('حدّث إعدادات الخصوصية', 'Updated privacy settings'), target: playerName(s, playerId) })
         if (hidden > 0) {
@@ -219,7 +225,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
             target: playerName(s, playerId),
           })
         }
-        return pruneCompare({ ...s, players: withdrewProfile ? players.map((p) => (p.id === playerId ? { ...p, videoIds: [] } : p)) : players, clips, videos, drillAssignments, familyReports, audit: entries })
+        return pruneCompare({ ...s, players: withdrewProfile ? players.map((p) => (p.id === playerId ? { ...p, videoIds: [] } : p)) : players, clips, videos, drillAssignments, familyReports, profileShares, transferRequests, audit: entries })
       }),
 
     /** Coach assigns a home drill. Only players whose guardian granted profile consent can receive one. Returns how many were assigned. */
@@ -249,7 +255,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         const drill = s.drills.find((d) => d.id === a.drillId)
         return {
           ...s,
-          drillAssignments: s.drillAssignments.map((x) => (x.id === assignmentId ? { ...x, status: 'submitted', submission: { at: nowIso(), fileName: file.name, sizeMb: file.sizeMb } } : x)),
+          drillAssignments: s.drillAssignments.map((x) => (x.id === assignmentId ? { ...x, status: 'submitted', submission: { at: nowIso(), fileName: file.name, sizeMb: file.sizeMb, ai: aiDrillCheck(x.id) } } : x)),
           notifications: notify(s, { roles: ['coach'], title: l('تمرين بانتظار تقييمك', 'A drill is waiting for your review'), body: l(`${playerName(s, a.playerId).ar} — ${drill?.title.ar ?? ''}`, `${playerName(s, a.playerId).en} — ${drill?.title.en ?? ''}`), link: '/coach/drills', tone: 'info' }),
           audit: audit(s, { actor: playerName(s, a.playerId), role: 'player', category: 'development', action: l('رفع فيديو إثبات التمرين (خاص)', 'Uploaded drill proof video (private)'), target: drill?.title ?? l('تمرين', 'Drill') }),
         }
@@ -263,7 +269,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         const safeStars = Math.min(5, Math.max(1, Math.round(stars)))
         return {
           ...s,
-          drillAssignments: s.drillAssignments.map((x) => (x.id === assignmentId ? { ...x, status: 'reviewed', review: { at: nowIso(), stars: safeStars, comment } } : x)),
+          drillAssignments: s.drillAssignments.map((x) => (x.id === assignmentId ? { ...x, status: 'reviewed', review: { at: nowIso(), stars: safeStars, comment, aiStars: x.submission?.ai?.suggestedStars } } : x)),
           notifications: notify(s, { roles: ['player', 'guardian'], title: l('المدرب قيّم تمرينك', 'Your coach reviewed your drill'), body: drill?.title ?? l('تمرين', 'Drill'), link: '/player', tone: 'ok' }),
           audit: audit(s, { actor: actorFor(s), role: s.role, category: 'development', action: l(`قيّم تمرين بيت (${safeStars}/٥)`, `Reviewed a home drill (${safeStars}/5)`), target: playerName(s, a.playerId) }),
         }
@@ -293,6 +299,102 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
     },
     markReportRead: (reportId: string) =>
       set((s) => (s.familyReports.some((r) => r.id === reportId && !r.readAt) ? { ...s, familyReports: s.familyReports.map((r) => (r.id === reportId ? { ...r, readAt: nowIso() } : r)) } : s)),
+
+    /** Guardian shares the full profile with one club's scouts until a date — works even while the profile is private. */
+    shareProfile: (playerId: string, orgId: string, days: number): string | null => {
+      let id: string | null = null
+      set((s) => {
+        const p = s.players.find((x) => x.id === playerId)
+        const org = s.organizations.find((o) => o.id === orgId && o.kind === 'club')
+        if (!p || !org || !sel.consentCurrent(s, playerId) || p.status !== 'active') return s
+        const share: ProfileShare = { id: uid('sh'), playerId, orgId, createdAt: TODAY, expiresOn: addDays(TODAY, Math.max(1, Math.min(90, Math.round(days)))) }
+        id = share.id
+        const until = dayLabel(share.expiresOn)
+        // One live share per club: a new one replaces the old.
+        const profileShares = [share, ...s.profileShares.map((x) => (x.playerId === playerId && x.orgId === orgId && !x.revokedAt && x.expiresOn >= TODAY ? { ...x, revokedAt: nowIso() } : x))]
+        return {
+          ...s,
+          profileShares,
+          notifications: notify(s, { roles: ['scout'], title: l('أسرة شاركت معك ملفًا', 'A family shared a profile with you'), body: l(`${p.name.ar} — حتى ${until.ar}`, `${p.name.en} — until ${until.en}`), link: `/p/${playerId}`, tone: 'info' }),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l(`شارك الملف مع ${org.name.ar} حتى ${until.ar}`, `Shared the profile with ${org.name.en} until ${until.en}`), target: p.name }),
+        }
+      })
+      return id
+    },
+    revokeShare: (shareId: string) =>
+      set((s) => {
+        const sh = s.profileShares.find((x) => x.id === shareId)
+        if (!sh || sh.revokedAt) return s
+        const org = s.organizations.find((o) => o.id === sh.orgId)
+        return {
+          ...s,
+          profileShares: s.profileShares.map((x) => (x.id === shareId ? { ...x, revokedAt: nowIso() } : x)),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l(`أوقف المشاركة مع ${org?.name.ar ?? ''}`, `Stopped sharing with ${org?.name.en ?? ''}`), target: playerName(s, sh.playerId) }),
+        }
+      }),
+    /** A scout opened the full profile; logged once per club per child per day. */
+    recordProfileView: (playerId: string, via: 'share' | 'scout_visibility') =>
+      set((s) => {
+        const day = TODAY
+        if (s.profileViews.some((v) => v.playerId === playerId && v.orgId === s.orgId && v.at.startsWith(day))) return s
+        const org = s.organizations.find((o) => o.id === s.orgId)
+        const viewer = l(`${ROLES[s.role].persona.ar} — ${org?.name.ar ?? ''}`, `${ROLES[s.role].persona.en} — ${org?.name.en ?? ''}`)
+        return { ...s, profileViews: [{ id: uid('pv'), playerId, orgId: s.orgId, viewer, at: `${day}T${nowIso().slice(11, 19)}`, via }, ...s.profileViews] }
+      }),
+    /** Yearly consent renewal: the same scopes, confirmed again for another year. */
+    renewConsent: (playerId: string) =>
+      set((s) => {
+        const p = s.players.find((x) => x.id === playerId)
+        if (!p?.consent.profile) return s
+        return {
+          ...s,
+          players: patchPlayer(s, playerId, (x) => ({ ...x, consent: { ...x.consent, renewedAt: TODAY, updatedAt: nowIso() } })),
+          notifications: notify(s, { roles: ['academy_owner', 'ops_manager'], title: l('جدّدت أسرة موافقتها', 'A family renewed consent'), body: p.name, link: '/academy/invitations', tone: 'ok' }),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('جدّد الموافقة لسنة أخرى', 'Renewed consent for another year'), target: p.name }),
+        }
+      }),
+    /** The family asks to move the profile to another academy; the receiving academy decides. */
+    requestTransfer: (input: { playerId: string; toAcademyId: string; carry: TransferRequest['carry'] }): string | null => {
+      let id: string | null = null
+      set((s) => {
+        const p = s.players.find((x) => x.id === input.playerId)
+        const to = s.academies.find((a) => a.id === input.toAcademyId)
+        if (!p || !to || to.id === p.academyId || !p.consent.profile || s.transferRequests.some((x) => x.playerId === p.id && x.status === 'pending')) return s
+        const req: TransferRequest = { id: uid('tr'), playerId: p.id, fromAcademyId: p.academyId, toAcademyId: to.id, requestedAt: TODAY, requestedBy: actorFor(s), carry: input.carry, status: 'pending' }
+        id = req.id
+        return {
+          ...s,
+          transferRequests: [req, ...s.transferRequests],
+          notifications: notify(s, { roles: ['academy_owner', 'ops_manager'], title: l('طلب انتقال لاعب', 'Player transfer request'), body: l(`${p.name.ar} إلى ${to.name.ar}`, `${p.name.en} to ${to.name.en}`), link: '/academy/invitations', tone: 'info' }),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l(`طلب نقل الملف إلى ${to.name.ar}`, `Asked to move the profile to ${to.name.en}`), target: p.name }),
+        }
+      })
+      return id
+    },
+    cancelTransfer: (requestId: string) =>
+      set((s) => (s.transferRequests.some((x) => x.id === requestId && x.status === 'pending') ? { ...s, transferRequests: s.transferRequests.map((x) => (x.id === requestId ? { ...x, status: 'cancelled', decidedAt: nowIso() } : x)) } : s)),
+    /** Receiving academy accepts (into a team) or declines. Coach notes and drills move only if the family chose so. */
+    decideTransfer: (requestId: string, accept: boolean, toTeamId?: string) =>
+      set((s) => {
+        const req = s.transferRequests.find((x) => x.id === requestId)
+        if (!req || req.status !== 'pending' || sel.currentAcademyId(s) !== req.toAcademyId) return s
+        const p = s.players.find((x) => x.id === req.playerId)
+        const team = s.teams.find((t) => t.id === toTeamId && t.academyId === req.toAcademyId)
+        if (!p || (accept && !team)) return s
+        const decided = s.transferRequests.map((x) => (x.id === requestId ? { ...x, status: accept ? 'accepted' as const : 'declined' as const, decidedAt: nowIso(), toTeamId: team?.id } : x))
+        const to = s.academies.find((a) => a.id === req.toAcademyId)
+        const guardianNote = notify(s, { roles: ['guardian'], title: accept ? l(`انتقل ملف ${p.name.ar} إلى ${to?.name.ar ?? ''}`, `${p.name.en}'s profile moved to ${to?.name.en ?? ''}`) : l('لم تقبل الأكاديمية طلب الانتقال', 'The academy declined the transfer'), body: p.name, link: '/guardian/privacy', tone: accept ? 'ok' : 'warn' })
+        if (!accept) return { ...s, transferRequests: decided, notifications: guardianNote, audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('رفض طلب انتقال', 'Declined a transfer request'), target: p.name }) }
+        return {
+          ...s,
+          transferRequests: decided,
+          players: patchPlayer(s, p.id, (x) => ({ ...x, academyId: req.toAcademyId, teamId: team!.id })),
+          coachNotes: req.carry.notes ? s.coachNotes : s.coachNotes.filter((n) => n.playerId !== p.id),
+          drillAssignments: req.carry.drills ? s.drillAssignments : s.drillAssignments.map((a) => (a.playerId === p.id && a.status !== 'withdrawn' ? { ...a, status: 'withdrawn', submission: undefined } : a)),
+          notifications: guardianNote,
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l(`قبل انتقال اللاعب إلى ${team!.name.ar}`, `Accepted the transfer into ${team!.name.en}`), target: p.name }),
+        }
+      }),
 
     completePlayerOnboarding: (playerId: string, patch: Partial<Player>, goals: AppState['experience']['goals']) =>
       set((s) => ({
@@ -505,6 +607,8 @@ const StoreContext = createContext<StoreValue | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(load)
+  /** Latest state, updated synchronously so an action can return what it created (ids, success) right away. */
+  const live = useRef(state)
   const skipPersist = useRef(false)
 
   useEffect(() => {
@@ -525,7 +629,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (e.key !== STORAGE_KEY || !e.newValue) return
       try {
         skipPersist.current = true
-        setState(JSON.parse(e.newValue) as AppState)
+        live.current = JSON.parse(e.newValue) as AppState
+        setState(live.current)
       } catch {
         /* ignore */
       }
@@ -534,7 +639,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  const set = useCallback((fn: (s: AppState) => AppState) => setState(fn), [])
+  const set = useCallback((fn: (s: AppState) => AppState) => {
+    const next = fn(live.current)
+    if (next === live.current) return
+    live.current = next
+    setState(next)
+  }, [])
+  // oxlint-disable-next-line react/refs -- buildActions only closes over set; the ref is read when an action runs, never during render
   const actions = useMemo(() => buildActions(set), [set])
   const value = useMemo(() => ({ state, actions }), [state, actions])
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
@@ -598,7 +709,8 @@ export const sel = {
   familyReel: (s: AppState, playerId: string): Clip[] => {
     const p = s.players.find((x) => x.id === playerId)
     if (!p?.consent.profile) return []
-    const done = new Map(s.videos.filter((v) => v.status !== 'processing' && v.status !== 'review').map((v) => [v.id, v]))
+    // Only this academy's matches: after a transfer, footage from the old academy (other children in it) stays behind.
+    const done = new Map(s.videos.filter((v) => v.academyId === p.academyId && v.status !== 'processing' && v.status !== 'review').map((v) => [v.id, v]))
     return s.clips
       .filter((c) => c.status === 'approved' && c.playerIds.includes(playerId) && done.has(c.videoId))
       .sort((a, b) => (done.get(b.videoId)!.date.localeCompare(done.get(a.videoId)!.date)) || a.start - b.start)
@@ -623,8 +735,27 @@ export const sel = {
   reportsOf: (s: AppState, playerId: string): FamilyReport[] => s.familyReports.filter((r) => r.playerId === playerId).sort((a, b) => b.month.localeCompare(a.month)),
   canReceiveDrill: (s: AppState, playerId: string): boolean => {
     const p = s.players.find((x) => x.id === playerId)
-    return !!p && p.status === 'active' && p.consent.profile
+    return !!p && p.status === 'active' && p.consent.profile && sel.consentCurrent(s, playerId)
   },
+  /** Consent lapses a year after it was granted or last renewed. Due-soon = within 30 days. */
+  consentRenewal: (s: AppState, playerId: string) => {
+    const p = s.players.find((x) => x.id === playerId)
+    const base = p?.consent.profile ? (p.consent.renewedAt ?? p.consent.grantedAt ?? p.consent.updatedAt) : null
+    if (!base) return null
+    const dueOn = addYears(base.slice(0, 10), 1)
+    const daysLeft = daysBetween(TODAY, dueOn)
+    return { dueOn, daysLeft, status: daysLeft < 0 ? ('overdue' as const) : daysLeft <= 30 ? ('due_soon' as const) : ('ok' as const) }
+  },
+  consentCurrent: (s: AppState, playerId: string) => {
+    const p = s.players.find((x) => x.id === playerId)
+    return !!p?.consent.profile && sel.consentRenewal(s, playerId)?.status !== 'overdue'
+  },
+  /** At 18 the player takes over their own profile and consents from the guardian. */
+  adulthood: (p: Player) => ({ adult: p.age >= 18, handoverYear: p.birthYear + 18 }),
+  activeShare: (s: AppState, playerId: string, orgId: string) =>
+    s.profileShares.find((x) => x.playerId === playerId && x.orgId === orgId && !x.revokedAt && x.expiresOn >= TODAY),
+  sharesOf: (s: AppState, playerId: string) => s.profileShares.filter((x) => x.playerId === playerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  viewsOf: (s: AppState, playerId: string) => s.profileViews.filter((v) => v.playerId === playerId).sort((a, b) => b.at.localeCompare(a.at)),
 }
 
 /** Everyone a video features: players tagged in its highlight clips plus the profiles it is attached to. */

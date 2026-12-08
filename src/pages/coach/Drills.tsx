@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { CheckCircle2, Dumbbell, FileVideo, Inbox, Lock, Play, Send, ShieldAlert, Star } from 'lucide-react'
+import { CheckCircle2, Dumbbell, FileVideo, Inbox, Lock, Play, Send, ShieldAlert, Sparkles, Star } from 'lucide-react'
 import { Avatar, Badge, Button, Checkbox, DateField, Field, Select, Textarea, cn } from '../../components/ui/primitives'
 import { Callout, EmptyState, useToast } from '../../components/ui/feedback'
 import { SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
@@ -11,6 +11,7 @@ import { TODAY } from '../../lib/seed'
 import { sel, useStore } from '../../lib/store'
 import type { Attributes, DrillAssignment } from '../../lib/types'
 import { coachTeamIds } from './coachScope'
+import { LOW_CONFIDENCE } from '../../lib/drillAi'
 
 const weekAfter = (iso: string) => {
   const dt = new Date(`${iso}T00:00:00Z`)
@@ -21,9 +22,11 @@ const weekAfter = (iso: string) => {
 /** Review one submitted drill: 1–5 stars and a short comment the player and guardian will read. */
 function ReviewForm({ assignment }: { assignment: DrillAssignment }) {
   const { actions } = useStore()
-  const { t, n } = useI18n()
+  const { t, tl, n } = useI18n()
   const toast = useToast()
   const [stars, setStars] = useState(0)
+  const ai = assignment.submission?.ai
+  const lowConfidence = !!ai && ai.confidence < LOW_CONFIDENCE
   const [comment, setComment] = useState('')
   const [error, setError] = useState('')
   const submit = (e: FormEvent) => {
@@ -42,6 +45,21 @@ function ReviewForm({ assignment }: { assignment: DrillAssignment }) {
           <span className="grid size-9 place-items-center rounded-lg bg-navy text-emerald"><Play className="size-4" aria-hidden /></span>
           <span className="min-w-0 flex-1"><span className="block truncate font-bold" dir="ltr">{assignment.submission.fileName}</span><span className="text-ink-2"><FileVideo className="me-1 inline size-3.5" aria-hidden />{t('فيديو خاص من اللاعب (محاكاة)', 'Private video from the player (simulated)')} · <span className="num">{n(assignment.submission.sizeMb)} MB</span></span></span>
         </p>
+      )}
+      {ai && (
+        <div className={cn('rounded-xl border p-3 text-[12.5px]', lowConfidence ? 'border-warning/40 bg-warning-soft' : 'border-cyan/30 bg-cyan-soft')}>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold">
+            <Sparkles className="size-4" aria-hidden />
+            {t('قراءة آلية مقترحة (محاكاة)', 'Suggested automatic read (simulated)')}
+            <span className="num font-extrabold">{lowConfidence ? '—' : <>{n(ai.suggestedStars)}/{n(5)} · {t(`${n(ai.reps)} تكرارًا`, `${ai.reps} reps`)}</>}</span>
+            <Badge tone={lowConfidence ? 'gold' : 'info'}>{t('الثقة', 'Confidence')} <span className="num">{n(Math.round(ai.confidence * 100))}%</span></Badge>
+          </p>
+          <p className="mt-1 text-ink-2">{tl(ai.note)}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {!lowConfidence && <Button type="button" size="sm" variant="secondary" onClick={() => { setStars(ai.suggestedStars); setError('') }}>{t('استخدم الاقتراح', 'Use the suggestion')}</Button>}
+            <span className="text-[11.5px] text-ink-3">{t('للمدرب فقط — لا تراه الأسرة. تقييمك أنت هو الذي يُرسل.', 'Coach only — the family never sees it. Your own rating is what’s sent.')}</span>
+          </div>
+        </div>
       )}
       <fieldset>
         <legend className="text-[13px] font-bold">{t('تقييمك', 'Your rating')}</legend>

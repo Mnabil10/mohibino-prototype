@@ -4,11 +4,11 @@
  */
 import { l, type L } from './i18n'
 import type {
-  Academy, AppState, AuditEntry, Branch, Clip, ClipKind, CoachNote, ContactRequest, Drill, DrillAssignment, FamilyReport, Guardian, Invitation, ConsentRequest,
+  Academy, AppState, AuditEntry, Branch, Clip, ClipKind, CoachNote, ContactRequest, Drill, DrillAssignment, FamilyReport, Guardian, ProfileShare, ProfileView, TransferRequest, Invitation, ConsentRequest,
   ModerationReport, Notification, Organization, Player, Position, Shortlist, StaffMember, Team, Ticket, Tournament, Video,
 } from './types'
 
-export const STATE_VERSION = 7
+export const STATE_VERSION = 8
 export const TODAY = '2026-11-29'
 
 /** Deterministic pseudo-random generator so seeded stats are stable across reloads. */
@@ -214,7 +214,7 @@ function buildPlayer(s: PlayerSeed, i: number): Player {
     hue: between(r, 0, 360),
     status,
     visibility,
-    consent: { profile: consent[0], publishing: consent[1], scoutVisibility: consent[2], updatedAt: consent[0] ? '2026-09-02' : null },
+    consent: { profile: consent[0], publishing: consent[1], scoutVisibility: consent[2], updatedAt: consent[0] ? '2026-09-02' : null, grantedAt: consent[0] ? '2026-09-02' : null, renewedAt: null },
     stats: {
       matches,
       minutes: matches * between(r, 55, 80),
@@ -244,6 +244,9 @@ function buildPlayer(s: PlayerSeed, i: number): Player {
 }
 
 const players: Player[] = playerSeeds.map(buildPlayer)
+
+// The guardian persona's younger child: consented in Dec 2024, renewed Dec 2025 — the yearly renewal falls due on 10 Dec 2026.
+Object.assign(players[1].consent, { grantedAt: '2024-12-10', renewedAt: '2025-12-10' })
 
 const guardians: Guardian[] = [
   { id: 'g-abdullah', name: l('مصطفى عبد الحميد', 'Mostafa Abdelhamid'), relation: l('الأب', 'Father'), phoneMasked: '+20 1• •••• •412', playerIds: ['p-salman', 'p-rayan'] },
@@ -484,7 +487,7 @@ export const DRILLS: Drill[] = [
 
 /** Seed assignments: one awaiting review, one reviewed, one just assigned; plus the guardian persona's younger child. */
 const drillAssignments: DrillAssignment[] = [
-  { id: 'da-1', drillId: 'd-scan', playerId: 'p-faisal', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-24', dueOn: '2026-11-30', reason: l('من ملاحظة ٢٤ نوفمبر: «تحسن ملحوظ، نكمل على رفع الرأس قبل التمرير».', 'From the 24 Nov note: “clear progress, keep scanning before passing”.'), status: 'submitted', submission: { at: '2026-11-28', fileName: 'fares_scan_drill.mp4', sizeMb: 86 } },
+  { id: 'da-1', drillId: 'd-scan', playerId: 'p-faisal', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-24', dueOn: '2026-11-30', reason: l('من ملاحظة ٢٤ نوفمبر: «تحسن ملحوظ، نكمل على رفع الرأس قبل التمرير».', 'From the 24 Nov note: “clear progress, keep scanning before passing”.'), status: 'submitted', submission: { at: '2026-11-28', fileName: 'fares_scan_drill.mp4', sizeMb: 86, ai: { reps: 24, suggestedStars: 4, confidence: 0.82, note: l('عدّ 24 تكرارًا بإيقاع ثابت.', 'Counted 24 reps at a steady rhythm.') } } },
   { id: 'da-2', drillId: 'd-firsttouch', playerId: 'p-hamad', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-18', dueOn: '2026-11-25', reason: l('أضعف مهارة في آخر تقييم: التحكم بالكرة.', 'Weakest skill at the last assessment: ball control.'), status: 'reviewed', submission: { at: '2026-11-23', fileName: 'hamza_first_touch.mp4', sizeMb: 64 }, review: { at: '2026-11-24', stars: 4, comment: 'استلام ممتاز بالقدم اليمنى، كرر نفس التمرين بالقدم اليسرى الأسبوع القادم.' } },
   { id: 'da-3', drillId: 'd-core', playerId: 'p-yousef', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-27', dueOn: '2026-12-04', reason: l('من ملاحظة ١٨ نوفمبر: «يحتاج لبرنامج قوة للجزء العلوي».', 'From the 18 Nov note: “needs an upper-body strength programme”.'), status: 'assigned' },
   { id: 'da-4', drillId: 'd-weakfoot', playerId: 'p-rayan', assignedBy: l('ك. عادل فوزي', 'Coach Adel Fawzy'), assignedAt: '2026-11-16', dueOn: '2026-11-23', reason: l('القدم اليسرى تحتاج ثقة أكبر في التمرير.', 'The left foot needs more confidence in passing.'), status: 'reviewed', submission: { at: '2026-11-21', fileName: 'yassin_weak_foot.mp4', sizeMb: 72 }, review: { at: '2026-11-22', stars: 5, comment: 'أفضل تمرين وصلني هذا الشهر — تركيز وثبات، استمر.' } },
@@ -494,6 +497,23 @@ const drillAssignments: DrillAssignment[] = [
 /** The guardian persona's younger child already received November's report. */
 const familyReports: FamilyReport[] = [
   { id: 'fr-rayan-2026-11', playerId: 'p-rayan', month: '2026-11', sentAt: '2026-11-28T18:00:00', sentBy: l('ك. عادل فوزي', 'Coach Adel Fawzy'), message: 'ياسين كان من أكثر اللاعبين التزامًا هذا الشهر: أنجز تمرين القدم الضعيفة وظهر في ثلاث لقطات من مباراة المعادي. الشهر القادم نركّز على المراوغة بين الأقماع.' },
+]
+
+/** The guardian persona shared the younger child with one club for two weeks; an older share has expired. */
+const profileShares: ProfileShare[] = [
+  { id: 'sh-rayan-madar', playerId: 'p-rayan', orgId: 'c-madar', createdAt: '2026-11-20', expiresOn: '2026-12-04' },
+  { id: 'sh-rayan-rimal-old', playerId: 'p-rayan', orgId: 'c-rimal', createdAt: '2026-10-01', expiresOn: '2026-10-15' },
+]
+
+const profileViews: ProfileView[] = [
+  { id: 'pv-1', playerId: 'p-rayan', orgId: 'c-madar', viewer: l('خالد عز الدين — نادي المدار', 'Khaled Ezzeldin — Al Madar'), at: '2026-11-21T17:10:00', via: 'share' },
+  { id: 'pv-2', playerId: 'p-rayan', orgId: 'c-rimal', viewer: l('كشّاف نادي الرمال', 'Al Rimal Club scout'), at: '2026-10-03T12:40:00', via: 'share' },
+  { id: 'pv-3', playerId: 'p-yousef', orgId: 'c-madar', viewer: l('خالد عز الدين — نادي المدار', 'Khaled Ezzeldin — Al Madar'), at: '2026-11-25T19:05:00', via: 'scout_visibility' },
+]
+
+/** A family moving their son from Alexandria Coast to Al Nokhba: drill history comes along, coach notes stay behind. */
+const transferRequests: TransferRequest[] = [
+  { id: 'tr-abdulrahman', playerId: 'p-abdulrahman', fromAcademyId: 'a-sahel', toAcademyId: 'a-nokhba', requestedAt: '2026-11-27', requestedBy: l('ولي أمر عبد الرحمن', 'Abdelrahman’s guardian'), carry: { notes: false, drills: true }, status: 'pending' },
 ]
 
 export function createSeed(): AppState {
@@ -527,6 +547,9 @@ export function createSeed(): AppState {
     drills: DRILLS,
     drillAssignments,
     familyReports,
+    profileShares,
+    profileViews,
+    transferRequests,
     experience: { playerOnboarded: false, goals: [], seenMoments: [], watchlist: [{ playerId: 'p-ziyad', remindOn: '2026-12-03' }], scoutNotes: { 'p-yousef': 'إنهاء هادئ داخل المنطقة، يحتاج متابعة في مباراة ضغط عالٍ.' } },
   } satisfies AppState)
 }

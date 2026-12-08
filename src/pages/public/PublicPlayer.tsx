@@ -21,7 +21,9 @@ import { useSpotlightMoment } from '../../components/signature/moment'
  * Tiered Talent Passport privacy
  *  1. The player's own circle (sel.inCircle): his guardian, his own account, or staff of HIS academy —
  *     full passport; preview banner while not live. Other families and other academies' staff are not in it.
- *  2. Verified scouts: full sporting evidence ONLY while guardian scout-visibility consent is active.
+ *  2. Verified scouts: full sporting evidence ONLY while guardian scout-visibility consent is active,
+ *     or while the guardian has shared this profile with the scout's own club (time-limited, even if private).
+ *     Both stop when the yearly consent renewal is overdue. Every scout opening is logged for the family.
  *  3. Everyone else (public visitors, organisers, platform roles on the public site): a sealed teaser.
  * Personal contact details are never shown at any tier; contact always goes academy → guardian.
  */
@@ -73,8 +75,10 @@ export default function PublicPlayer() {
   const academy = player ? sel.academy(state, player.academyId) : undefined
   const team = player ? sel.team(state, player.teamId) : undefined
   const inCircle = sel.inCircle(state, player)
-  const isPrivate = !player || !player.consent.profile || player.visibility === 'private' || player.status !== 'active'
-  const scoutCleared = !!player && !isPrivate && state.role === 'scout' && player.consent.scoutVisibility
+  const consentOk = !!player && sel.consentCurrent(state, player.id) && player.status === 'active'
+  const share = player && state.role === 'scout' && consentOk ? sel.activeShare(state, player.id, state.orgId) : undefined
+  const isPrivate = !player || (!share && (!player.consent.profile || player.visibility === 'private' || player.status !== 'active'))
+  const scoutCleared = !!player && !isPrivate && state.role === 'scout' && consentOk && (!!share || player.consent.scoutVisibility)
   const preview = !!player && isPrivate && inCircle
   /** Tier 3, or a scout without active scout-visibility consent: sealed teaser. */
   const limited = !!player && !isPrivate && !inCircle && !scoutCleared
@@ -106,6 +110,13 @@ export default function PublicPlayer() {
     reveal(true)
     // oxlint-disable-next-line react/exhaustive-deps -- fire once per prospect; reveal() reads fresh state
   }, [canReveal, seen])
+
+  // The family sees which club opened the full profile, and when (deduped per club per day in the store).
+  const viewVia = scoutCleared ? (share ? 'share' : 'scout_visibility') : null
+  useEffect(() => {
+    if (player && viewVia) actions.recordProfileView(player.id, viewVia)
+    // oxlint-disable-next-line react/exhaustive-deps -- once per player/access path
+  }, [player?.id, viewVia])
 
   if (!player) {
     return (
@@ -173,7 +184,7 @@ export default function PublicPlayer() {
   const playersById = Object.fromEntries(state.players.map((p) => [p.id, p]))
   const goalsLabel = player.position === 'GK' ? t('شباك نظيفة', 'Clean sheets') : t('أهداف', 'Goals')
 
-  const share = () => {
+  const copyLink = () => {
     void navigator.clipboard?.writeText(window.location.href).catch(() => {})
     toast({ title: t('تم نسخ رابط الملف (محاكاة)', 'Profile link copied (simulated)'), tone: 'ok' })
   }
@@ -197,6 +208,11 @@ export default function PublicPlayer() {
   return (
     <Wrapper name={tl(player.name)}>
       <div className="space-y-6">
+        {share && (
+          <Callout tone="info" icon={Share2} title={t(`شاركته الأسرة مع ناديك حتى ${d(share.expiresOn)}`, `The family shared this with your club until ${d(share.expiresOn)}`)}>
+            {t('مشاركة مؤقتة ومحددة بناديك فقط. تُسجَّل زيارتك وتراها الأسرة، وأي تواصل يمر عبر الأكاديمية.', 'A time-limited share with your club only. Your visit is logged for the family, and any contact goes through the academy.')}
+          </Callout>
+        )}
         {preview && (
           <Callout tone="warn" icon={Lock} title={t('معاينة — هذا الملف غير منشور للعامة', 'Preview — this profile is not public')}>
             {t('تراه لأنك ضمن الأكاديمية أو الأسرة. سيظهر للعامة أو للكشافين فقط بعد موافقة ولي الأمر.', 'You see it because you belong to the academy or family. It becomes visible only after guardian consent.')}
@@ -234,7 +250,7 @@ export default function PublicPlayer() {
           actions={
             <>
               <Button icon={MessageSquareShare} onClick={() => switchRole('scout', `/scout/contact/${player.id}`)}>{t('طلب تواصل عبر الأكاديمية', 'Request contact via academy')}</Button>
-              <Button variant="outline-light" icon={Share2} onClick={share}>{t('مشاركة', 'Share')}</Button>
+              <Button variant="outline-light" icon={Share2} onClick={copyLink}>{t('مشاركة', 'Share')}</Button>
               {canReveal && <Button variant="outline-light" icon={Sparkles} onClick={() => reveal(false)}>{t('أعد مشهد التقديم', 'Replay reveal')}</Button>}
             </>
           }
