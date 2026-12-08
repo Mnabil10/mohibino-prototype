@@ -106,7 +106,7 @@ export default function PlayerVideosPage() {
 
         {!consentPublishing && (
           <Callout tone="info" icon={Lock} title={t('لقطاتك خاصة بعائلتك', 'Your clips stay with your family')}>
-            {t('اللقطات التي يعتمدها مدربك تدخل ريل العائلة الخاص. لا شيء يُنشر للعامة أو يظهر للكشّافين إلا إذا وافق ولي أمرك على النشر.', 'Clips your coach approves go into your private family reel. Nothing is made public or shown to scouts unless your guardian consents to publishing.')}
+            {t('اللقطات التي يعتمدها مدربك تدخل ريل العائلة الخاص. لا شيء يخرج عن أسرتك وأكاديميتك إلا إذا وافق ولي أمرك.', 'Clips your coach approves go into your private family reel. Nothing goes beyond your family and academy unless your guardian consents.')}
           </Callout>
         )}
 
@@ -212,7 +212,7 @@ export default function PlayerVideosPage() {
 
             <StageSection id="why-h" kicker={t('لماذا يهم', 'Why it matters')} title={t('ماذا تعني لحظاتك؟', 'What your moments mean')}>
               <div className="grid gap-2.5">
-                <MeaningStat icon={CheckCircle2} tone="emerald" label={t('لقطات معتمدة', 'Approved clips')} value={n(approved.length)} meaning={approved.length >= 3 ? t('لديك أدلة كافية لتقييم الكشّافين', 'Enough evidence for scouts to evaluate you') : t(`${n(Math.max(0, 3 - approved.length))} لقطات أخرى للوصول إلى حد الأدلة`, `${Math.max(0, 3 - approved.length)} more to reach the evidence threshold`)} />
+                <MeaningStat icon={CheckCircle2} tone="emerald" label={t('لقطات معتمدة', 'Approved clips')} value={n(approved.length)} meaning={approved.length >= 3 ? t('لديك أدلة كافية ليقيّمك مدربك', 'Enough evidence for your coach to assess you') : t(`${n(Math.max(0, 3 - approved.length))} لقطات أخرى للوصول إلى حد الأدلة`, `${Math.max(0, 3 - approved.length)} more to reach the evidence threshold`)} />
                 <MeaningStat icon={ShieldCheck} tone={consentPublishing ? 'cyan' : 'warn'} label={t('موافقة النشر', 'Publishing consent')} value={consentPublishing ? t('ممنوحة', 'Granted') : t('بانتظار', 'Pending')} meaning={t('ولي أمرك وحده يقرّر النشر', 'Only your guardian decides on publishing')} />
               </div>
             </StageSection>
@@ -269,7 +269,7 @@ export default function PlayerVideosPage() {
           </Field>
           <Callout tone={consentPublishing ? 'info' : 'warn'} icon={consentPublishing ? ShieldCheck : Lock}>
             {consentPublishing
-              ? t('بعد أن يعتمدها المدرب تنضم اللقطة إلى شريطك ويراها الكشّافون المصرّح لهم.', 'After your coach approves it, the clip joins your reel and permitted scouts can see it.')
+              ? t('بعد أن يعتمدها المدرب تنضم اللقطة إلى ريل العائلة.', 'After your coach approves it, the clip joins your family reel.')
               : t('يراجعها المدرب الآن، لكنها لا تُنشر ولا تظهر لأحد قبل موافقة ولي أمرك على النشر.', 'Your coach reviews it now, but it is not published or shown to anyone until your guardian consents to publishing.')}
           </Callout>
         </div>

@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 import { ArrowRight, Building2, Clapperboard, ClipboardList, Globe, HeartHandshake, LifeBuoy, ScanSearch, Trophy, UserCheck, UserRound, type LucideIcon } from 'lucide-react'
 import { useI18n, type L } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
-import { ROLE_LIST, type RoleId } from '../../lib/roles'
+import { type RoleId } from '../../lib/roles'
+import { rolesFor } from '../../lib/mvp'
 import { Badge, cn } from '../../components/ui/primitives'
 import { useSwitchRole } from '../../components/layout/prototype'
 
@@ -43,7 +44,7 @@ export default function RoleSelect() {
       <h1 className="mt-1 text-[26px] font-extrabold">{t('اختر دورك', 'Choose your role')}</h1>
       <p className="mt-1 text-[14px] text-ink-2">{t('اختيار الدور يحاكي تسجيل الدخول بحساب تجريبي — لا حاجة لبيانات دخول، وكل البيانات وهمية.', 'Choosing a role simulates signing in with a demo account — no credentials needed, and all data is fictional.')}</p>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {ROLE_LIST.map((r) => {
+        {rolesFor(!!state.showLater, state.role).map((r) => {
           const Icon = ROLE_ICONS[r.id]
           const current = state.role === r.id
           return (

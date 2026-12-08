@@ -10,6 +10,7 @@ import { ContactStatusBadge } from '../../components/ui/domain'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import type { ContactRequest } from '../../lib/types'
+import { useShowLater } from '../../lib/mvp'
 
 export default function GuardianActivityPage() {
   const { state, actions } = useStore()
@@ -25,6 +26,9 @@ export default function GuardianActivityPage() {
   const decided = requests.filter((r) => r.status === 'approved' || r.status === 'declined')
   const atAcademy = requests.filter((r) => r.status === 'pending_academy')
   const [tab, setTab] = useState<'requests' | 'activity'>('requests')
+  // Scout contact requests are a later feature: the MVP page is the activity feed alone.
+  const scouts = useShowLater()
+  const view = scouts ? tab : 'activity'
   const [decision, setDecision] = useState<{ id: string; approve: boolean } | null>(null)
   const [note, setNote] = useState('')
 
@@ -113,16 +117,16 @@ export default function GuardianActivityPage() {
         compact
         status={status}
         className="mb-6"
-        eyebrow={t('تواصل آمن', 'Safe communication')}
-        title={t('النشاط وطلبات الكشافين', 'Activity & scout requests')}
-        subtitle={t('كل ما يحدث في ملفات أبنائك، وكل طلب تواصل يحتاج موافقتك.', 'Everything happening on your children’s profiles, and every contact request that needs your approval.')}
-        stats={[
+        eyebrow={scouts ? t('تواصل آمن', 'Safe communication') : t('سجل شفاف', 'Transparent record')}
+        title={scouts ? t('النشاط وطلبات الكشافين', 'Activity & scout requests') : t('النشاط', 'Activity')}
+        subtitle={scouts ? t('كل ما يحدث في ملفات أبنائك، وكل طلب تواصل يحتاج موافقتك.', 'Everything happening on your children’s profiles, and every contact request that needs your approval.') : t('كل ما يحدث في ملفات أبنائك — لقطات وملاحظات المدرب وقراراتك، بالترتيب.', 'Everything happening on your children’s profiles — clips, coach notes and your decisions, in order.')}
+        stats={!scouts ? undefined : [
           { label: t('بانتظار قرارك', 'Waiting for you'), value: n(pending.length), hint: t('لا يتقدم شيء قبل ردك', 'nothing moves before you reply') },
           { label: t('قيد مراجعة الأكاديمية', 'With the academy'), value: n(atAcademy.length), hint: t('تصلك بعد مراجعتها', 'reach you after review') },
           { label: t('قرارات سابقة', 'Past decisions'), value: n(decided.length), hint: t('محفوظة في السجل', 'kept in the record') },
         ]}
       />
-      <Callout tone="ok" icon={ShieldCheck} title={t('بياناتك محمية', 'Your details are protected')}>
+      {scouts && <><Callout tone="ok" icon={ShieldCheck} title={t('بياناتك محمية', 'Your details are protected')}>
           {t('لا يحصل الكشّاف أبدًا على رقم هاتفك أو بيانات ابنك الخاصة. عند الموافقة ينسّق منسق الأكاديمية كل شيء.', 'The scout never receives your phone number or your child’s private details. When you approve, the academy liaison coordinates everything.')}
         </Callout>
         <Tabs
@@ -134,9 +138,9 @@ export default function GuardianActivityPage() {
             { id: 'requests', label: t('طلبات التواصل', 'Contact requests'), count: pending.length },
             { id: 'activity', label: t('سجل النشاط', 'Activity feed'), count: feed.length },
           ]}
-        />
+        /></>}
         <div className="mt-6">
-          {tab === 'requests' ? (
+          {view === 'requests' ? (
             <div className="space-y-6">
               <section aria-label={t('بانتظار قرارك', 'Waiting for your decision')} className="space-y-3">
                 <h2 className="flex items-center gap-2 text-[15px] font-extrabold"><MessageSquareShare className="size-5 text-warning" aria-hidden /> {t('بانتظار قرارك', 'Waiting for your decision')}</h2>

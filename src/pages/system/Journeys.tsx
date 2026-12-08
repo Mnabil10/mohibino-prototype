@@ -4,6 +4,7 @@ import { useI18n, type L, l } from '../../lib/i18n'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
 import { ROLES, type RoleId } from '../../lib/roles'
 import { GROUP_LABEL, SCREENS, type ScreenGroup } from '../../lib/routes'
+import { screensFor, useShowLater } from '../../lib/mvp'
 import type { AppState } from '../../lib/types'
 import { SpotlightHero } from '../../components/signature/core'
 import { useSwitchRole } from '../../components/layout/prototype'
@@ -39,14 +40,35 @@ const STEPS: Step[] = [
   { n: 17, title: l('القبول أو الرفض مع سجل تدقيق', 'Approved or declined with an audit trail'), detail: l('كل قرار مسجل في سجل الحماية والتدقيق.', 'Every decision is recorded in the safeguarding audit log.'), role: 'support', to: '/admin/safeguarding', done: (s) => ['approved', 'declined'].includes(salmanRequest(s)?.status ?? '') },
 ]
 
+const salmanDrills = (s: AppState) => s.drillAssignments.filter((a) => a.playerId === JOURNEY_PLAYER_ID && a.status !== 'withdrawn')
+
+/** The MVP demo journey: one month of the academy → coach → family loop, ending with the family's control. */
+const MVP_STEPS: Step[] = [
+  { n: 1, title: l('الأكاديمية تدعو لاعبًا وأسرته', 'Academy invites a player and family'), detail: l('دعوة سليم مصطفى برسالة لولي الأمر. الملف خاص حتى الموافقة.', 'Invite Selim Mostafa with a message to the guardian. The profile stays private until consent.'), role: 'academy_owner', to: '/academy/invitations', done: (s) => salman(s)?.status !== 'draft' },
+  { n: 2, title: l('ولي الأمر يفتح الدعوة', 'Guardian opens the invitation'), detail: l('يرى بالضبط ما سيُجمع ومن سيراه.', 'Sees exactly what will be collected and who will see it.'), role: 'guardian', to: '/invite', done: (s) => s.invitations.some((i) => i.playerId === JOURNEY_PLAYER_ID && i.status !== 'sent') },
+  { n: 3, title: l('ولي الأمر يوافق برمز', 'Guardian consents with a code'), detail: l('كل نطاق على حدة؛ النشر والكشّافون لاحقًا واختياريان.', 'Each scope separately; publishing and scouts are later and optional.'), role: 'guardian', to: '/guardian/consent', done: (s) => !!salman(s)?.consent.profile },
+  { n: 4, title: l('المدرب يصوّر المباراة بموبايله ويرفعها', 'Coach films the match on a phone and uploads it'), detail: l('مباراة أو تقسيمة، مع التشكيلة وأرقام القمصان.', 'A match or a scrimmage, with the line-up and shirt numbers.'), role: 'coach', to: '/coach/upload', done: (s) => !!journeyVideo(s) },
+  { n: 5, title: l('المدرب يعتمد لقطات كل لاعب', 'Coach approves each player’s clips'), detail: l('الذكاء الاصطناعي يقترح، والمدرب يقرر. المعتمد يدخل ريل العائلة.', 'AI suggests, the coach decides. Approved clips go into the family reel.'), role: 'coach', to: '/coach/clips', done: (s) => ['editing', 'ready', 'published'].includes(journeyVideo(s)?.status ?? '') },
+  { n: 6, title: l('المدرب يعطي تمرين بيت', 'Coach sets a home drill'), detail: l('مربوط بأضعف مهارة أو بملاحظة، وله موعد.', 'Tied to the weakest skill or a note, with a due date.'), role: 'coach', to: `/coach/drills?player=${JOURNEY_PLAYER_ID}`, done: (s) => salmanDrills(s).length > 0 },
+  { n: 7, title: l('اللاعب يصوّر نفسه ويرسل', 'Player films himself and sends it'), detail: l('فيديو خاص بالأكاديمية والأسرة، لا يُنشر أبدًا.', 'A private video for the academy and family, never published.'), role: 'player', to: '/player', done: (s) => salmanDrills(s).some((a) => a.status === 'submitted' || a.status === 'reviewed') },
+  { n: 8, title: l('المدرب يقيّم التمرين', 'Coach reviews the drill'), detail: l('نجوم وتعليق يراه اللاعب وأسرته.', 'Stars and a comment the player and family see.'), role: 'coach', to: '/coach/drills', done: (s) => salmanDrills(s).some((a) => a.status === 'reviewed') },
+  { n: 9, title: l('المدرب يرسل تقرير الشهر', 'Coach sends the monthly report'), detail: l('لقطات الشهر وإنجاز التمارين وملاحظته.', 'The month’s clips, drill completion and the coach’s note.'), role: 'coach', to: `/coach/players/${JOURNEY_PLAYER_ID}/report`, done: (s) => s.familyReports.some((r) => r.playerId === JOURNEY_PLAYER_ID) },
+  { n: 10, title: l('ولي الأمر يقرأ التقرير', 'Guardian reads the report'), detail: l('داخل التطبيق، لا ملف PDF.', 'Inside the app, not a PDF.'), role: 'guardian', to: '/guardian/reports', done: (s) => s.familyReports.some((r) => r.playerId === JOURNEY_PLAYER_ID && !!r.readAt) },
+  { n: 11, title: l('ولي الأمر يغيّر من يرى — فورًا', 'Guardian changes who sees it — instantly'), detail: l('يقفل نطاقًا فتختفي اللقطات من الريل أمامه.', 'Switches a scope off and the clips leave the reel in front of them.'), role: 'guardian', to: '/guardian/privacy', done: (s) => s.audit.some((a) => a.category === 'consent' && a.target.en === salman(s)?.name.en && a.action.en === 'Updated privacy settings') },
+]
+
 export default function Journeys() {
   const { state, actions } = useStore()
   const { t, tl } = useI18n()
   const switchRole = useSwitchRole()
   const toast = useToast()
   const [confirm, setConfirm] = useState(false)
-  const doneCount = STEPS.filter((s) => s.done(state)).length
-  const nextStep = STEPS.find((s) => !s.done(state))
+  const showLater = useShowLater()
+  // The MVP walks the monthly development loop; the full journey (to the scout's request) is a later feature.
+  const steps = showLater ? STEPS : MVP_STEPS
+  const screens = screensFor(showLater)
+  const doneCount = steps.filter((s) => s.done(state)).length
+  const nextStep = steps.find((s) => !s.done(state))
   const groups = Object.keys(GROUP_LABEL) as ScreenGroup[]
 
   return (
@@ -56,7 +78,9 @@ export default function Journeys() {
         className="mb-6"
         eyebrow={t('من النفق إلى الأضواء', 'From the tunnel to the spotlight')}
         title={t('خريطة رحلات المستخدم', 'User journey map')}
-        subtitle={t('الرحلة الأساسية من إنشاء الأكاديمية حتى قرار طلب الكشّاف — كل خطوة قابلة للنقر وتبدّل الدور تلقائيًا (تسجيل دخول محاكى).', 'The primary journey from academy creation to the scout request decision — every step is clickable and switches role automatically (simulated sign-in).')}
+        subtitle={showLater
+          ? t('الرحلة الكاملة من إنشاء الأكاديمية حتى قرار طلب الكشّاف — كل خطوة قابلة للنقر وتبدّل الدور تلقائيًا (تسجيل دخول محاكى).', 'The full journey from academy creation to the scout request decision — every step is clickable and switches role automatically (simulated sign-in).')
+          : t('شهر واحد في أكاديمية: دعوة الأسرة، لقطات المباراة، تمرين البيت، والتقرير الشهري — والأسرة تقرر من يرى. كل خطوة تبدّل الدور تلقائيًا (تسجيل دخول محاكى).', 'One month at an academy: inviting the family, match clips, a home drill and the monthly report — and the family decides who sees it. Every step switches role automatically (simulated sign-in).')}
         objective={nextStep ? { label: t('الخطوة التالية', 'Next step'), title: `${nextStep.n}. ${tl(nextStep.title)}`, cta: <Button size="sm" icon={RouteIcon} onClick={() => switchRole(nextStep.role, nextStep.to)}>{t('متابعة من الخطوة', 'Continue at step')} {nextStep.n}</Button> } : undefined}
         actions={<Button variant="outline-light" size="sm" icon={RotateCcw} onClick={() => setConfirm(true)}>{t('بدء الرحلة من جديد', 'Restart journey')}</Button>}
       />
@@ -65,11 +89,11 @@ export default function Journeys() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[13px] font-bold text-ink-2">{t('تقدم الرحلة الأساسية', 'Primary journey progress')}</p>
-            <p className="text-[24px] font-extrabold num">{doneCount} / {STEPS.length}</p>
+            <p className="text-[24px] font-extrabold num">{doneCount} / {steps.length}</p>
           </div>
-          <Badge tone={doneCount === STEPS.length ? 'ok' : 'info'}>{doneCount === STEPS.length ? t('مكتملة', 'Complete') : t('قيد التنفيذ', 'In progress')}</Badge>
+          <Badge tone={doneCount === steps.length ? 'ok' : 'info'}>{doneCount === steps.length ? t('مكتملة', 'Complete') : t('قيد التنفيذ', 'In progress')}</Badge>
         </div>
-        <ProgressBar value={doneCount} max={STEPS.length} className="mt-3 h-3" label={t('تقدم الرحلة', 'Journey progress')} />
+        <ProgressBar value={doneCount} max={steps.length} className="mt-3 h-3" label={t('تقدم الرحلة', 'Journey progress')} />
         <div className="mt-4">
           <Callout tone="gold" title={t('اللاعب المستخدم في الرحلة', 'Journey player')}>
             {t('سليم مصطفى (١٥ سنة، جناح، النخبة تحت ١٥) — شخصية وهمية. ولي أمره: مصطفى عبد الحميد.', 'Selim Mostafa (15, winger, Nokhba U15) — a fictional persona. Guardian: Mostafa Abdelhamid.')}
@@ -78,7 +102,7 @@ export default function Journeys() {
       </Card>
 
       <ol className="relative grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {STEPS.map((s) => {
+        {steps.map((s) => {
           const done = s.done(state)
           const isNext = nextStep?.n === s.n
           return (
@@ -113,11 +137,11 @@ export default function Journeys() {
       </ol>
 
       <section className="mt-12" aria-labelledby="inv">
-        <h2 id="inv" className="text-[20px] font-extrabold">{t('جرد الشاشات', 'Screen inventory')} <span className="text-ink-2 num">({SCREENS.length})</span></h2>
-        <p className="mt-1 text-[14px] text-ink-2">{t('كل شاشة مع رابط مباشر بدور مناسب.', 'Every screen with a direct link under a suitable role.')}</p>
+        <h2 id="inv" className="text-[20px] font-extrabold">{t('جرد الشاشات', 'Screen inventory')} <span className="text-ink-2 num">({screens.length})</span></h2>
+        <p className="mt-1 text-[14px] text-ink-2">{showLater ? t('كل شاشة مع رابط مباشر بدور مناسب.', 'Every screen with a direct link under a suitable role.') : t(`شاشات الـMVP فقط (${screens.length} من ${SCREENS.length}). الباقي ميزات لاحقة تظهر من «إظهار الميزات اللاحقة» في أدوات العرض.`, `MVP screens only (${screens.length} of ${SCREENS.length}). The rest are later features — switch on “Show later features” in the prototype controls.`)}</p>
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {groups.map((g) => {
-            const items = SCREENS.filter((s) => s.group === g)
+            const items = screens.filter((s) => s.group === g)
             if (!items.length) return null
             return (
               <Card key={g} className="p-4">

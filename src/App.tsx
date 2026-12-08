@@ -3,7 +3,7 @@ import { HashRouter, Route, Routes, useLocation } from 'react-router'
 import { I18nProvider } from './lib/i18n'
 import { StoreProvider } from './lib/store'
 import { ToastProvider, LoadingSkeleton } from './components/ui/feedback'
-import { DeviceFrame, DeviceProvider, PrototypeToolbar, isEmbedded, useDevice } from './components/layout/prototype'
+import { DeviceFrame, DeviceProvider, LaterBanner, PrototypeToolbar, isEmbedded, useDevice } from './components/layout/prototype'
 import { AppShell, AuthLayout, PublicLayout, ReferenceLayout } from './components/layout/shell'
 import { SpotlightMomentProvider } from './components/signature/moment'
 
@@ -210,7 +210,7 @@ function Frame() {
         Skip to content
       </button>
       <PrototypeToolbar />
-      {device !== 'desktop' && !embedded ? <DeviceFrame /> : <AppRoutes />}
+      {device !== 'desktop' && !embedded ? <DeviceFrame /> : <><LaterBanner /><AppRoutes /></>}
     </>
   )
 }

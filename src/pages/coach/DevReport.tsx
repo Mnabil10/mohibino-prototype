@@ -11,7 +11,7 @@ import { JerseyBadge, MeaningStat, ProgressStory, SigFrame, SpotlightHero, Stage
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
-import { ATTR_KEYS, ATTR_LABEL, developmentLevel, potential, seasonStartAttributes } from '../../lib/experience'
+import { ATTR_KEYS, ATTR_LABEL, developmentLevel, seasonStartAttributes } from '../../lib/experience'
 import type { Attributes, CoachNote } from '../../lib/types'
 
 /** Player development report — before → after, written for the coach and shareable with the family. */
@@ -33,14 +33,15 @@ export default function DevReportPage() {
     return (
       <div className="panel">
         <h1 className="sr-only">{t('اللاعب غير موجود', 'Player not found')}</h1>
-        <EmptyState icon={UserRound} title={t('لم نعثر على هذا اللاعب', 'We couldn’t find this player')} body={t('اختر لاعبًا من قصة الفريق لعرض تقريره.', 'Pick a player from the team progress story to open their report.')} action={<LinkButton to="/coach/performance">{t('قصة الفريق', 'Team progress')}</LinkButton>} />
+        <EmptyState icon={UserRound} title={t('لم نعثر على هذا اللاعب', 'We couldn’t find this player')} body={t('اختر لاعبًا من مركز التدريب لعرض تقريره.', 'Pick a player from the Training Command Center to open their report.')} action={<LinkButton to="/coach">{t('مركز التدريب', 'Training Command Center')}</LinkButton>} />
       </div>
     )
   }
 
   const team = sel.team(state, player.teamId)
   const level = developmentLevel(player)
-  const pot = potential(player)
+  // Home-drill completion replaces the "estimated potential" score: rating children's potential is sensitive and off-message.
+  const drillsDone = sel.drillsOf(state, player.id).filter((a) => a.status === 'reviewed').length
   const start = seasonStartAttributes(player)
   const current = ATTR_KEYS.map((k) => player.attributes[k])
   const previous = ATTR_KEYS.map((k) => start[k])
@@ -87,8 +88,8 @@ export default function DevReportPage() {
           stats={[
             { label: t('تقييم المركز', 'Position rating'), value: <>{n(level.rating)} <span className="text-[12px] text-emerald-ink">+{n(level.seasonGain)}</span></>, hint: t('منذ بداية الموسم', 'since season start') },
             { label: t('مهارات تحسّنت', 'Skills improved'), value: `${n(improved)}/${n(ATTR_KEYS.length)}`, hint: t('بحسب تقييماتك الموثّقة', 'from your verified assessments') },
-            { label: t('الإمكانات المقدّرة', 'Estimated potential'), value: n(pot.potential), hint: t('تقدير يعتمد على العمر والتطور', 'estimate from age and growth') },
-            { label: t('ملاحظات المدرب', 'Coach notes'), value: n(notes.length), hint: t('داخلية — لا تظهر للكشّافين', 'internal — never shown to scouts') },
+            { label: t('تمارين البيت', 'Home drills'), value: `${n(drillsDone)}/${n(drills.length)}`, hint: t('أُنجزت وقيّمتها', 'done and reviewed by you') },
+            { label: t('ملاحظات المدرب', 'Coach notes'), value: n(notes.length), hint: t('داخلية — لا تُنشر للعامة', 'internal — never made public') },
           ]}
           actions={
             <>
@@ -125,7 +126,7 @@ export default function DevReportPage() {
             </SigFrame>
           </StageSection>
 
-          <StageSection id="story-h" kicker={t('قصة التطور', 'Progress story')} title={t('ما الذي تغيّر ولماذا', 'What changed and why')} meaning={t('كل فصل تقييم موثّق؛ هذه هي الأدلة التي تراها الأسرة والكشّافون.', 'Each chapter is a verified assessment; this is the evidence family and scouts see.')}>
+          <StageSection id="story-h" kicker={t('قصة التطور', 'Progress story')} title={t('ما الذي تغيّر ولماذا', 'What changed and why')} meaning={t('كل فصل تقييم موثّق؛ هذه هي الأدلة التي تراها الأسرة.', 'Each chapter is a verified assessment; this is the evidence the family sees.')}>
             <ProgressStory
               status={status}
               from={{ label: t('بداية الموسم', 'Season start'), value: n(Math.round((level.rating - level.seasonGain) * 10) / 10) }}
@@ -169,7 +170,7 @@ export default function DevReportPage() {
             </StageSection>
           )}
 
-          <StageSection id="notes-h" kicker={t('داخلي', 'Internal')} title={t('ملاحظات المدرب', 'Coach notes')} meaning={t('ملاحظات داخلية لا تظهر للكشّافين.', 'Internal notes, never shown to scouts.')} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>}>
+          <StageSection id="notes-h" kicker={t('داخلي', 'Internal')} title={t('ملاحظات المدرب', 'Coach notes')} meaning={t('ملاحظات داخلية لا تُنشر للعامة.', 'Internal notes, never made public.')} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>}>
             {notes.length === 0 ? (
               <p className="text-[13px] text-ink-2">{t('لا توجد ملاحظات لهذا اللاعب بعد. أول تقييم يبدأ قصته في ملف تطوره.', 'No notes for this player yet. The first assessment starts his story in the Talent Passport.')}</p>
             ) : (

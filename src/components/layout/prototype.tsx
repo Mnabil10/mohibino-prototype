@@ -1,9 +1,10 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { FlaskConical, Languages, Map, Monitor, Palette, RotateCcw, Smartphone, SlidersHorizontal, Tablet } from 'lucide-react'
+import { Clock3, FlaskConical, Languages, Map, Monitor, Palette, RotateCcw, Smartphone, SlidersHorizontal, Tablet } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
-import { ROLE_LIST, ROLES, type RoleId } from '../../lib/roles'
+import { ROLES, type RoleId } from '../../lib/roles'
+import { isLaterPath, rolesFor, screenFor } from '../../lib/mvp'
 import type { DemoState } from '../../lib/types'
 import { Button, Select, cn } from '../ui/primitives'
 import { ConfirmDialog, Drawer, useToast } from '../ui/feedback'
@@ -80,8 +81,27 @@ function Controls({ vertical }: { vertical?: boolean }) {
       </div>
       <label className="flex flex-col gap-1 min-w-44">
         <span className={lbl}>{t('الدور (تسجيل دخول محاكى)', 'Role (simulated login)')}</span>
-        <Select className={sel} value={state.role} onChange={(e) => switchRole(e.target.value as RoleId)} options={ROLE_LIST.map((r) => ({ value: r.id, label: tl(r.label) }))} />
+        <Select className={sel} value={state.role} onChange={(e) => switchRole(e.target.value as RoleId)} options={rolesFor(!!state.showLater, state.role).map((r) => ({ value: r.id, label: tl(r.label) }))} />
       </label>
+      <div className="flex flex-col gap-1">
+        <span className={lbl} id="later-lbl">{t('نطاق النموذج', 'Prototype scope')}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!state.showLater}
+          aria-labelledby="later-lbl later-val"
+          onClick={() => {
+            actions.setShowLater(!state.showLater)
+            toast({ title: state.showLater ? t('عرض الـMVP فقط', 'Showing the MVP only') : t('ظهرت الميزات اللاحقة', 'Later features are showing'), body: state.showLater ? t('الكشّافون والبطولات واستوديو الإعلام والإدارة مخفية من التنقل.', 'Scouts, tournaments, the media studio and admin are hidden from navigation.') : t('الكشّافون والبطولات واستوديو الإعلام والإدارة عادت للتنقل.', 'Scouts, tournaments, the media studio and admin are back in navigation.'), tone: 'info' })
+          }}
+          className="flex h-9 items-center gap-2 rounded-lg border border-white/15 px-2.5 text-[13px] font-bold text-white hover:bg-white/10"
+        >
+          <span className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors', state.showLater ? 'bg-emerald' : 'bg-white/25')} aria-hidden>
+            <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', state.showLater ? 'start-[18px]' : 'start-0.5')} />
+          </span>
+          <span id="later-val">{t('إظهار الميزات اللاحقة', 'Show later features')}</span>
+        </button>
+      </div>
       <label className="flex flex-col gap-1 min-w-44">
         <span className={lbl}>{t('المنظمة', 'Organization')}</span>
         <Select
@@ -165,6 +185,25 @@ export function PrototypeToolbar() {
           <Controls vertical />
         </div>
       </Drawer>
+    </div>
+  )
+}
+
+/** Shown on a screen deferred from the MVP while later features are hidden — it still opens, with a note. */
+export function LaterBanner() {
+  const { state, actions } = useStore()
+  const { t, tl } = useI18n()
+  const loc = useLocation()
+  if (state.showLater || !isLaterPath(loc.pathname)) return null
+  const screen = screenFor(loc.pathname)
+  return (
+    <div role="note" className="border-b border-gold/40 bg-gold-soft text-gold-ink">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[12.5px] sm:px-4">
+        <Clock3 className="size-4 shrink-0" aria-hidden />
+        <span className="font-bold">{t('ميزة لاحقة — خارج الـMVP', 'Later feature — outside the MVP')}</span>
+        <span className="text-ink-2">{screen ? tl(screen.title) : ''}</span>
+        <button type="button" onClick={() => actions.setShowLater(true)} className="ms-auto rounded-md px-2 py-1 font-bold underline-offset-2 hover:underline">{t('إظهار الميزات اللاحقة', 'Show later features')}</button>
+      </div>
     </div>
   )
 }

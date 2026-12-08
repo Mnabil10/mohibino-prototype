@@ -5,7 +5,7 @@ import { Breadcrumbs } from '../../components/layout/shell'
 import { Avatar, Button, LinkButton, MultiSelect, SearchInput, Select } from '../../components/ui/primitives'
 import { EmptyState, useToast } from '../../components/ui/feedback'
 import { SigFrame, SpotlightHero, StageGate, useSigStatus } from '../../components/signature/core'
-import { developmentLevel, scoutingReadiness } from '../../lib/experience'
+import { developmentLevel, familyMonth } from '../../lib/experience'
 import { DataTable, Pagination } from '../../components/ui/data'
 import { ConsentBadges, PlayerStatusBadge, VisibilityBadge } from '../../components/ui/domain'
 import { useI18n } from '../../lib/i18n'
@@ -53,9 +53,10 @@ export default function PlayersPage() {
   }
 
   const academyPlayers = state.players.filter((p) => p.academyId === acadId)
-  const fullConsent = academyPlayers.filter((p) => p.consent.profile && p.consent.publishing && p.consent.scoutVisibility).length
+  const consented = academyPlayers.filter((p) => p.consent.profile)
   const awaiting = academyPlayers.filter((p) => p.status === 'draft' || p.status === 'invited').length
-  const scoutingReady = academyPlayers.filter((p) => scoutingReadiness(state, p).score >= 80).length
+  // The family's month: what consented families have received this month (clips, notes, drills, report).
+  const monthAvg = consented.length ? Math.round(consented.reduce((sum, p) => sum + familyMonth(state, p).score, 0) / consented.length) : 0
   const clearFilters = () => reset(() => { setQ(''); setTeam('all'); setPositions([]); setStatus('all'); setConsent('all') })
 
   return (
@@ -71,8 +72,8 @@ export default function PlayersPage() {
           objective={awaiting ? { label: t('خطوتك التالية', 'Your next step'), title: t(`${n(awaiting)} لاعبين بانتظار دعوة أو موافقة الأسرة`, `${awaiting} players await an invitation or family consent`), cta: <LinkButton to="/academy/invitations" size="sm" variant="outline-light" iconEnd={ArrowRight}>{t('متابعة الموافقات', 'Track consent')}</LinkButton> } : undefined}
           stats={[
             { label: t('اللاعبون', 'Players'), value: n(academyPlayers.length), hint: t('في كل الفرق', 'across all squads') },
-            { label: t('موافقة كاملة', 'Full consent'), value: n(fullConsent), hint: t('ملف ونشر وظهور للكشّافين', 'profile, publishing & scouts') },
-            { label: t('جاهزون للكشّافين', 'Scouting ready'), value: n(scoutingReady), hint: t('جاهزية ٨٠٪ أو أكثر', '80%+ readiness') },
+            { label: t('وافقت أسرهم', 'Families consented'), value: n(consented.length), hint: t('على ملف التطور', 'to the development profile') },
+            { label: t('شهر الأسرة', 'Family’s month'), value: `${n(monthAvg)}%`, hint: t('ما وصل للأسر المُوافِقة هذا الشهر', 'what consented families got this month') },
           ]}
           actions={
             <>
@@ -107,7 +108,7 @@ export default function PlayersPage() {
                   { key: 'name', header: t('اللاعب', 'Player'), mobileHidden: true, render: (r) => <span className="flex items-center gap-2"><Avatar name={r.name.en} hue={r.hue} size={34} /><span><b className="block">{tl(r.name)}</b><span className="text-[12px] text-ink-2 num">#{r.jersey} · {tl(POSITION_LABEL[r.position])}</span></span></span> },
                   { key: 'team', header: t('الفريق', 'Team'), render: (r) => tl(sel.team(state, r.teamId)?.name) },
                   { key: 'level', header: t('مستوى التطور', 'Development level'), render: (r) => <span className="font-bold text-emerald-ink">{tl(developmentLevel(r).level.name)}</span> },
-                  { key: 'ready', header: t('جاهزية الكشّافين', 'Scouting readiness'), render: (r) => { const sc = scoutingReadiness(state, r).score; return <span className="flex items-center gap-2"><span className="h-1.5 w-16 overflow-hidden rounded-full bg-inset" aria-hidden><span className="block h-full rounded-full bg-gradient-to-r from-emerald to-gold rtl:bg-gradient-to-l" style={{ width: `${sc}%` }} /></span><span className="num text-[12.5px] font-bold">{n(sc)}%</span></span> } },
+                  { key: 'month', header: t('شهر الأسرة', 'Family’s month'), render: (r) => { const sc = familyMonth(state, r).score; return <span className="flex items-center gap-2"><span className="h-1.5 w-16 overflow-hidden rounded-full bg-inset" aria-hidden><span className="block h-full rounded-full bg-gradient-to-r from-emerald to-gold rtl:bg-gradient-to-l" style={{ width: `${sc}%` }} /></span><span className="num text-[12.5px] font-bold">{n(sc)}%</span></span> } },
                   { key: 'status', header: t('الحالة', 'Status'), render: (r) => <PlayerStatusBadge status={r.status} /> },
                   { key: 'consent', header: t('الموافقات', 'Consent'), render: (r) => <ConsentBadges player={r} /> },
                   { key: 'vis', header: t('الظهور', 'Visibility'), render: (r) => <VisibilityBadge v={r.visibility} /> },

@@ -393,6 +393,8 @@ export type AppState = {
   version: number
   role: RoleId
   orgId: string
+  /** Prototype toggle: show features deferred from the paid-academy MVP (scouts, tournaments, media studio, admin). */
+  showLater?: boolean
   demoState: DemoState
   onboardingDone: boolean
   academies: Academy[]

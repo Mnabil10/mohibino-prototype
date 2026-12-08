@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { ArrowRight, BadgeCheck, Building2, CalendarDays, ClipboardPen, Dumbbell, Eye, Film, HeartHandshake, Lock, MapPin, ScanFace, ScanSearch, ShieldCheck, Smartphone, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { useI18n, type L } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
-import { ROLE_LIST, ROLES, type RoleId } from '../../lib/roles'
+import { ROLES, type RoleId } from '../../lib/roles'
+import { rolesFor } from '../../lib/mvp'
 import { LinkButton, LogoMark, cn } from '../../components/ui/primitives'
 import { AcademyCard } from '../../components/ui/domain'
 import { useSwitchRole } from '../../components/layout/prototype'
@@ -113,6 +114,7 @@ export default function Landing() {
   const academies = state.academies.filter((a) => a.verified).slice(0, 3)
   const cup = state.tournaments.find((x) => x.id === 'tr-cup')
   const mainRoles = ROLE_ENTRIES.map((r) => r.id)
+  const otherRoles = rolesFor(!!state.showLater).filter((r) => !mainRoles.includes(r.id))
 
   return (
     <div data-role="player">
@@ -231,15 +233,15 @@ export default function Landing() {
             )
           })}
         </div>
-        <p className="mt-5 text-[13px] text-ink-2">
+        {otherRoles.length > 0 && <p className="mt-5 text-[13px] text-ink-2">
           {t('أدوار أخرى:', 'Other roles:')}{' '}
-          {ROLE_LIST.filter((r) => !mainRoles.includes(r.id)).map((r, i) => (
+          {otherRoles.map((r, i) => (
             <span key={r.id}>
               {i > 0 && ' · '}
               <button type="button" className="inline-flex min-h-[44px] items-center font-bold text-cyan-ink hover:underline sm:min-h-0" onClick={() => switchRole(r.id)}>{tl(r.label)}</button>
             </span>
           ))}
-        </p>
+        </p>}
       </section>
 
       {/* ============ Trust ============ */}
@@ -292,8 +294,8 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ============ Academies & matchday ============ */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20" aria-labelledby="academies">
+      {/* ============ Academies & matchday — public academy and tournament pages are later features ============ */}
+      {state.showLater && <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20" aria-labelledby="academies">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-emerald-ink">{t('حيث تبدأ الرحلة', 'Where the journey starts')}</p>
@@ -318,7 +320,7 @@ export default function Landing() {
             <span className="inline-flex items-center gap-1 text-[13.5px] font-extrabold text-gold-ink">{t('تفاصيل البطولة', 'Tournament details')} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden /></span>
           </Link>
         )}
-      </section>
+      </section>}
 
       {/* ============ Final CTA ============ */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6" aria-labelledby="cta">

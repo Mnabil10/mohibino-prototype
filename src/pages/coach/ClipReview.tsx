@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { AlertTriangle, ArrowRight, Check, CheckCheck, CheckCircle2, Clapperboard, Save, Scissors, ShieldAlert, Sparkles, Tags, Undo2, X } from 'lucide-react'
-import { Avatar, Badge, Button, Field, MultiSelect, Tabs, Textarea, cn } from '../../components/ui/primitives'
+import { Avatar, Badge, Button, Field, LinkButton, MultiSelect, Tabs, Textarea, cn } from '../../components/ui/primitives'
+import { useShowLater } from '../../lib/mvp'
 import { ConfirmDialog, EmptyState, Modal, useToast } from '../../components/ui/feedback'
 import { VideoStatusBadge, VideoThumb, VideoTimeline, fmtTime } from '../../components/ui/domain'
 import { useSwitchRole } from '../../components/layout/prototype'
@@ -77,6 +78,8 @@ export default function ClipReviewPage() {
   const { t, tl, n } = useI18n()
   const toast = useToast()
   const switchRole = useSwitchRole()
+  // MVP: no media manager — approved clips go straight into each family's private reel.
+  const showLater = useShowLater()
   const status = useSigStatus()
   const { celebrate } = useSpotlightMoment()
   const [filter, setFilter] = useState<Filter>('all')
@@ -167,9 +170,11 @@ export default function ClipReviewPage() {
             <CheckCircle2 className="size-6 shrink-0 text-emerald-ink" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-extrabold">{t('اكتملت مراجعة هذه المباراة', 'Review for this match is complete')}</p>
-              <p className="text-[12.5px] text-ink-2">{t(`${approved} مقاطع معتمدة جاهزة لبناء الملخص.`, `${approved} approved clips are ready for the highlight.`)}</p>
+              <p className="text-[12.5px] text-ink-2">{showLater ? t(`${approved} مقاطع معتمدة جاهزة لبناء الملخص.`, `${approved} approved clips are ready for the highlight.`) : t(`${n(approved)} لقطة معتمدة دخلت ريل كل أسرة — كل أسرة ترى ابنها فقط.`, `${approved} approved clips are now in each family’s reel — every family sees only their child.`)}</p>
             </div>
-            <Button size="sm" iconEnd={ArrowRight} onClick={() => switchRole('media_manager', `/media/editor/${video.id}`)}>{t('تسليم لمدير المحتوى', 'Hand over to media')}</Button>
+            {showLater
+              ? <Button size="sm" iconEnd={ArrowRight} onClick={() => switchRole('media_manager', `/media/editor/${video.id}`)}>{t('تسليم لمدير المحتوى', 'Hand over to media')}</Button>
+              : <LinkButton size="sm" iconEnd={ArrowRight} to="/coach/drills">{t('التالي: تمرين البيت', 'Next: a home drill')}</LinkButton>}
           </div>
         )}
 

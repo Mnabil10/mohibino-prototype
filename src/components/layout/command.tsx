@@ -8,8 +8,8 @@ import { ArrowRight, Bell, BellRing, ClipboardPen, Compass, CornerDownLeft, Menu
 import { l, useI18n, type L } from '../../lib/i18n'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
 import { ROLES, type RoleId } from '../../lib/roles'
-import { SCREENS } from '../../lib/routes'
 import { playerMissions } from '../../lib/experience'
+import { navFor, screensFor, useShowLater } from '../../lib/mvp'
 import { Avatar, IconButton, Logo, cn } from '../ui/primitives'
 
 /* ---------------- Role primary actions & current objective ---------------- */
@@ -72,16 +72,19 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const input = useRef<HTMLInputElement>(null)
   const listId = useId()
   const role = ROLES[state.role]
+  const showLater = useShowLater()
 
   const all = useMemo<Cmd[]>(() => {
     const primary = ROLE_PRIMARY[state.role]
     const actions: Cmd[] = [{ id: 'a-primary', group: t('إجراءات سريعة', 'Quick actions'), label: tl(primary.label), to: primary.to }]
-    const nav: Cmd[] = role.nav.map((n) => ({ id: `n-${n.to}`, group: t('تنقّل', 'Go to'), label: tl(n.label), to: n.to }))
-    const screens: Cmd[] = SCREENS.filter((s) => !s.path.includes(':') || s.sample).map((s) => ({ id: `s-${s.n}`, group: t('كل الشاشات', 'All screens'), label: tl(s.title), hint: s.sample, to: s.sample }))
+    const nav: Cmd[] = navFor(role, showLater).map((n) => ({ id: `n-${n.to}`, group: t('تنقّل', 'Go to'), label: tl(n.label), to: n.to }))
+    const screens: Cmd[] = screensFor(showLater).filter((s) => !s.path.includes(':') || s.sample).map((s) => ({ id: `s-${s.n}`, group: t('كل الشاشات', 'All screens'), label: tl(s.title), hint: s.sample, to: s.sample }))
     const academyRole = role.areas.includes('academy')
-    const players: Cmd[] = state.players.map((p) => ({ id: `p-${p.id}`, group: t('لاعبون', 'Players'), label: tl(p.name), hint: tl(p.city), to: academyRole ? `/academy/players/${p.id}` : `/p/${p.id}` }))
+    // Public profiles are a later feature: in the MVP, staff open the internal profile or the coach's report.
+    const playerLink = (id: string) => (academyRole ? `/academy/players/${id}` : state.role === 'coach' ? `/coach/players/${id}/report` : showLater ? `/p/${id}` : null)
+    const players: Cmd[] = state.players.flatMap((p) => { const to = playerLink(p.id); return to ? [{ id: `p-${p.id}`, group: t('لاعبون', 'Players'), label: tl(p.name), hint: tl(p.city), to }] : [] })
     return [...actions, ...nav, ...players, ...screens]
-  }, [state.role, state.players, role, t, tl])
+  }, [state.role, state.players, role, showLater, t, tl])
 
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -273,8 +276,9 @@ export function ActionDock({ onMore }: { onMore: () => void }) {
   const { t, tl } = useI18n()
   const role = ROLES[state.role]
   const primary = ROLE_PRIMARY[state.role]
+  const showLater = useShowLater()
   // The raised primary action never repeats as a tab.
-  const items = role.nav.filter((it) => it.to !== primary.to).map((it) => ({ ...it, label: DOCK_SHORT[it.to] ?? it.label }))
+  const items = navFor(role, showLater).filter((it) => it.to !== primary.to).map((it) => ({ ...it, label: DOCK_SHORT[it.to] ?? it.label }))
   const left = items.slice(0, 2)
   const right = items.slice(2, 3)
   const Item = ({ to, label, icon: Icon, end }: { to: string; label: L; icon: LucideIcon; end?: boolean }) => (

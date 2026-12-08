@@ -150,6 +150,7 @@ function ScopeCard({ icon: Icon, title, description, shared, audience, withdraw,
 function ConsentDetail({ requestId, crumbs }: { requestId: string; crumbs: Crumb[] }) {
   const { state, actions } = useStore()
   const { t, tl, d } = useI18n()
+  const showLater = !!state.showLater
   const toast = useToast()
   const status = useSigStatus()
   const { celebrate } = useSpotlightMoment()
@@ -236,7 +237,7 @@ function ConsentDetail({ requestId, crumbs }: { requestId: string; crumbs: Crumb
   const scopeRows = ([
     ['profile', t('إنشاء الملف الرياضي', 'Sports profile')],
     ['publishing', t('نشر الملخصات', 'Publishing highlights')],
-    ['scoutVisibility', t('الظهور للكشافين الموثقين', 'Visible to verified scouts')],
+    ['scoutVisibility', showLater ? t('الظهور للكشافين الموثقين', 'Visible to verified scouts') : t('الظهور للكشافين — لاحقًا واختياري', 'Visible to scouts — later and optional')],
   ] as const)
 
   if (done || req.status !== 'pending') {
@@ -326,7 +327,7 @@ function ConsentDetail({ requestId, crumbs }: { requestId: string; crumbs: Crumb
               />
               <ScopeCard
                 icon={Eye}
-                title={t('الظهور للكشافين الموثقين', 'Visible to verified scouts')}
+                title={showLater ? t('الظهور للكشافين الموثقين', 'Visible to verified scouts') : t('الظهور للكشافين — لاحقًا واختياري', 'Visible to scouts — later and optional')}
                 description={t('يظهر الملف في بحث الكشافين الموثقين. التواصل فقط عبر الأكاديمية وبموافقتك.', 'The profile appears in verified scout search. Contact only via the academy and with your approval.')}
                 shared={t('الأدلة الرياضية فقط — بلا أي بيانات تواصل', 'Sporting evidence only — never contact details')}
                 audience={t('كشّافون تحققت منهم المنصة', 'Scouts verified by the platform')}

@@ -44,7 +44,9 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
   }
 
   return {
-    reset: () => set(() => createSeed()),
+    // The later-features switch is a reviewer preference, so it survives a data reset.
+    reset: () => set((s) => ({ ...createSeed(), showLater: s.showLater })),
+    setShowLater: (showLater: boolean) => set((s) => ({ ...s, showLater })),
     setRole: (role: RoleId) =>
       set((s) => {
         const kind = ROLES[role].orgKind

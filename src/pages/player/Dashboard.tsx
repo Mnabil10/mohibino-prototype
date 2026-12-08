@@ -11,11 +11,14 @@ import { POSITION_LABEL } from '../../lib/seed'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
 import { ATTR_LABEL, developmentLevel, matchdayFor, playerMissions, weeklyMomentum } from '../../lib/experience'
 import type { Attributes } from '../../lib/types'
+import { useShowLater } from '../../lib/mvp'
 
 /** Player Career Command Center — North Star #3 (and #9 at 390 px). */
 export default function PlayerDashboardPage() {
   const { state } = useStore()
   const { t, tl, n, d } = useI18n()
+  // Achievements (#34) live on this dashboard in the MVP; the separate page is a later feature.
+  const showLater = useShowLater()
   const toast = useToast()
   const { celebrate } = useSpotlightMoment()
   const status = useSigStatus()
@@ -75,14 +78,14 @@ export default function PlayerDashboardPage() {
           eyebrow={t(`مركز مسيرتك · ${team?.ageGroup ?? ''} · ${academy?.short.ar ?? ''}`, `Career Command Center · ${team?.ageGroup ?? ''} · ${academy?.short.en ?? ''}`)}
           title={live ? t(`${first}، هذا تقدّمك`, `${first}, here’s your progress`) : t(`${first}، ملفك ينتظر موافقة ولي أمرك`, `${first}, your profile is waiting for your guardian`)}
           subtitle={`${tl(POSITION_LABEL[player.position])} · ${tl(level.level.name)} — ${tl(level.level.meaning)}`}
-          objective={level.next ? { label: t('هدفك الحالي', 'Your current objective'), title: t(`الوصول إلى «${level.next.name.ar}» — باقي ${n(level.pointsToNext)} نقطة`, `Reach “${level.next.name.en}” — ${n(level.pointsToNext)} pts to go`), cta: <LinkButton to="/player/achievements" size="sm" variant="outline-light" iconEnd={ArrowRight}>{t('كيف أصل؟', 'How do I get there?')}</LinkButton> } : undefined}
+          objective={level.next ? { label: t('هدفك الحالي', 'Your current objective'), title: t(`الوصول إلى «${level.next.name.ar}» — باقي ${n(level.pointsToNext)} نقطة`, `Reach “${level.next.name.en}” — ${n(level.pointsToNext)} pts to go`), cta: showLater ? <LinkButton to="/player/achievements" size="sm" variant="outline-light" iconEnd={ArrowRight}>{t('كيف أصل؟', 'How do I get there?')}</LinkButton> : undefined } : undefined}
           stats={[
             { label: t('مستوى التطور', 'Development level'), value: tl(level.level.name), hint: level.next ? t(`${n(level.pointsToNext)} نقطة للمستوى التالي`, `${n(level.pointsToNext)} pts to next level`) : undefined },
             { label: t('تقييم مركزك', 'Position rating'), value: <>{n(level.rating)} <span className="text-[12px] text-emerald-ink">+{n(level.seasonGain)}</span></>, hint: t('منذ بداية الموسم', 'since season start') },
             { label: t('تمارين البيت', 'Home drills'), value: summary.total ? `${n(summary.done)} / ${n(summary.total)}` : '—', hint: summary.avg ? t(`متوسط تقييم المدرب ${n(summary.avg)} من ٥`, `coach average ${summary.avg} of 5`) : t('من مدربك', 'from your coach') },
             { label: t('المباراة القادمة', 'Next match'), value: d(schedule[schedule.length - 1].date), hint: tl(schedule[schedule.length - 1].title) },
           ]}
-          actions={<LinkButton to={`/p/${player.id}`} variant="outline-light" size="sm" icon={ExternalLink}>{t('ملفي كما تراه أسرتي', 'My file as my family sees it')}</LinkButton>}
+          actions={showLater ? <LinkButton to={`/p/${player.id}`} variant="outline-light" size="sm" icon={ExternalLink}>{t('ملفي كما تراه أسرتي', 'My file as my family sees it')}</LinkButton> : undefined}
           aside={<MomentumRing status={status} score={momentum.score} delta={momentum.delta} segments={momentum.segments} size={168} showLegend={false} onDark />}
         />
 

@@ -27,8 +27,8 @@ import { useSpotlightMoment } from '../../components/signature/moment'
  *  3. Everyone else (public visitors, organisers, platform roles on the public site): a sealed teaser.
  * Personal contact details are never shown at any tier; contact always goes academy → guardian.
  */
-/** Roles that see the professional "potential vs current" read. */
-const POTENTIAL_ROLES: RoleId[] = ['scout', 'academy_owner', 'ops_manager', 'coach']
+/** Roles that see the professional "potential vs current" read — scouts only; academy staff and families see development, not potential. */
+const POTENTIAL_ROLES: RoleId[] = ['scout']
 
 type Tab = 'overview' | 'highlights' | 'achievements' | 'development'
 
