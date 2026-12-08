@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { l, type L } from './i18n'
 import { ROLES, type RoleId } from './roles'
 import { createSeed, generateClips, STATE_VERSION } from './seed'
+import { monthLabel } from './month'
 import type {
-  AppState, AuditEntry, ConsentScopes, ContactRequest, DemoState, Notification, Player, Team, Tournament, Video, CoachNote, Branch, StaffMember, Clip, DrillAssignment,
+  AppState, AuditEntry, ConsentScopes, ContactRequest, DemoState, Notification, Player, Team, Tournament, Video, CoachNote, Branch, StaffMember, Clip, DrillAssignment, FamilyReport,
 } from './types'
 
 const STORAGE_KEY = 'mohibino.state.v1'
@@ -181,6 +182,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         let drillAssignments = s.drillAssignments
         let clipsRemoved = 0
         let drillsWithdrawn = 0
+        let familyReports = s.familyReports
         if (withdrewProfile) {
           // Clips the child appears in also leave every highlight, so no published reel keeps showing them.
           const featuring = new Set(s.clips.filter((c) => c.playerIds.includes(playerId)).map((c) => c.id))
@@ -200,6 +202,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
             drillsWithdrawn++
             return { ...a, status: 'withdrawn', submission: undefined }
           })
+          familyReports = s.familyReports.filter((r) => r.playerId !== playerId)
         }
         let entries = audit(s, { actor: actorFor(s), role: s.role, category: 'consent', action: l('حدّث إعدادات الخصوصية', 'Updated privacy settings'), target: playerName(s, playerId) })
         if (hidden > 0) {
@@ -216,7 +219,7 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
             target: playerName(s, playerId),
           })
         }
-        return pruneCompare({ ...s, players: withdrewProfile ? players.map((p) => (p.id === playerId ? { ...p, videoIds: [] } : p)) : players, clips, videos, drillAssignments, audit: entries })
+        return pruneCompare({ ...s, players: withdrewProfile ? players.map((p) => (p.id === playerId ? { ...p, videoIds: [] } : p)) : players, clips, videos, drillAssignments, familyReports, audit: entries })
       }),
 
     /** Coach assigns a home drill. Only players whose guardian granted profile consent can receive one. Returns how many were assigned. */
@@ -265,6 +268,31 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
           audit: audit(s, { actor: actorFor(s), role: s.role, category: 'development', action: l(`قيّم تمرين بيت (${safeStars}/٥)`, `Reviewed a home drill (${safeStars}/5)`), target: playerName(s, a.playerId) }),
         }
       }),
+
+    /**
+     * Coach sends (or re-sends) the month's family report. The content is computed live from the reel, drills and notes,
+     * so only the coach's message is stored. Needs profile consent, like everything else about the child.
+     */
+    sendFamilyReport: (playerId: string, month: string, message: string): string | null => {
+      let id: string | null = null
+      set((s) => {
+        if (!sel.canReceiveDrill(s, playerId)) return s
+        const existing = s.familyReports.find((r) => r.playerId === playerId && r.month === month)
+        const report: FamilyReport = { id: existing?.id ?? `fr-${playerId}-${month}`, playerId, month, sentAt: nowIso(), sentBy: actorFor(s), message: message.trim() }
+        id = report.id
+        const label = monthLabel(month)
+        const withGuardian = notify(s, { roles: ['guardian'], title: l(`تقرير ${label.ar} وصل`, `${label.en} report is here`), body: l(`تقدّم ${playerName(s, playerId).ar} هذا الشهر: لقطات وتمارين وملاحظة المدرب`, `${playerName(s, playerId).en}'s month: clips, drills and the coach's note`), link: `/guardian/reports/${report.id}`, tone: 'ok' })
+        return {
+          ...s,
+          familyReports: [report, ...s.familyReports.filter((r) => r.id !== report.id)],
+          notifications: withGuardian,
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'development', action: l(`${existing ? 'أعاد إرسال' : 'أرسل'} تقرير ${label.ar} للأسرة`, `${existing ? 'Re-sent' : 'Sent'} the ${label.en} family report`), target: playerName(s, playerId) }),
+        }
+      })
+      return id
+    },
+    markReportRead: (reportId: string) =>
+      set((s) => (s.familyReports.some((r) => r.id === reportId && !r.readAt) ? { ...s, familyReports: s.familyReports.map((r) => (r.id === reportId ? { ...r, readAt: nowIso() } : r)) } : s)),
 
     completePlayerOnboarding: (playerId: string, patch: Partial<Player>, goals: AppState['experience']['goals']) =>
       set((s) => ({
@@ -580,6 +608,19 @@ export const sel = {
   drillsOf: (s: AppState, playerId: string): DrillAssignment[] =>
     s.drillAssignments.filter((a) => a.playerId === playerId && a.status !== 'withdrawn').sort((a, b) => b.assignedAt.localeCompare(a.assignedAt)),
   /** Home drills need an active player whose guardian granted profile consent. */
+  /** What a month looked like for one child: reel clips from that month's matches, drills touched that month, coach notes. */
+  monthSummary: (s: AppState, playerId: string, month: string) => {
+    const p = s.players.find((x) => x.id === playerId)
+    const consented = !!p?.consent.profile
+    const clips = sel.familyReel(s, playerId).filter((c) => s.videos.find((v) => v.id === c.videoId)?.date.startsWith(month))
+    const drills = consented ? sel.drillsOf(s, playerId).filter((a) => a.assignedAt.startsWith(month) || a.dueOn.startsWith(month) || !!a.review?.at.startsWith(month)) : []
+    const notes = consented ? s.coachNotes.filter((n) => n.playerId === playerId && n.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date)) : []
+    const reviewed = drills.filter((a) => a.review)
+    const done = drills.filter((a) => a.status === 'reviewed').length
+    const avgStars = reviewed.length ? Math.round((reviewed.reduce((sum, a) => sum + a.review!.stars, 0) / reviewed.length) * 10) / 10 : null
+    return { consented, clips, drills, notes, done, total: drills.length, avgStars }
+  },
+  reportsOf: (s: AppState, playerId: string): FamilyReport[] => s.familyReports.filter((r) => r.playerId === playerId).sort((a, b) => b.month.localeCompare(a.month)),
   canReceiveDrill: (s: AppState, playerId: string): boolean => {
     const p = s.players.find((x) => x.id === playerId)
     return !!p && p.status === 'active' && p.consent.profile

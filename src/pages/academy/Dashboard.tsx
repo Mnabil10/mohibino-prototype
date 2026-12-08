@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
-import { Activity, ArrowRight, BadgeCheck, Clapperboard, Cpu, Dumbbell, ExternalLink, Film, HeartHandshake, Inbox, MailCheck, Medal, NotebookPen, Scissors, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react'
+import { Activity, ArrowRight, BadgeCheck, Clapperboard, Dumbbell, ExternalLink, Film, HeartHandshake, Inbox, MailCheck, Medal, NotebookPen, Scissors, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react'
 import { LinkButton, ProgressBar, cn } from '../../components/ui/primitives'
 import { Timeline } from '../../components/ui/data'
 import { JourneyRail, MeaningStat, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
 import { l, useI18n, type L } from '../../lib/i18n'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
 import { talentFunnel, teamHealth } from '../../lib/experience'
+import { activePlayerCount, monthlyPrice, planLabel } from '../../lib/pricing'
 import type { ContactStatus } from '../../lib/types'
 
 const SEED_TEAMS = ['t-u13', 't-u15', 't-u17', 't-sahel-u17', 't-suqoor-u17']
@@ -35,7 +36,6 @@ export default function AcademyDashboardPage() {
   const status = useSigStatus()
   const acadId = sel.currentAcademyId(state)
   const academy = sel.academy(state, acadId)
-  const org = state.organizations.find((o) => o.id === acadId)
   const players = state.players.filter((p) => p.academyId === acadId)
   const funnel = talentFunnel(state, acadId)
   const health = teamHealth(state, acadId)
@@ -56,7 +56,7 @@ export default function AcademyDashboardPage() {
   const consentRate = players.length ? Math.round((players.filter((p) => p.consent.profile).length / players.length) * 100) : 0
   const avgAttendance = health.length ? Math.round(health.reduce((s, h) => s + h.attendance, 0) / health.length) : 0
   const avgRetention = health.length ? Math.round(health.reduce((s, h) => s + h.retention, 0) / health.length) : 0
-  const aiPct = org ? Math.round((org.aiMinutesUsed / Math.max(1, org.aiMinutesQuota)) * 100) : 0
+  const billable = activePlayerCount(state, acadId)
   const consented = players.filter((p) => p.consent.profile)
   const families = new Set(players.map((p) => p.guardianId)).size
   const consentedFamilies = new Set(consented.map((p) => p.guardianId)).size
@@ -87,7 +87,6 @@ export default function AcademyDashboardPage() {
   const alerts = [
     pendingConsents.length > 0 && { id: 'consent', icon: ShieldCheck, title: t(`${n(pendingConsents.length)} طلب موافقة بانتظار الأسر`, `${pendingConsents.length} consent requests awaiting families`), body: t('بدونها لا تُنشر لقطات اللاعبين ولا يراهم الكشّافون.', 'Without them, clips stay unpublished and scouts can’t see the players.'), to: '/academy/invitations', cta: t('المتتبع', 'Tracker') },
     openRequests.length > 0 && { id: 'requests', icon: Inbox, title: t(`${n(openRequests.length)} طلب تواصل ينتظر مراجعتك`, `${openRequests.length} contact requests awaiting your review`), body: t('الكشّاف لا يصل للأسرة إلا بعد إحالتك.', 'Scouts reach families only after you forward.'), to: '/academy/requests', cta: t('راجع', 'Review') },
-    org && aiPct >= 50 && { id: 'ai', icon: Cpu, title: t(`استُهلك ${n(aiPct)}٪ من دقائق الذكاء الاصطناعي`, `${aiPct}% of AI minutes used`), body: t(`${n(org.aiMinutesQuota - org.aiMinutesUsed)} دقيقة متبقية تكفي ~${n(Math.floor((org.aiMinutesQuota - org.aiMinutesUsed) / 90))} مباريات.`, `${org.aiMinutesQuota - org.aiMinutesUsed} minutes left — about ${Math.floor((org.aiMinutesQuota - org.aiMinutesUsed) / 90)} matches.`), to: '/media', cta: t('الاستوديو', 'Studio') },
     invitedStaff.length > 0 && { id: 'staff', icon: UserCog, title: t(`${n(invitedStaff.length)} دعوة طاقم لم تُفعَّل`, `${invitedStaff.length} staff invitation(s) not yet accepted`), body: invitedStaff.map((s) => tl(s.name)).join(t('، ', ', ')), to: '/academy/staff', cta: t('الطاقم', 'Staff') },
   ].filter(Boolean) as { id: string; icon: typeof Inbox; title: string; body: string; to: string; cta: string }[]
 
@@ -105,7 +104,7 @@ export default function AcademyDashboardPage() {
               {academy?.verified && <BadgeCheck className="absolute -bottom-2 -end-2 size-7 rounded-full bg-night p-0.5 text-emerald" aria-hidden />}
             </span>
           }
-          eyebrow={t(`مركز قيادة الأكاديمية · باقة ${academy?.plan === 'elite' ? 'النخبة' : academy?.plan === 'pro' ? 'الاحترافية' : 'البداية'}`, `Academy Command Center · ${academy?.plan ?? ''} plan`)}
+          eyebrow={t(`مركز قيادة الأكاديمية · ${academy ? planLabel(academy.plan).ar : ''} · ${n(billable)} لاعبين نشطين ≈ ${n(monthlyPrice(billable))} ج.م/شهر`, `Academy Command Center · ${academy ? planLabel(academy.plan).en : ''} · ${billable} active players ≈ EGP ${monthlyPrice(billable)}/mo`)}
           title={tl(academy?.name)}
           subtitle={t(`${academy?.city.ar ?? ''} · تأسست ${academy?.founded ?? ''} · ${academy?.verified ? 'أكاديمية موثّقة' : 'بانتظار التوثيق'} — نظام تطوير تثق به الأسر: موافقة واضحة، تمارين من المدرب، وتقدّم تراه كل شهر.`, `${academy?.city.en ?? ''} · founded ${academy?.founded ?? ''} · ${academy?.verified ? 'verified academy' : 'verification pending'} — a development system families trust: clear consent, coach drills and progress they see every month.`)}
           objective={{

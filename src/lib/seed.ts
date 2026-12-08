@@ -4,11 +4,11 @@
  */
 import { l, type L } from './i18n'
 import type {
-  Academy, AppState, AuditEntry, Branch, Clip, ClipKind, CoachNote, ContactRequest, Drill, DrillAssignment, Guardian, Invitation, ConsentRequest,
+  Academy, AppState, AuditEntry, Branch, Clip, ClipKind, CoachNote, ContactRequest, Drill, DrillAssignment, FamilyReport, Guardian, Invitation, ConsentRequest,
   ModerationReport, Notification, Organization, Player, Position, Shortlist, StaffMember, Team, Ticket, Tournament, Video,
 } from './types'
 
-export const STATE_VERSION = 6
+export const STATE_VERSION = 7
 export const TODAY = '2026-11-29'
 
 /** Deterministic pseudo-random generator so seeded stats are stable across reloads. */
@@ -57,7 +57,7 @@ const academies: Academy[] = [
       'A youth football academy for ages 12–18 focused on structured technical development and character building, operating three branches across Cairo.',
     ),
     sports: [l('كرة القدم', 'Football'), l('اللياقة الرياضية', 'Athletic conditioning')],
-    plan: 'pro',
+    plan: 'academy',
     website: 'nokhba-academy.example',
     playersCount: 214,
     coachesCount: 18,
@@ -74,7 +74,7 @@ const academies: Academy[] = [
     hue: 198,
     about: l('أكاديمية متخصصة في تطوير المهاجمين والأجنحة مع برنامج لياقة متقدم.', 'An academy specialising in forwards and wingers with an advanced conditioning programme.'),
     sports: [l('كرة القدم', 'Football')],
-    plan: 'elite',
+    plan: 'academy',
     website: 'alexcoast-academy.example',
     playersCount: 168,
     coachesCount: 12,
@@ -91,7 +91,7 @@ const academies: Academy[] = [
     hue: 42,
     about: l('أكاديمية في قلب الدلتا تعتمد أسلوب اللعب التموضعي وتطوير صنّاع اللعب.', 'A Delta academy built on positional play and playmaker development.'),
     sports: [l('كرة القدم', 'Football'), l('كرة الصالات', 'Futsal')],
-    plan: 'starter',
+    plan: 'pilot',
     website: 'deltafalcons.example',
     playersCount: 121,
     coachesCount: 9,
@@ -108,7 +108,7 @@ const academies: Academy[] = [
     hue: 268,
     about: l('أكاديمية ناشئة في المنصورة — بانتظار التحقق.', 'A new academy in Mansoura — verification pending.'),
     sports: [l('كرة القدم', 'Football')],
-    plan: 'starter',
+    plan: 'pilot',
     website: 'talentvalley.example',
     playersCount: 46,
     coachesCount: 4,
@@ -451,16 +451,17 @@ const reports: ModerationReport[] = [
 ]
 
 const organizations: Organization[] = [
-  { id: 'a-nokhba', name: academies[0].name, kind: 'academy', city: academies[0].city, plan: 'pro', status: 'active', aiMinutesUsed: 742, aiMinutesQuota: 1200, members: 238, joinedAt: '2025-02-11' },
-  { id: 'a-sahel', name: academies[1].name, kind: 'academy', city: academies[1].city, plan: 'elite', status: 'active', aiMinutesUsed: 1860, aiMinutesQuota: 3000, members: 186, joinedAt: '2025-04-02' },
-  { id: 'a-suqoor', name: academies[2].name, kind: 'academy', city: academies[2].city, plan: 'starter', status: 'active', aiMinutesUsed: 288, aiMinutesQuota: 300, members: 134, joinedAt: '2025-09-19' },
-  { id: 'a-wadi', name: academies[3].name, kind: 'academy', city: academies[3].city, plan: 'starter', status: 'pending', aiMinutesUsed: 0, aiMinutesQuota: 300, members: 51, joinedAt: '2026-11-27' },
+  { id: 'a-nokhba', name: academies[0].name, kind: 'academy', city: academies[0].city, plan: 'academy', status: 'active', aiMinutesUsed: 742, aiMinutesQuota: 1200, members: 238, joinedAt: '2025-02-11' },
+  { id: 'a-sahel', name: academies[1].name, kind: 'academy', city: academies[1].city, plan: 'academy', status: 'active', aiMinutesUsed: 1860, aiMinutesQuota: 3000, members: 186, joinedAt: '2025-04-02' },
+  { id: 'a-suqoor', name: academies[2].name, kind: 'academy', city: academies[2].city, plan: 'pilot', status: 'active', aiMinutesUsed: 288, aiMinutesQuota: 300, members: 134, joinedAt: '2025-09-19' },
+  { id: 'a-wadi', name: academies[3].name, kind: 'academy', city: academies[3].city, plan: 'pilot', status: 'pending', aiMinutesUsed: 0, aiMinutesQuota: 300, members: 51, joinedAt: '2026-11-27' },
   { id: 'c-madar', name: l('نادي المدار الرياضي', 'Al Madar Sports Club'), kind: 'club', city: l('القاهرة', 'Cairo'), plan: 'club', status: 'active', aiMinutesUsed: 0, aiMinutesQuota: 0, members: 6, joinedAt: '2025-06-01' },
   { id: 'c-rimal', name: l('نادي الرمال', 'Al Rimal Club'), kind: 'club', city: l('الإسماعيلية', 'Ismailia'), plan: 'club', status: 'active', aiMinutesUsed: 0, aiMinutesQuota: 0, members: 3, joinedAt: '2026-03-12' },
   { id: 'o-events', name: l('موهبينو للفعاليات', 'MOHIBINO Events'), kind: 'organizer', city: l('القاهرة', 'Cairo'), plan: 'event', status: 'active', aiMinutesUsed: 410, aiMinutesQuota: 2000, members: 9, joinedAt: '2025-01-05' },
 ]
 
 const coachNotes: CoachNote[] = [
+  { id: 'cn-rayan', playerId: 'p-rayan', author: l('ك. عادل فوزي', 'Coach Adel Fawzy'), date: '2026-11-22', category: 'technical', text: 'تحسّن واضح في القدم اليسرى، وأصبح يطلب الكرة تحت الضغط. نكمل على المراوغة في المساحات الضيقة.', rating: 4 },
   { id: 'cn-1', playerId: 'p-salman', author: l('ك. ماجد سليمان', 'Coach Maged Soliman'), date: '2026-11-26', category: 'technical', text: 'مراوغة ممتازة في الثلث الأخير، يحتاج لرفع الرأس قبل التمرير.', rating: 4 },
   { id: 'cn-2', playerId: 'p-faisal', author: l('ك. ماجد سليمان', 'Coach Maged Soliman'), date: '2026-11-24', category: 'tactical', text: 'تمركز ذكي بين الخطوط، تحسن ملحوظ في التحول الدفاعي.', rating: 4 },
   { id: 'cn-3', playerId: 'p-hamad', author: l('ك. ماجد سليمان', 'Coach Maged Soliman'), date: '2026-11-20', category: 'mental', text: 'قيادة صوتية جيدة للدفاع خلال الودية.', rating: 5 },
@@ -488,6 +489,11 @@ const drillAssignments: DrillAssignment[] = [
   { id: 'da-3', drillId: 'd-core', playerId: 'p-yousef', assignedBy: l('ك. ماجد سليمان', 'Coach Maged Soliman'), assignedAt: '2026-11-27', dueOn: '2026-12-04', reason: l('من ملاحظة ١٨ نوفمبر: «يحتاج لبرنامج قوة للجزء العلوي».', 'From the 18 Nov note: “needs an upper-body strength programme”.'), status: 'assigned' },
   { id: 'da-4', drillId: 'd-weakfoot', playerId: 'p-rayan', assignedBy: l('ك. عادل فوزي', 'Coach Adel Fawzy'), assignedAt: '2026-11-16', dueOn: '2026-11-23', reason: l('القدم اليسرى تحتاج ثقة أكبر في التمرير.', 'The left foot needs more confidence in passing.'), status: 'reviewed', submission: { at: '2026-11-21', fileName: 'yassin_weak_foot.mp4', sizeMb: 72 }, review: { at: '2026-11-22', stars: 5, comment: 'أفضل تمرين وصلني هذا الشهر — تركيز وثبات، استمر.' } },
   { id: 'da-5', drillId: 'd-cones', playerId: 'p-rayan', assignedBy: l('ك. عادل فوزي', 'Coach Adel Fawzy'), assignedAt: '2026-11-26', dueOn: '2026-12-03', reason: l('الخطوة التالية بعد تمرين القدم الضعيفة: المراوغة بالقدمين.', 'Next step after the weak-foot drill: dribbling with both feet.'), status: 'assigned' },
+]
+
+/** The guardian persona's younger child already received November's report. */
+const familyReports: FamilyReport[] = [
+  { id: 'fr-rayan-2026-11', playerId: 'p-rayan', month: '2026-11', sentAt: '2026-11-28T18:00:00', sentBy: l('ك. عادل فوزي', 'Coach Adel Fawzy'), message: 'ياسين كان من أكثر اللاعبين التزامًا هذا الشهر: أنجز تمرين القدم الضعيفة وظهر في ثلاث لقطات من مباراة المعادي. الشهر القادم نركّز على المراوغة بين الأقماع.' },
 ]
 
 export function createSeed(): AppState {
@@ -520,6 +526,7 @@ export function createSeed(): AppState {
     coachNotes,
     drills: DRILLS,
     drillAssignments,
+    familyReports,
     experience: { playerOnboarded: false, goals: [], seenMoments: [], watchlist: [{ playerId: 'p-ziyad', remindOn: '2026-12-03' }], scoutNotes: { 'p-yousef': 'إنهاء هادئ داخل المنطقة، يحتاج متابعة في مباراة ضغط عالٍ.' } },
   } satisfies AppState)
 }

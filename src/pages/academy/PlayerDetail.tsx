@@ -67,7 +67,7 @@ export default function PlayerDetailPage() {
           compact
           status={sig}
           identity={<JerseyBadge number={player.jersey} name={player.name.en} hue={player.hue} size={84} />}
-          eyebrow={<span className="inline-flex flex-wrap items-center gap-2">{t('جواز الموهبة الداخلي', 'Internal Talent Passport')} · {team?.ageGroup} <PlayerStatusBadge status={player.status} /></span>}
+          eyebrow={<span className="inline-flex flex-wrap items-center gap-2">{t('ملف التطور — ملك اللاعب وأسرته', 'Development profile — owned by the player and family')} · {team?.ageGroup} <PlayerStatusBadge status={player.status} /></span>}
           title={tl(player.name)}
           subtitle={`${tl(POSITION_LABEL[player.position])} · ${tl(team?.name)} · ${tl(level.level.name)}`}
           objective={player.status === 'draft'

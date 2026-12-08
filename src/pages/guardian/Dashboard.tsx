@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Activity, ArrowRight, Award, Dumbbell, Eye, Film, HeartHandshake, Lock, MessageSquareQuote, MessageSquareShare, ShieldCheck, ShieldHalf, Sparkles } from 'lucide-react'
+import { Activity, ArrowRight, Award, Dumbbell, Eye, FileText, Film, HeartHandshake, Lock, MessageSquareQuote, MessageSquareShare, ShieldCheck, ShieldHalf, Sparkles } from 'lucide-react'
 import { Avatar, Badge, LinkButton, cn } from '../../components/ui/primitives'
 import { Timeline } from '../../components/ui/data'
 import { ConsentBadges, ContactStatusBadge } from '../../components/ui/domain'
@@ -9,6 +9,7 @@ import { POSITION_LABEL } from '../../lib/seed'
 import { sel, useStore } from '../../lib/store'
 import { developmentLevel, matchdayFor } from '../../lib/experience'
 import { DrillCard, FamilyReel, drillSummary } from '../../components/signature/drills'
+import { REPORT_MONTH, monthLabel } from '../../lib/month'
 import type { AppState, Player } from '../../lib/types'
 
 const GUARDIAN_ID = 'g-abdullah'
@@ -39,6 +40,8 @@ function ChildStory({ p }: { p: Player }) {
   const week = matchdayFor(state, p.teamId).filter((i) => i.kind !== 'deadline')
   const drills = sel.drillsOf(state, p.id)
   const sum = drillSummary(drills)
+  const report = sel.reportsOf(state, p.id)[0]
+  const thisMonth = monthLabel(REPORT_MONTH)
   return (
     <article className="panel overflow-hidden" aria-labelledby={`child-${p.id}`}>
       <header className="flex flex-wrap items-center gap-3 border-b border-line p-4 sm:p-5">
@@ -84,6 +87,22 @@ function ChildStory({ p }: { p: Player }) {
             <blockquote className="mt-2 text-[14px] font-semibold leading-relaxed" lang="ar" dir="rtl">{note.text}</blockquote>
             <figcaption className="mt-2 text-[12px] text-ink-2">{t('ملخص ملاحظة المدرب', 'Coach feedback summary')} · {tl(note.author)} · {d(note.date)}</figcaption>
           </figure>
+        )}
+
+        {report ? (
+          <Link to={`/guardian/reports/${report.id}`} className={cn('flex min-h-11 items-center gap-3 rounded-2xl border p-3.5 transition-colors', report.readAt ? 'border-line bg-surface-2 hover:border-line-strong' : 'border-emerald/50 bg-emerald-soft hover:border-emerald')}>
+            <FileText className="size-5 shrink-0 text-emerald-ink" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-extrabold">{t(`تقرير ${monthLabel(report.month).ar} من المدرب`, `${monthLabel(report.month).en} report from the coach`)}</span>
+              <span className="block text-[12.5px] text-ink-2">{report.readAt ? t('قرأته — افتحه مرة أخرى', 'Read — open it again') : t('وصل ولم تقرأه بعد: لقطات وتمارين وملاحظة المدرب', 'New and unread: clips, drills and the coach’s note')}</span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden />
+          </Link>
+        ) : (
+          <p className="flex items-center gap-2 rounded-2xl border border-dashed border-line-strong p-3 text-[12.5px] text-ink-2">
+            <FileText className="size-4 shrink-0" aria-hidden />
+            {p.consent.profile ? t(`يصلك تقرير ${thisMonth.ar} من المدرب في آخر الشهر.`, `The coach’s ${thisMonth.en} report reaches you at the end of the month.`) : t('تبدأ التقارير الشهرية بعد موافقتك على الملف.', 'Monthly reports start after you consent to the profile.')}
+          </p>
         )}
 
         <section aria-labelledby={`drills-${p.id}`}>

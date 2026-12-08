@@ -116,14 +116,19 @@ export default function PlayerVideosPage() {
               <FamilyReel playerId={player.id} emptyAction={addButton} />
             </StageSection>
 
-            <StageSection id="reel-h" kicker={t('نشر عام — اختياري', 'Public — optional')} title={reelVideo ? tl(reelVideo.highlightTitle ?? reelVideo.title) : t('ملخصك المنشور', 'Your published highlight')} meaning={t('اختر لحظة لتشاهدها مع سياقها: نوعها، توقيتها، وملاحظة المدرب.', 'Pick a moment to see it with its context: type, timing and the coach’s note.')}>
+            {published.length === 0 ? (
+              <p className="flex items-start gap-2 rounded-2xl border border-dashed border-line-strong p-4 text-[13px] text-ink-2">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {t('النشر العام ويوتيوب — لاحقًا. ريل العائلة يكفي الآن: خاص بك وبأسرتك وأكاديميتك.', 'Public publishing and YouTube — later. The family reel is enough for now: private to you, your family and your academy.')}
+              </p>
+            ) : (
+            <StageSection id="reel-h" kicker={t('نشر عام — لاحقًا', 'Public — later')} title={reelVideo ? tl(reelVideo.highlightTitle ?? reelVideo.title) : t('ملخصك المنشور', 'Your published highlight')} meaning={t('اختر لحظة لتشاهدها مع سياقها: نوعها، توقيتها، وملاحظة المدرب.', 'Pick a moment to see it with its context: type, timing and the coach’s note.')}>
               <HighlightReel
                 status={status}
                 video={reelVideo}
                 clips={reelClips}
                 playersById={playersById}
                 focusPlayerId={player.id}
-                emptyAction={addButton}
               />
               {published.length > 1 && (
                 <ul className="mt-4 flex flex-wrap gap-2" aria-label={t('ملخصاتك المنشورة', 'Your published highlights')}>
@@ -137,6 +142,7 @@ export default function PlayerVideosPage() {
                 </ul>
               )}
             </StageSection>
+            )}
 
             <StageSection id="pipe-h" kicker={t('من الملعب إلى الشريط', 'From the pitch to your reel')} title={t('كيف تصل لحظتك إلى ريلك', 'How your moment reaches your reel')} meaning={t('أربع محطات، ولكل محطة صاحب قرار.', 'Four stations, each with its own decision-maker.')}>
               <JourneyRail status={status} stages={stages} label={t('مسار نشر اللحظات', 'Moment publishing path')} />

@@ -159,3 +159,26 @@ describe('home drill pages', () => {
     expect(await screen.findByText(/Drill not found/)).toBeInTheDocument()
   })
 })
+
+describe('monthly family report pages', () => {
+  it('shows the guardian the report and marks it read', async () => {
+    renderAt('/guardian/reports/fr-rayan-2026-11', 'guardian', 'en')
+    expect(await screen.findByRole('heading', { level: 1, name: /November report/ })).toBeInTheDocument()
+    expect(screen.getAllByText(/Home drills/).length).toBeGreaterThan(0)
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem('mohibino.state.v1')!) as AppState
+      expect(stored.familyReports.find((r) => r.id === 'fr-rayan-2026-11')?.readAt).toBeTruthy()
+    })
+  })
+
+  it('lets the coach write and send the report from the development report', async () => {
+    renderAt('/coach/players/p-faisal/report', 'coach', 'en')
+    const box = await screen.findByLabelText(/Your message to the family/)
+    fireEvent.change(box, { target: { value: 'A strong month — keep scanning before passing.' } })
+    fireEvent.click(screen.getByRole('button', { name: /Send the report to the family/ }))
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem('mohibino.state.v1')!) as AppState
+      expect(stored.familyReports.find((r) => r.playerId === 'p-faisal')?.message).toBe('A strong month — keep scanning before passing.')
+    })
+  })
+})

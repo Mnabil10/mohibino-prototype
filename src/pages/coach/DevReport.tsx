@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { ArrowDown, ArrowRight, ArrowUp, Dumbbell, FileDown, Plus, ShieldAlert, Star, Target, TrendingUp, UserRound } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, CheckCircle2, Dumbbell, Eye, FileText, Plus, Send, ShieldAlert, Star, Target, TrendingUp, UserRound } from 'lucide-react'
 import { Badge, Button, Field, LinkButton, RadioGroup, Select, Textarea, cn } from '../../components/ui/primitives'
 import { EmptyState, Modal, useToast } from '../../components/ui/feedback'
 import { RadarChart } from '../../components/ui/data'
 import { DrillCard } from '../../components/signature/drills'
+import { MonthlyReport } from '../../components/signature/report'
+import { REPORT_MONTH, monthLabel } from '../../lib/month'
 import { JerseyBadge, MeaningStat, ProgressStory, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
@@ -23,6 +25,9 @@ export default function DevReportPage() {
   const [form, setForm] = useState({ category: 'technical' as CoachNote['category'], rating: '4', text: '' })
   const [err, setErr] = useState(false)
   const player = sel.player(state, playerId)
+  const sent = player ? state.familyReports.find((r) => r.playerId === player.id && r.month === REPORT_MONTH) : undefined
+  const [message, setMessage] = useState(sent?.message ?? '')
+  const [msgErr, setMsgErr] = useState(false)
 
   if (!player) {
     return (
@@ -45,6 +50,17 @@ export default function DevReportPage() {
   const canDrill = sel.canReceiveDrill(state, player.id)
   const drills = sel.drillsOf(state, player.id)
   const improved = ATTR_KEYS.filter((k) => player.attributes[k] > start[k]).length
+
+  const month = monthLabel(REPORT_MONTH)
+  const sendReport = () => {
+    if (message.trim().length < 10) {
+      setMsgErr(true)
+      return
+    }
+    setMsgErr(false)
+    actions.sendFamilyReport(player.id, REPORT_MONTH, message)
+    toast({ tone: 'ok', title: t(`أُرسل تقرير ${month.ar} للأسرة`, `${month.en} report sent to the family`), body: t('يصل لولي الأمر داخل التطبيق مع إشعار.', 'It reaches the guardian in the app, with a notification.') })
+  }
 
   const save = () => {
     if (form.text.trim().length < 5) {
@@ -77,7 +93,7 @@ export default function DevReportPage() {
           actions={
             <>
               <Button icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>
-              <Button variant="outline-light" icon={FileDown} onClick={() => toast({ title: t('تصدير PDF — محاكاة', 'PDF export — simulated'), body: t('في الإنتاج سيُولَّد تقرير قابل للمشاركة مع ولي الأمر.', 'In production this generates a report shareable with the guardian.'), tone: 'info' })}>{t('تصدير PDF', 'Export PDF')}</Button>
+              <a href="#family-report-h" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/30 px-4 text-[13.5px] font-bold text-white hover:bg-white/10"><FileText className="size-4" aria-hidden />{t(`تقرير ${month.ar} للأسرة`, `${month.en} family report`)}</a>
             </>
           }
         />
@@ -155,7 +171,7 @@ export default function DevReportPage() {
 
           <StageSection id="notes-h" kicker={t('داخلي', 'Internal')} title={t('ملاحظات المدرب', 'Coach notes')} meaning={t('ملاحظات داخلية لا تظهر للكشّافين.', 'Internal notes, never shown to scouts.')} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setOpen(true)}>{t('إضافة تقييم', 'Add assessment')}</Button>}>
             {notes.length === 0 ? (
-              <p className="text-[13px] text-ink-2">{t('لا توجد ملاحظات لهذا اللاعب بعد. أول تقييم يبدأ قصته في جواز الموهبة.', 'No notes for this player yet. The first assessment starts his story in the Talent Passport.')}</p>
+              <p className="text-[13px] text-ink-2">{t('لا توجد ملاحظات لهذا اللاعب بعد. أول تقييم يبدأ قصته في ملف تطوره.', 'No notes for this player yet. The first assessment starts his story in the Talent Passport.')}</p>
             ) : (
               <ul className="space-y-3">
                 {notes.map((c) => (
@@ -171,6 +187,29 @@ export default function DevReportPage() {
             )}
           </StageSection>
         </div>
+
+        <StageSection
+          id="family-report-h"
+          kicker={t('تقرير الأسرة الشهري', 'Monthly family report')}
+          title={t(`تقرير ${month.ar} — ما ستراه أسرة ${player.name.ar}`, `${month.en} report — what ${player.name.en}'s family will see`)}
+          meaning={t('لقطات الشهر وتمارين البيت وملاحظاتك تُجمع تلقائيًا. اكتب رسالتك وأرسله — يصل لولي الأمر داخل التطبيق.', 'The month’s clips, home drills and your notes are gathered automatically. Write your message and send it — it reaches the guardian in the app.')}
+          action={sent ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-emerald-ink">{sent.readAt ? <Eye className="size-4" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}{sent.readAt ? t('قرأته الأسرة', 'Read by the family') : t(`أُرسل ${d(sent.sentAt.slice(0, 10))}`, `Sent ${d(sent.sentAt.slice(0, 10))}`)}</span> : undefined}
+        >
+          {canDrill ? (
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <MonthlyReport playerId={player.id} month={REPORT_MONTH} report={sent} draftMessage={message} />
+              <div className="space-y-3">
+                <Field label={t('رسالتك للأسرة', 'Your message to the family')} htmlFor="report-msg" hint={t('جملتان أو ثلاث: ما الذي تحسّن، وعلى ماذا نركّز الشهر القادم.', 'Two or three sentences: what improved, and what we focus on next month.')} error={msgErr ? t('اكتب رسالة قصيرة (١٠ أحرف على الأقل).', 'Write a short message (at least 10 characters).') : undefined}>
+                  <Textarea id="report-msg" rows={5} value={message} onChange={(e) => { setMessage(e.target.value); setMsgErr(false) }} />
+                </Field>
+                <Button block icon={Send} onClick={sendReport}>{sent ? t('حدّث التقرير وأعد الإرسال', 'Update and re-send') : t('أرسل التقرير للأسرة', 'Send the report to the family')}</Button>
+                <p className="text-[12px] text-ink-2">{t('التقرير خاص بالأسرة والأكاديمية، ويُحذف فورًا إذا سحب ولي الأمر موافقة الملف.', 'The report is private to the family and academy, and is deleted immediately if the guardian withdraws profile consent.')}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-[13px] text-warning-ink"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{t('لا يمكن إعداد تقرير قبل موافقة ولي الأمر على الملف.', 'A report can’t be prepared before the guardian consents to the profile.')}</p>
+          )}
+        </StageSection>
       </div>
 
       <Modal

@@ -2,20 +2,20 @@ import { useState } from 'react'
 import { ArrowRight, Bot, Check, CreditCard, SlidersHorizontal, TrendingUp, Wallet } from 'lucide-react'
 import { useI18n, type L } from '../../lib/i18n'
 import { useStore } from '../../lib/store'
+import { PRICING, activePlayerCount } from '../../lib/pricing'
 import type { Organization } from '../../lib/types'
 import { Badge, Button, Field, Input, cn } from '../../components/ui/primitives'
 import { Callout, Modal, useToast } from '../../components/ui/feedback'
 import { BarChart, DataTable } from '../../components/ui/data'
 import { MeaningStat, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus } from '../../components/signature/core'
 
-type Plan = { id: Organization['plan']; name: L; price: number; players: string; ai: string; storage: string; features: L[]; popular?: boolean }
+type Plan = { id: Organization['plan']; name: L; price: number; unit: L; players: string; ai: string; storage: string; features: L[]; popular?: boolean }
 
 const PLANS: Plan[] = [
-  { id: 'starter', name: { ar: 'البداية', en: 'Starter' }, price: 2900, players: '60', ai: '300', storage: '200 GB', features: [{ ar: 'ملفات لاعبين وموافقات', en: 'Player profiles & consent' }, { ar: 'فريقان', en: '2 teams' }, { ar: 'نشر على يوتيوب', en: 'YouTube publishing' }] },
-  { id: 'pro', name: { ar: 'أكاديمية برو', en: 'Academy Pro' }, price: 7900, players: '250', ai: '1,200', storage: '1 TB', popular: true, features: [{ ar: 'فرق غير محدودة', en: 'Unlimited teams' }, { ar: 'مراجعة مقاطع الذكاء الاصطناعي', en: 'AI clip review' }, { ar: 'تقارير تطور اللاعبين', en: 'Development reports' }, { ar: 'طلبات الكشافين', en: 'Scout requests' }] },
-  { id: 'elite', name: { ar: 'النخبة', en: 'Elite' }, price: 17900, players: '∞', ai: '3,000', storage: '5 TB', features: [{ ar: 'فروع متعددة', en: 'Multi-branch' }, { ar: 'تحليلات متقدمة', en: 'Advanced analytics' }, { ar: 'مدير حساب مخصص', en: 'Dedicated success manager' }] },
-  { id: 'club', name: { ar: 'نادٍ / كشافة', en: 'Club / Scouting' }, price: 5900, players: '—', ai: '—', storage: '—', features: [{ ar: 'بحث متقدم ومقارنة', en: 'Advanced search & compare' }, { ar: 'قوائم مختصرة', en: 'Shortlists' }, { ar: 'طلبات تواصل موثقة', en: 'Verified contact requests' }] },
-  { id: 'event', name: { ar: 'فعاليات', en: 'Events' }, price: 9900, players: '—', ai: '2,000', storage: '2 TB', features: [{ ar: 'إدارة البطولات', en: 'Tournament management' }, { ar: 'تغطية إعلامية', en: 'Media coverage' }, { ar: 'صفحة بطولة عامة', en: 'Public tournament page' }] },
+  { id: 'pilot', name: { ar: 'تجربة شهرين', en: '2-month pilot' }, price: PRICING.pilotPrice / PRICING.pilotMonths, unit: { ar: 'ج.م / شهريًا (سعر رمزي)', en: 'EGP / month (nominal)' }, players: '∞', ai: '∞', storage: '—', features: [{ ar: 'كل مزايا باقة الأكاديمية', en: 'Everything in the academy plan' }, { ar: 'ثم تتحول لباقة الأكاديمية', en: 'Then converts to the academy plan' }] },
+  { id: 'academy', name: { ar: 'باقة الأكاديمية', en: 'Academy plan' }, price: PRICING.perActivePlayer, unit: { ar: 'ج.م لكل لاعب نشط / شهريًا', en: 'EGP per active player / month' }, players: '∞', ai: '∞', storage: '—', popular: true, features: [{ ar: 'الموافقة والكليبات في الباقة', en: 'Consent and clips included' }, { ar: 'تمارين البيت وتقرير الأسرة', en: 'Home drills & family report' }, { ar: 'الذكاء الاصطناعي بلا عدّاد للعميل', en: 'AI never metered to the customer' }] },
+  { id: 'club', name: { ar: 'نادٍ / كشافة', en: 'Club / Scouting' }, price: 5900, unit: { ar: 'ج.م / شهريًا — لاحقًا', en: 'EGP / month — later' }, players: '—', ai: '—', storage: '—', features: [{ ar: 'بحث متقدم ومقارنة', en: 'Advanced search & compare' }, { ar: 'قوائم مختصرة', en: 'Shortlists' }, { ar: 'طلبات تواصل موثقة', en: 'Verified contact requests' }] },
+  { id: 'event', name: { ar: 'فعاليات', en: 'Events' }, price: 9900, unit: { ar: 'ج.م / شهريًا — لاحقًا', en: 'EGP / month — later' }, players: '—', ai: '2,000', storage: '2 TB', features: [{ ar: 'إدارة البطولات', en: 'Tournament management' }, { ar: 'تغطية إعلامية', en: 'Media coverage' }, { ar: 'صفحة بطولة عامة', en: 'Public tournament page' }] },
 ]
 
 /** A full match costs ~90 AI processing minutes. */
@@ -33,7 +33,9 @@ export default function AdminPlans() {
   const over = ai.filter((o) => o.aiMinutesUsed / o.aiMinutesQuota > 0.9)
   const planOf = (o: Organization) => PLANS.find((p) => p.id === o.plan)
   const activeOrgs = orgs.filter((o) => o.status === 'active')
-  const mrr = activeOrgs.reduce((s, o) => s + (planOf(o)?.price ?? 0), 0)
+  /** Monthly revenue of one organization: academies pay per active player; the pilot is a flat nominal fee. */
+  const monthlyOf = (o: Organization) => (o.plan === 'academy' ? PRICING.perActivePlayer * (state.academies.some((a) => a.id === o.id) ? activePlayerCount(state, o.id) : o.members) : (planOf(o)?.price ?? 0))
+  const mrr = activeOrgs.reduce((s, o) => s + monthlyOf(o), 0)
   const used = ai.reduce((s, o) => s + o.aiMinutesUsed, 0)
   const total = ai.reduce((s, o) => s + o.aiMinutesQuota, 0)
   const openAdjust = (o: Organization) => { setAdjust(o); setQuota(String(o.aiMinutesQuota)) }
@@ -51,7 +53,7 @@ export default function AdminPlans() {
           }
           eyebrow={t('غرفة التحكم · الباقات والاستخدام', 'Mission Control · Plans & usage')}
           title={t('الباقات والاشتراكات واستخدام الذكاء الاصطناعي', 'Plans, subscriptions & AI usage')}
-          subtitle={t('الأسعار تجريبية لأغراض النموذج فقط. الحصص تحمي المنظمات من توقف المعالجة في منتصف الموسم.', 'Prices are illustrative for the prototype only. Quotas keep organizations from running out mid-season.')}
+          subtitle={t('باقة واحدة للأكاديميات بسعر لكل لاعب نشط، بعد تجربة شهرين. الدقائق تكلفة داخلية تراها هنا فقط — لا تظهر للأكاديمية.', 'One academy plan priced per active player, after a two-month pilot. Minutes are an internal cost shown only here — never to the academy.')}
           objective={over[0] ? { label: t('أولويتك الآن', 'Your priority now'), title: t(`${over[0].name.ar} تجاوزت ٩٠٪ من حصتها`, `${over[0].name.en} is above 90% of its quota`), cta: <Button size="sm" iconEnd={ArrowRight} onClick={() => openAdjust(over[0])}>{t('تعديل الحصة', 'Adjust quota')}</Button> } : undefined}
           stats={[
             { label: t('إيراد شهري تقديري', 'Estimated MRR'), value: `${n(mrr)} ${t('ج.م', 'EGP')}`, hint: t('من المنظمات النشطة فقط', 'from active organizations only') },
@@ -63,7 +65,7 @@ export default function AdminPlans() {
 
         <StageSection id="plans-h" kicker={t('الباقات', 'Plans')} title={t('عروض الاشتراك', 'Subscription offers')} meaning={t('بالجنيه المصري شهريًا — أرقام توضيحية.', 'Monthly in Egyptian pounds — illustrative figures.')}>
           <SigFrame status={status}>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {PLANS.map((p) => {
                 const subs = orgs.filter((o) => o.plan === p.id).length
                 return (
@@ -72,7 +74,7 @@ export default function AdminPlans() {
                       <h3 className="text-[15px] font-extrabold">{tl(p.name)}</h3>
                       {p.popular && <Badge tone="info">{t('الأكثر طلبًا', 'Most popular')}</Badge>}
                     </div>
-                    <p className="mt-2"><span className="text-[24px] font-extrabold num">{n(p.price)}</span> <span className="text-[12px] text-ink-2">{t('ج.م / شهريًا', 'EGP / month')}</span></p>
+                    <p className="mt-2"><span className="text-[24px] font-extrabold num">{n(p.price)}</span> <span className="text-[12px] text-ink-2">{tl(p.unit)}</span></p>
                     <dl className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-inset p-2 text-center text-[11px]">
                       <div><dt className="text-ink-2">{t('لاعبون', 'Players')}</dt><dd className="font-extrabold num">{p.players}</dd></div>
                       <div><dt className="text-ink-2">{t('دقائق AI', 'AI min')}</dt><dd className="font-extrabold num">{p.ai}</dd></div>
@@ -129,7 +131,7 @@ export default function AdminPlans() {
                   columns={[
                     { key: 'org', header: t('المنظمة', 'Organization'), mobileHidden: true, render: (o) => <span className="font-bold">{tl(o.name)}</span> },
                     { key: 'plan', header: t('الباقة', 'Plan'), render: (o) => tl(planOf(o)?.name) },
-                    { key: 'price', header: t('شهريًا', 'Monthly'), render: (o) => <span className="num">{n(planOf(o)?.price ?? 0)} {t('ج.م', 'EGP')}</span> },
+                    { key: 'price', header: t('شهريًا', 'Monthly'), render: (o) => <span className="num">{n(monthlyOf(o))} {t('ج.م', 'EGP')}</span> },
                     { key: 'renew', header: t('التجديد', 'Renewal'), render: (o) => (o.status === 'active' ? t('تلقائي', 'Auto') : <Badge tone="warn">{t('معلق', 'On hold')}</Badge>) },
                     { key: 'act', header: t('الحصة', 'Quota'), render: (o) => (o.aiMinutesQuota ? <Button size="sm" variant="secondary" icon={SlidersHorizontal} onClick={() => openAdjust(o)}>{t('تعديل الحصة', 'Adjust quota')}</Button> : <span className="text-ink-2">—</span>) },
                   ]}
