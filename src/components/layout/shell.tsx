@@ -8,6 +8,7 @@ import { Avatar, IconButton, LinkButton, Logo, cn } from '../ui/primitives'
 import { ActionDock, CommandBar } from './command'
 import { Drawer, PermissionDenied } from '../ui/feedback'
 import { useSwitchRole } from './prototype'
+import { isLaterPath, navFor, useShowLater } from '../../lib/mvp'
 
 /* ---------------- Theme ---------------- */
 
@@ -76,10 +77,11 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const { state } = useStore()
   const { tl, t } = useI18n()
   const role = ROLES[state.role]
+  const showLater = useShowLater()
   return (
     <div className="flex flex-1 flex-col gap-1">
       <nav aria-label={t('القائمة الرئيسية', 'Main navigation')} className="flex flex-col gap-1">
-        {role.nav.map((item) => (
+        {navFor(role, showLater).map((item) => (
           <RailLink key={item.to} to={item.to} end={item.end} icon={item.icon} onNavigate={onNavigate}>{tl(item.label)}</RailLink>
         ))}
         <RailLink to="/notifications" icon={Bell} onNavigate={onNavigate}>{t('الإشعارات', 'Notifications')}</RailLink>
@@ -173,13 +175,15 @@ export function AppShell({ area }: { area: Area }) {
 export function PublicHeader() {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const showLater = useShowLater()
   const links = [
+    { to: '/onboarding/academy', label: t('سجّل أكاديميتك', 'Register your academy') },
     { to: '/discover', label: t('اكتشف المواهب', 'Discover talent') },
     { to: '/search', label: t('اللاعبون', 'Players') },
     { to: '/a/a-nokhba', label: t('الأكاديميات', 'Academies') },
     { to: '/t/tr-cup', label: t('البطولات', 'Tournaments') },
     { to: '/journeys', label: t('كيف تعمل المنصة', 'How it works') },
-  ]
+  ].filter((x) => showLater || !isLaterPath(x.to))
   return (
     <header className="sticky top-[var(--tb)] z-40 border-b border-white/10 bg-navy/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
@@ -218,20 +222,21 @@ export function PublicHeader() {
 
 export function PublicFooter() {
   const { t } = useI18n()
+  const showLater = useShowLater()
   return (
     <footer className="bg-navy text-white/75">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
         <div className="md:col-span-2">
           <Logo inverted />
-          <p className="mt-4 max-w-sm text-[14px]">{t('كل موهبة تستحق فرصة للظهور. منصة اكتشاف وتطوير المواهب الرياضية — تبدأ بكرة القدم.', 'Every talent deserves a stage. A sports talent discovery and development network — starting with football.')}</p>
+          <p className="mt-4 max-w-sm text-[14px]">{t('ملف تطوير لكل لاعب في الأكاديمية — كليبات من مبارياته وتمارين من مدربه، والأسرة تقرر من يراه. نبدأ بكرة القدم.', 'A development profile for every academy player — clips from their matches and drills from their coach, and the family decides who sees it. Starting with football.')}</p>
           <p className="mt-4 text-[12px] text-white/50">{t('نموذج أولي تفاعلي — جميع البيانات وهمية لأغراض العرض.', 'Interactive prototype — all data is fictional for demonstration.')}</p>
         </div>
         <div>
           <h2 className="text-[13px] font-extrabold text-white">{t('المنصة', 'Platform')}</h2>
           <ul className="mt-3 space-y-2 text-[14px]">
-            <li><Link className="hover:text-white" to="/discover">{t('اكتشف المواهب', 'Discover talent')}</Link></li>
+            {showLater && <li><Link className="hover:text-white" to="/discover">{t('اكتشف المواهب', 'Discover talent')}</Link></li>}
             <li><Link className="hover:text-white" to="/onboarding/academy">{t('سجّل أكاديميتك', 'Register your academy')}</Link></li>
-            <li><Link className="hover:text-white" to="/t/tr-cup">{t('البطولات', 'Tournaments')}</Link></li>
+            {showLater && <li><Link className="hover:text-white" to="/t/tr-cup">{t('البطولات', 'Tournaments')}</Link></li>}
           </ul>
         </div>
         <div>

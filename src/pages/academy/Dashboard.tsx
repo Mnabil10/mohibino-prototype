@@ -5,7 +5,8 @@ import { Timeline } from '../../components/ui/data'
 import { JourneyRail, MeaningStat, SigFrame, SpotlightHero, StageGate, StageSection, useSigStatus, type RailStage } from '../../components/signature/core'
 import { l, useI18n, type L } from '../../lib/i18n'
 import { JOURNEY_PLAYER_ID, sel, useStore } from '../../lib/store'
-import { talentFunnel, teamHealth } from '../../lib/experience'
+import { monthlyFunnel, talentFunnel, teamHealth } from '../../lib/experience'
+import { useShowLater } from '../../lib/mvp'
 import { activePlayerCount, monthlyPrice, planLabel } from '../../lib/pricing'
 import type { ContactStatus } from '../../lib/types'
 
@@ -17,6 +18,11 @@ const FUNNEL_LINK: Record<string, { to: string; cta: L }> = {
   registered: { to: '/academy/players', cta: l('دليل اللاعبين', 'Player directory') },
   consented: { to: '/academy/invitations', cta: l('متتبع الموافقات', 'Consent tracker') },
   evidence: { to: '/media', cta: l('استوديو اللحظات', 'Moments studio') },
+  // MVP monthly loop
+  clips: { to: '/coach/clips', cta: l('مراجعة اللقطات', 'Clip review') },
+  drill: { to: '/coach/drills', cta: l('تمارين البيت', 'Home drills') },
+  done: { to: '/coach/drills', cta: l('تمارين البيت', 'Home drills') },
+  report: { to: '/academy/players', cta: l('شهر كل أسرة', 'Each family’s month') },
   discoverable: { to: '/academy/players', cta: l('إعدادات الظهور', 'Visibility') },
   interest: { to: '/academy/requests', cta: l('طلبات التواصل', 'Contact requests') },
   trial: { to: '/academy/requests', cta: l('مسار التجارب', 'Trial pipeline') },
@@ -34,15 +40,17 @@ export default function AcademyDashboardPage() {
   const { state } = useStore()
   const { t, tl, n, d } = useI18n()
   const status = useSigStatus()
+  // MVP: the dashboard follows the monthly family loop; discovery (scouts, trials, public page) is a later feature.
+  const showLater = useShowLater()
   const acadId = sel.currentAcademyId(state)
   const academy = sel.academy(state, acadId)
   const players = state.players.filter((p) => p.academyId === acadId)
-  const funnel = talentFunnel(state, acadId)
+  const funnel = showLater ? talentFunnel(state, acadId) : monthlyFunnel(state, acadId)
   const health = teamHealth(state, acadId)
   const invites = state.invitations.filter((i) => i.academyId === acadId)
   const undecided = invites.filter((i) => i.status === 'sent' || i.status === 'opened')
   const pendingConsents = state.consentRequests.filter((r) => r.academyId === acadId && r.status === 'pending')
-  const requests = state.contactRequests.filter((r) => players.some((p) => p.id === r.playerId))
+  const requests = showLater ? state.contactRequests.filter((r) => players.some((p) => p.id === r.playerId)) : []
   const openRequests = requests.filter((r) => r.status === 'pending_academy')
   const staff = state.staff.filter((s) => s.academyId === acadId)
   const invitedStaff = staff.filter((s) => s.status === 'invited')
@@ -76,7 +84,9 @@ export default function AcademyDashboardPage() {
     { id: 'review', label: t('مراجعة المدرب', 'Coach review'), done: newVideos.some((v) => !['processing', 'review'].includes(v.status)), to: '/coach/clips' },
     { id: 'reel', label: t('ريل العائلة', 'Family reel'), done: !!salman && sel.familyReel(state, salman.id).length > 0, to: '/coach/clips' },
     { id: 'drill', label: t('أول تمرين بيت', 'First home drill'), done: !!salman && sel.drillsOf(state, salman.id).length > 0, to: '/coach/drills' },
-    { id: 'requests', label: t('طلبات الكشّافين', 'Scout requests'), done: openRequests.length === 0, to: '/academy/requests' },
+    showLater
+      ? { id: 'requests', label: t('طلبات الكشّافين', 'Scout requests'), done: openRequests.length === 0, to: '/academy/requests' }
+      : { id: 'report', label: t('تقرير الشهر للأسرة', 'Monthly family report'), done: state.familyReports.some((r) => r.playerId === JOURNEY_PLAYER_ID), to: `/coach/players/${JOURNEY_PLAYER_ID}/report` },
   ]
   const firstOpen = steps.findIndex((s) => !s.done)
   const rail: RailStage[] = steps.map((s, i) => ({ id: s.id, label: s.label, to: s.to, state: s.done ? 'done' : i === firstOpen ? 'current' : 'upcoming' }))
@@ -85,7 +95,7 @@ export default function AcademyDashboardPage() {
   const notesThisMonth = (name: L) => state.coachNotes.filter((c) => c.date >= '2026-11-01' && c.author.en.includes(name.en)).length
 
   const alerts = [
-    pendingConsents.length > 0 && { id: 'consent', icon: ShieldCheck, title: t(`${n(pendingConsents.length)} طلب موافقة بانتظار الأسر`, `${pendingConsents.length} consent requests awaiting families`), body: t('بدونها لا تُنشر لقطات اللاعبين ولا يراهم الكشّافون.', 'Without them, clips stay unpublished and scouts can’t see the players.'), to: '/academy/invitations', cta: t('المتتبع', 'Tracker') },
+    pendingConsents.length > 0 && { id: 'consent', icon: ShieldCheck, title: t(`${n(pendingConsents.length)} طلب موافقة بانتظار الأسر`, `${pendingConsents.length} consent requests awaiting families`), body: showLater ? t('بدونها لا تُنشر لقطات اللاعبين ولا يراهم الكشّافون.', 'Without them, clips stay unpublished and scouts can’t see the players.') : t('بدونها لا تُصوَّر لقطات اللاعب ولا يصل تقرير الشهر لأسرته.', 'Without them, the player can’t be filmed and the monthly report can’t reach the family.'), to: '/academy/invitations', cta: t('المتتبع', 'Tracker') },
     openRequests.length > 0 && { id: 'requests', icon: Inbox, title: t(`${n(openRequests.length)} طلب تواصل ينتظر مراجعتك`, `${openRequests.length} contact requests awaiting your review`), body: t('الكشّاف لا يصل للأسرة إلا بعد إحالتك.', 'Scouts reach families only after you forward.'), to: '/academy/requests', cta: t('راجع', 'Review') },
     invitedStaff.length > 0 && { id: 'staff', icon: UserCog, title: t(`${n(invitedStaff.length)} دعوة طاقم لم تُفعَّل`, `${invitedStaff.length} staff invitation(s) not yet accepted`), body: invitedStaff.map((s) => tl(s.name)).join(t('، ', ', ')), to: '/academy/staff', cta: t('الطاقم', 'Staff') },
   ].filter(Boolean) as { id: string; icon: typeof Inbox; title: string; body: string; to: string; cta: string }[]
@@ -122,7 +132,7 @@ export default function AcademyDashboardPage() {
             <>
               <LinkButton to="/academy/invitations" size="sm" icon={UserPlus}>{t('ادعُ موهبة', 'Invite talent')}</LinkButton>
               <LinkButton to="/academy/teams" size="sm" variant="outline-light" icon={Users}>{t('الفرق', 'Teams')}</LinkButton>
-              <LinkButton to={`/a/${acadId}`} size="sm" variant="outline-light" icon={ExternalLink}>{t('الصفحة العامة', 'Public page')}</LinkButton>
+              {showLater && <LinkButton to={`/a/${acadId}`} size="sm" variant="outline-light" icon={ExternalLink}>{t('الصفحة العامة', 'Public page')}</LinkButton>}
             </>
           }
         />
@@ -139,7 +149,7 @@ export default function AcademyDashboardPage() {
         </StageSection>
 
         {/* Talent funnel */}
-        <StageSection id="funnel-h" kicker={t('مسار إنتاج المواهب', 'Talent production line')} title={t('من التسجيل إلى الاكتشاف', 'From registration to discovery')} meaning={t('كل مرحلة تشرح ما تعنيه، ومن أين تحرّكها للأمام.', 'Each stage says what it means and where you move it forward.')}>
+        <StageSection id="funnel-h" kicker={showLater ? t('مسار إنتاج المواهب', 'Talent production line') : t('شهر الأسر', 'The families’ month')} title={showLater ? t('من التسجيل إلى الاكتشاف', 'From registration to discovery') : t('من التسجيل إلى تقرير الشهر', 'From registration to the monthly report')} meaning={t('كل مرحلة تشرح ما تعنيه، ومن أين تحرّكها للأمام.', 'Each stage says what it means and where you move it forward.')}>
           <SigFrame status={status} empty={{ icon: Users, title: t('لا مواهب في المسار بعد', 'No talent in the pipeline yet'), body: t('ابدأ بدعوة أول لاعب وأسرته — ستظهر رحلته هنا مرحلة بمرحلة.', 'Start by inviting your first player and family — their journey appears here stage by stage.'), action: <LinkButton to="/academy/invitations" size="sm" icon={UserPlus}>{t('ادعُ موهبة', 'Invite talent')}</LinkButton> }}>
             <ol className="grid gap-2.5 md:grid-cols-3 xl:grid-cols-6">
               {funnel.map((f, i) => {
@@ -207,11 +217,13 @@ export default function AcademyDashboardPage() {
             </StageSection>
 
             {/* Programme performance & coach activity */}
-            <StageSection id="prog-h" kicker={t('أداء البرنامج', 'Programme performance')} title={t('نشاط المدربين وفريق الإعلام', 'Coach and media activity')} meaning={t('التقييمات واللقطات المعتمدة هي ما يحوّل التدريب إلى أدلة يراها الكشّافون.', 'Assessments and approved clips turn training into evidence scouts can see.')}>
+            <StageSection id="prog-h" kicker={t('أداء البرنامج', 'Programme performance')} title={showLater ? t('نشاط المدربين وفريق الإعلام', 'Coach and media activity') : t('نشاط المدربين', 'Coach activity')} meaning={showLater ? t('التقييمات واللقطات المعتمدة هي ما يحوّل التدريب إلى أدلة يراها الكشّافون.', 'Assessments and approved clips turn training into evidence scouts can see.') : t('التقييمات واللقطات المعتمدة هي ما يحوّل التدريب إلى تقدّم تراه الأسرة.', 'Assessments and approved clips turn training into progress the family can see.')}>
               <div className="grid gap-3 sm:grid-cols-3">
                 <MeaningStat icon={NotebookPen} tone="cyan" label={t('تقييمات هذا الشهر', 'Assessments this month')} value={n(state.coachNotes.filter((c) => c.date >= '2026-11-01' && players.some((p) => p.id === c.playerId)).length)} meaning={t('ملاحظات موثّقة في تقارير التطور', 'documented in development reports')} />
                 <MeaningStat icon={Scissors} tone="gold" label={t('لقطات تمت مراجعتها', 'Clips reviewed')} value={`${n(reviewed)}/${n(academyClips.length)}`} meaning={t('اقتراحات الذكاء الاصطناعي بعد حكم المدرب', 'AI suggestions after a coach’s judgement')} />
-                <MeaningStat icon={Clapperboard} tone="emerald" label={t('ملخصات منشورة', 'Published highlights')} value={n(published)} meaning={t(`من ${n(videos.length)} فيديو في الاستوديو`, `of ${videos.length} videos in the studio`)} />
+                {showLater
+                  ? <MeaningStat icon={Clapperboard} tone="emerald" label={t('ملخصات منشورة', 'Published highlights')} value={n(published)} meaning={t(`من ${n(videos.length)} فيديو في الاستوديو`, `of ${videos.length} videos in the studio`)} />
+                  : <MeaningStat icon={Clapperboard} tone="emerald" label={t('ريل العائلة', 'Family reel')} value={`${n(withReel)}/${n(consented.length)}`} meaning={t('أسر وصلتها لقطات معتمدة لابنها', 'families with approved clips of their child')} />}
               </div>
               <ul className="mt-4 divide-y divide-line">
                 {coaches.map((c) => {
@@ -233,8 +245,8 @@ export default function AcademyDashboardPage() {
               </ul>
             </StageSection>
 
-            {/* Trial pipeline */}
-            <StageSection id="trial-h" kicker={t('مسار التجارب', 'Trial pipeline')} title={t('اهتمام الكشّافين بمواهبك', 'Scout interest in your talent')} meaning={t('لا يصل أي كشّاف لأسرة دون مراجعتك وموافقة ولي الأمر.', 'No scout reaches a family without your review and the guardian’s consent.')} action={<LinkButton to="/academy/requests" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('راجع الطلبات', 'Review requests')}</LinkButton>}>
+            {/* Trial pipeline — scouts are a later feature */}
+            {showLater && <StageSection id="trial-h" kicker={t('مسار التجارب', 'Trial pipeline')} title={t('اهتمام الكشّافين بمواهبك', 'Scout interest in your talent')} meaning={t('لا يصل أي كشّاف لأسرة دون مراجعتك وموافقة ولي الأمر.', 'No scout reaches a family without your review and the guardian’s consent.')} action={<LinkButton to="/academy/requests" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('راجع الطلبات', 'Review requests')}</LinkButton>}>
               <SigFrame status={status} empty={{ icon: Inbox, title: t('لا اهتمام من الكشّافين بعد', 'No scout interest yet'), body: t('انشر ملخصات معتمدة لمواهبك الموافَق عليها ليظهروا في بحث الكشّافين.', 'Publish approved highlights for consented players so they appear in scout search.') }}>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {PIPE.map((col) => {
@@ -261,7 +273,7 @@ export default function AcademyDashboardPage() {
                   })}
                 </div>
               </SigFrame>
-            </StageSection>
+            </StageSection>}
           </div>
 
           <aside className="min-w-0 space-y-6" aria-label={t('التنبيهات والهوية', 'Alerts and identity')}>
@@ -292,7 +304,7 @@ export default function AcademyDashboardPage() {
                 {[
                   { label: t('موافقة الملف', 'Profile consent'), v: players.filter((p) => p.consent.profile).length, meaning: t('يمكن تطوير الملف داخليًا', 'profile can be developed') },
                   { label: t('موافقة النشر', 'Publishing consent'), v: players.filter((p) => p.consent.publishing).length, meaning: t('تُنشر لقطاتهم في الملخصات', 'clips can go into highlights') },
-                  { label: t('الظهور للكشّافين', 'Scout visibility'), v: players.filter((p) => p.consent.scoutVisibility).length, meaning: t('يظهرون في بحث الكشّافين', 'appear in scout search') },
+                  { label: showLater ? t('الظهور للكشّافين', 'Scout visibility') : t('الظهور للكشّافين — لاحقًا', 'Scout visibility — later'), v: players.filter((p) => p.consent.scoutVisibility).length, meaning: t('يظهرون في بحث الكشّافين', 'appear in scout search') },
                 ].map((row) => (
                   <div key={row.label}>
                     <div className="flex justify-between text-[12.5px]"><span className="font-bold">{row.label}</span><span className="font-extrabold num">{n(row.v)}/{n(players.length)}</span></div>
@@ -304,7 +316,7 @@ export default function AcademyDashboardPage() {
             </StageSection>
 
             {/* Public identity */}
-            {academy && (
+            {showLater && academy && (
               <StageSection id="identity-h" kicker={t('الهوية العامة', 'Public identity')} title={t('كيف يراكم الكشّافون والأسر', 'How scouts and families see you')}>
                 <div className="overflow-hidden rounded-2xl border border-line">
                   <div className="p-4 text-white" style={{ background: `linear-gradient(135deg, hsl(${academy.hue} 55% 26%), var(--color-navy))` }}>

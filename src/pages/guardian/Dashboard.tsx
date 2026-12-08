@@ -11,6 +11,7 @@ import { developmentLevel, matchdayFor } from '../../lib/experience'
 import { DrillCard, FamilyReel, drillSummary } from '../../components/signature/drills'
 import { REPORT_MONTH, monthLabel } from '../../lib/month'
 import type { AppState, Player } from '../../lib/types'
+import { useShowLater } from '../../lib/mvp'
 
 const GUARDIAN_ID = 'g-abdullah'
 
@@ -19,13 +20,15 @@ function consentStages(s: AppState, p: Player, t: (ar: string, en: string) => st
   const live = p.status === 'active' && p.consent.profile
   const reel = sel.familyReel(s, p.id).length > 0
   const scouts = p.consent.scoutVisibility && p.visibility !== 'private'
-  return [
+  const stages: RailStage[] = [
     { id: 'invite', label: t('دعوة الأكاديمية', 'Academy invitation'), state: 'done' },
     { id: 'consent', label: t('موافقتك', 'Your consent'), caption: p.consent.profile ? t('تمت', 'Given') : t('بانتظارك', 'Waiting for you'), state: p.consent.profile ? 'done' : 'current' },
     { id: 'profile', label: t('الملف نشط', 'Profile active'), state: live ? 'done' : 'upcoming', locked: !p.consent.profile },
     { id: 'reel', label: t('أول لقطات في ريل العائلة', 'First clips in the family reel'), caption: t('خاص بكم', 'Private to you'), state: reel ? 'done' : live ? 'current' : 'upcoming', locked: !p.consent.profile },
     { id: 'scouts', label: t('ظاهر للكشّافين', 'Visible to scouts'), caption: scouts ? t('بقرارك', 'Your choice') : t('اختياري', 'Optional'), state: scouts ? 'done' : 'upcoming', locked: !scouts },
   ]
+  // Scout visibility is a later feature; the MVP rail ends at the family reel.
+  return s.showLater ? stages : stages.filter((x) => x.id !== 'scouts')
 }
 
 function ChildStory({ p }: { p: Player }) {
@@ -147,11 +150,13 @@ export default function GuardianDashboardPage() {
   const { state } = useStore()
   const { t, tl, d, n } = useI18n()
   const status = useSigStatus()
+  // Scout contact requests are a later feature; the MVP home is consent, reports, drills and the reel.
+  const scouts = useShowLater()
   const children = sel.myChildren(state)
   const childIds = children.map((c) => c.id)
   const pending = state.consentRequests.filter((r) => r.guardianId === GUARDIAN_ID && r.status === 'pending')
-  const contact = state.contactRequests.filter((r) => childIds.includes(r.playerId) && r.status === 'pending_guardian')
-  const atAcademy = state.contactRequests.filter((r) => childIds.includes(r.playerId) && r.status === 'pending_academy')
+  const contact = scouts ? state.contactRequests.filter((r) => childIds.includes(r.playerId) && r.status === 'pending_guardian') : []
+  const atAcademy = scouts ? state.contactRequests.filter((r) => childIds.includes(r.playerId) && r.status === 'pending_academy') : []
   const names = children.map((c) => c.name.en)
   const activity = state.audit.filter((a) => names.includes(a.target.en)).slice(0, 6)
   const guardian = sel.guardian(state, GUARDIAN_ID)
@@ -210,7 +215,7 @@ export default function GuardianDashboardPage() {
           stats={[
             { label: t('أبنائي', 'My children'), value: n(children.length), hint: t('ملفات تحت إشرافك', 'profiles under your care') },
             { label: t('قرارات بانتظارك', 'Decisions waiting'), value: n(decisions.length), hint: decisions.length ? t('لا شيء يتقدم قبل ردك', 'nothing moves before you reply') : t('لا شيء الآن', 'nothing right now') },
-            { label: t('قيد مراجعة الأكاديمية', 'With the academy'), value: n(atAcademy.length), hint: t('طلبات لم تصلك بعد', 'requests not with you yet') },
+            ...(scouts ? [{ label: t('قيد مراجعة الأكاديمية', 'With the academy'), value: n(atAcademy.length), hint: t('طلبات لم تصلك بعد', 'requests not with you yet') }] : []),
             { label: t('إنجازات الموسم', 'Season achievements'), value: n(achievements), hint: t('لحظات للاحتفاء، لا للمقارنة', 'moments to celebrate, not compare') },
           ]}
         />
@@ -254,8 +259,8 @@ export default function GuardianDashboardPage() {
           </SigFrame>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <StageSection id="scout-h" kicker={t('تواصل آمن', 'Safe communication')} title={t('طلبات الكشّافين', 'Scout requests')} meaning={t('تصلك الطلبات فقط بعد أن تراجعها الأكاديمية.', 'Requests reach you only after the academy reviews them.')} action={<Badge tone={contact.length ? 'warn' : 'neutral'}>{n(contact.length)}</Badge>}>
+        <div className={cn('grid gap-6', scouts && 'lg:grid-cols-2')}>
+          {scouts && <StageSection id="scout-h" kicker={t('تواصل آمن', 'Safe communication')} title={t('طلبات الكشّافين', 'Scout requests')} meaning={t('تصلك الطلبات فقط بعد أن تراجعها الأكاديمية.', 'Requests reach you only after the academy reviews them.')} action={<Badge tone={contact.length ? 'warn' : 'neutral'}>{n(contact.length)}</Badge>}>
             {[...contact, ...atAcademy].length === 0 ? (
               <p className="text-[13px] text-ink-2">{t('لا طلبات حاليًا. عندما يهتم كشّاف موثّق بابنك، تراجع الأكاديمية الطلب أولًا ثم يصلك هنا.', 'No requests right now. When a verified scout is interested in your child, the academy reviews it first, then it reaches you here.')}</p>
             ) : (
@@ -277,7 +282,7 @@ export default function GuardianDashboardPage() {
               <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t('لن يحصل أي كشّاف على رقم هاتفك أو بيانات ابنك الخاصة — كل تواصل يمر عبر الأكاديمية وبحضور ولي الأمر.', 'No scout ever receives your phone number or your child’s private details — all contact goes through the academy, with a guardian present.')}
             </p>
-          </StageSection>
+          </StageSection>}
 
           <StageSection id="activity-h" kicker={t('سجل شفاف', 'Transparent record')} title={t('آخر النشاطات', 'Recent activity')} meaning={t('كل تغيير على ملفات أبنائك مسجّل هنا.', 'Every change to your children’s profiles is recorded here.')} action={<LinkButton to="/guardian/activity" size="sm" variant="ghost" iconEnd={ArrowRight}>{t('الكل', 'All')}</LinkButton>}>
             {activity.length === 0 ? (

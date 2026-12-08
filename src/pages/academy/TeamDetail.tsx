@@ -11,6 +11,7 @@ import { sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
 import { matchdayFor, squadReadiness, type ReadinessFlag } from '../../lib/experience'
 import type { Player } from '../../lib/types'
+import { useShowLater } from '../../lib/mvp'
 
 const FLAG_META: Record<ReadinessFlag, { cls: string; ar: string; en: string; meanAr: string; meanEn: string }> = {
   ready: { cls: 'bg-success-soft text-success-ink', ar: 'جاهز', en: 'Ready', meanAr: 'حضور منتظم وتقييم حديث', meanEn: 'Regular attendance and a recent assessment' },
@@ -23,6 +24,7 @@ export default function TeamDetailPage() {
   const { teamId } = useParams()
   const { state } = useStore()
   const { t, tl, n } = useI18n()
+  const showLater = useShowLater()
   const navigate = useNavigate()
   const status = useSigStatus()
   const team = sel.team(state, teamId)
@@ -72,7 +74,7 @@ export default function TeamDetailPage() {
             { label: t('متوسط الحضور', 'Avg attendance'), value: `${n(avgAttendance)}%`, hint: t('آخر ٤ أسابيع', 'last 4 weeks') },
             { label: t('فيديوهات', 'Videos'), value: n(videos.length), hint: t('مباريات وحصص مصوّرة', 'filmed matches & sessions') },
           ]}
-          actions={<LinkButton to="/coach/performance" variant="outline-light" size="sm" icon={Activity}>{t('قصة الفريق', 'Team progress')}</LinkButton>}
+          actions={showLater ? <LinkButton to="/coach/performance" variant="outline-light" size="sm" icon={Activity}>{t('قصة الفريق', 'Team progress')}</LinkButton> : undefined}
         />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -140,7 +142,7 @@ export default function TeamDetailPage() {
                 <p className="text-[13px] text-ink-2">{t('لم تُرفع فيديوهات لهذا الفريق بعد — أول مباراة مصوّرة تبدأ شريط لقطات اللاعبين.', 'No videos for this team yet — the first filmed match starts the players’ reels.')}</p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {videos.map((v) => <VideoCard key={v.id} video={v} to={v.status === 'review' ? `/coach/clips/${v.id}` : `/media/editor/${v.id}`} />)}
+                  {videos.map((v) => <VideoCard key={v.id} video={v} to={v.status === 'review' || !showLater ? `/coach/clips/${v.id}` : `/media/editor/${v.id}`} />)}
                 </div>
               )}
             </StageSection>

@@ -10,6 +10,8 @@
  */
 import { l, type L } from './i18n'
 import { sel } from './store'
+import { isLaterPath } from './mvp'
+import { REPORT_MONTH } from './month'
 import type { AppState, Attributes, Player, Position } from './types'
 
 export const DEMO_TODAY = '2026-11-30'
@@ -70,7 +72,7 @@ export const LEVELS: { min: number; name: L; meaning: L }[] = [
   { min: 0, name: l('التأسيس', 'Foundation'), meaning: l('يبني أساسيات اللعب مع مدربه.', 'Building the fundamentals with the coach.') },
   { min: 65, name: l('موهبة أكاديمية', 'Academy Talent'), meaning: l('ثابت في التمارين ويظهر نقاط قوة واضحة.', 'Consistent in training with clear strengths.') },
   { min: 74, name: l('موهبة صاعدة', 'Rising Prospect'), meaning: l('يتفوّق على أقرانه في مهارات مركزه.', 'Outperforms peers in the key skills of his position.') },
-  { min: 82, name: l('جاهز للكشّافين', 'Scouting Ready'), meaning: l('أداء موثّق يكفي لتقييم الكشّافين.', 'Documented performance strong enough for scout evaluation.') },
+  { min: 82, name: l('جاهز للمستوى التالي', 'Next-Level Ready'), meaning: l('أداء موثّق وثابت يستحق تحديًا أكبر.', 'Consistent, documented performance that earns a bigger challenge.') },
   { min: 88, name: l('موهبة نخبوية', 'Elite Prospect'), meaning: l('ضمن الأفضل في فئته العمرية.', 'Among the best in the age group.') },
 ]
 
@@ -108,6 +110,24 @@ export function scoutingReadiness(s: AppState, p: Player) {
   return { score, items, next, approvedClips, evaluations }
 }
 
+/**
+ * What the family gets from the academy this month — the MVP's promise, step by step.
+ * Replaces "scouting readiness" in academy and coach views: discovery is a later feature.
+ */
+export function familyMonth(s: AppState, p: Player, month = REPORT_MONTH) {
+  const m = sel.monthSummary(s, p.id, month)
+  const items: ReadinessItem[] = [
+    { id: 'consent', label: l('موافقة الأسرة على ملف التطور', 'Family consent to the development profile'), hint: l('بدونها لا يُجمع شيء عن اللاعب.', 'Without it nothing is collected about the player.'), done: m.consented, weight: 20, owner: 'guardian', to: '/guardian/consent' },
+    { id: 'clips', label: l('لقطات معتمدة من مباراة هذا الشهر', 'Approved clips from this month’s matches'), hint: l('المدرب يعتمد ما يدخل ريل العائلة.', 'The coach approves what goes into the family reel.'), done: m.clips.length > 0, weight: 20, owner: 'coach', to: '/coach/clips' },
+    { id: 'note', label: l('ملاحظة أو تقييم من المدرب', 'A note or assessment from the coach'), hint: l('جملة واحدة تكفي: ما الجيد وما التالي.', 'One line is enough: what went well, what is next.'), done: m.notes.length > 0, weight: 15, owner: 'coach', to: '/coach/notes' },
+    { id: 'drill', label: l('تمرين بيت من المدرب', 'A home drill from the coach'), hint: l('مربوط بأضعف مهارة.', 'Tied to the weakest skill.'), done: m.drills.length > 0, weight: 15, owner: 'coach', to: '/coach/drills' },
+    { id: 'drill-done', label: l('اللاعب أنجز تمرينًا', 'The player completed a drill'), hint: l('صوّر نفسه وقيّمه المدرب.', 'Filmed himself and the coach reviewed it.'), done: m.done > 0, weight: 15, owner: 'player', to: '/player' },
+    { id: 'report', label: l('تقرير الشهر وصل للأسرة', 'The monthly report reached the family'), hint: l('كليبات + تمارين + ملاحظة المدرب.', 'Clips + drills + the coach’s note.'), done: s.familyReports.some((r) => r.playerId === p.id && r.month === month), weight: 15, owner: 'coach', to: `/coach/players/${p.id}/report` },
+  ]
+  const score = items.reduce((sum, i) => sum + (i.done ? i.weight : 0), 0)
+  return { score, items, next: items.find((i) => !i.done) }
+}
+
 /* ---------------- Weekly momentum ---------------- */
 
 export type MomentumSegment = { id: string; label: L; value: number; max: number; detail: L; tone: 'emerald' | 'cyan' | 'gold' | 'sky' }
@@ -141,7 +161,7 @@ export function matchdayFor(s: AppState, teamId: string): MatchdayItem[] {
   const fixture = s.tournaments.flatMap((tr) => tr.fixtures.filter((f) => !f.score).map((f) => ({ f, tr }))).find(({ f }) => f.home === 'tt-1' || f.away === 'tt-1')
   const oppId = fixture ? (fixture.f.home === 'tt-1' ? fixture.f.away : fixture.f.home) : undefined
   const opp = fixture?.tr.teams.find((x) => x.id === oppId)
-  return [
+  const items: MatchdayItem[] = [
     { id: 'md-1', date: '2026-11-30', time: '17:30', kind: 'training', title: l('حصة فنية: الإنهاء تحت الضغط', 'Technical session: finishing under pressure'), place, focus: l('القدم الضعيفة', 'Weaker foot') },
     { id: 'md-2', date: '2026-12-01', time: '18:00', kind: 'recovery', title: l('استشفاء ومرونة', 'Recovery & mobility'), place: l('الصالة الرياضية', 'Gym') },
     { id: 'md-3', date: '2026-12-02', time: '18:00', kind: 'evaluation', title: l('تقييم السرعة والمراوغة', 'Sprint & dribbling assessment'), place, focus: l('يُضاف إلى جواز الموهبة', 'Feeds your Talent Passport'), to: '/player/achievements' },
@@ -158,6 +178,11 @@ export function matchdayFor(s: AppState, teamId: string): MatchdayItem[] {
       to: fixture ? `/t/${fixture.tr.id}` : undefined,
     },
   ]
+  if (s.showLater) return items
+  // MVP: tournaments, the cup consent deadline and achievements are later features.
+  return items
+    .filter((i) => i.id !== 'md-5')
+    .map((i) => (i.to && isLaterPath(i.to) ? { ...i, to: undefined, focus: i.kind === 'match' ? undefined : i.focus } : i))
 }
 
 /* ---------------- Missions ---------------- */
@@ -182,7 +207,7 @@ export function playerMissions(s: AppState, p: Player): Mission[] {
       id: 'm-consent',
       title: l('موافقة ولي أمرك تفتح لك المسرح', 'Your guardian’s consent opens the stage'),
       why: l('ملفك خاص حتى يوافق ولي أمرك. لا أحد يراه دون إذنه.', 'Your profile is private until your guardian agrees. Nobody sees it without permission.'),
-      reward: l('+٢٥٪ جاهزية للكشّافين', '+25% scouting readiness'),
+      reward: l('يبدأ ملف تطورك', 'Your development profile starts'),
       outcome: l('يظهر جواز موهبتك وتُنشر لقطاتك المعتمدة.', 'Your Talent Passport goes live and approved clips can be published.'),
       owner: 'guardian',
       waiting: true,
@@ -191,7 +216,7 @@ export function playerMissions(s: AppState, p: Player): Mission[] {
   missions.push({
     id: 'm-eval',
     title: l('احضر تقييم السرعة والمراوغة يوم الأربعاء', 'Attend Wednesday’s sprint & dribbling assessment'),
-    why: l('التقييم الموثّق هو الدليل الذي يعتمد عليه الكشّافون.', 'A verified assessment is the evidence scouts rely on.'),
+    why: l('التقييم الموثّق هو ما يبني قصة تطورك.', 'A verified assessment is what builds your progress story.'),
     reward: l('تحديث مهاراتك في جواز الموهبة', 'Updates the skills in your Talent Passport'),
     outcome: l('يسجّل المدرب نتيجتك ويقارنها ببداية الموسم.', 'Your coach records the result against your season start.'),
     owner: 'coach',
@@ -212,13 +237,14 @@ export function playerMissions(s: AppState, p: Player): Mission[] {
       id: 'm-moment',
       title: l('أضف لحظة تُظهر موهبتك', 'Add a moment that shows your talent'),
       why: l('اقترح لقطة من مباراة الجمعة ليراجعها فريق الأكاديمية.', 'Suggest a clip from Friday’s match for the academy team to review.'),
-      reward: l('+٢٥٪ جاهزية للكشّافين', '+25% scouting readiness'),
+      reward: l('لحظة جديدة في ريل العائلة', 'A new moment in the family reel'),
       outcome: l('بعد اعتماد المدرب تنضم اللقطة إلى شريط لقطاتك.', 'Once your coach approves it, the clip joins your Highlight Reel.'),
       owner: 'media',
       cta: { label: l('شريط لقطاتي', 'My Highlight Reel'), to: '/player/videos' },
     })
   }
-  return missions
+  // In the MVP, drop calls to action that lead to deferred screens (achievements).
+  return s.showLater ? missions : missions.map((m) => (m.cta && isLaterPath(m.cta.to) ? { ...m, cta: undefined } : m))
 }
 
 /* ---------------- Potential (scout view) ---------------- */
@@ -266,6 +292,20 @@ export function talentFunnel(s: AppState, academyId: string) {
     { id: 'discoverable', label: l('مرئيون للكشّافين', 'Discoverable'), value: sel.discoverable(s).filter((p) => p.academyId === academyId).length, meaning: l('يظهرون في بحث الكشّافين الموثّقين.', 'Appear in verified scout search.') },
     { id: 'interest', label: l('اهتمام كشّافين', 'Scout interest'), value: ps.filter((p) => contacted.has(p.id)).length, meaning: l('تلقّوا طلب تواصل عبر الأكاديمية.', 'Received a contact request via the academy.') },
     { id: 'trial', label: l('دعوات تجربة', 'Trial invitations'), value: trials, meaning: l('طلبات تجربة وافقت عليها الأسرة.', 'Trial requests the family approved.') },
+  ]
+}
+
+/** The MVP's monthly loop across the academy: how many players reached each step of the family's month. */
+export function monthlyFunnel(s: AppState, academyId: string, month = REPORT_MONTH) {
+  const ps = s.players.filter((p) => p.academyId === academyId)
+  const sums = ps.map((p) => ({ p, m: sel.monthSummary(s, p.id, month) }))
+  return [
+    { id: 'registered', label: l('مسجّلون', 'Registered'), value: ps.length, meaning: l('كل لاعب أنشأت له الأكاديمية ملفًا.', 'Every player the academy created a profile for.') },
+    { id: 'consented', label: l('بموافقة الأسرة', 'Family consent'), value: sums.filter((x) => x.m.consented).length, meaning: l('ملفات تطوير مفعّلة بقرار ولي الأمر.', 'Development profiles switched on by the guardian.') },
+    { id: 'clips', label: l('لقطات هذا الشهر', 'Clips this month'), value: sums.filter((x) => x.m.clips.length > 0).length, meaning: l('في ريل العائلة باعتماد المدرب.', 'In the family reel, approved by the coach.') },
+    { id: 'drill', label: l('تمرين بيت', 'Home drill'), value: sums.filter((x) => x.m.drills.length > 0).length, meaning: l('أعطاه المدرب هذا الشهر.', 'Set by the coach this month.') },
+    { id: 'done', label: l('تمرين منجز', 'Drill completed'), value: sums.filter((x) => x.m.done > 0).length, meaning: l('صوّره اللاعب وقيّمه المدرب.', 'Filmed by the player, reviewed by the coach.') },
+    { id: 'report', label: l('تقرير الشهر', 'Monthly report'), value: ps.filter((p) => s.familyReports.some((r) => r.playerId === p.id && r.month === month)).length, meaning: l('وصل لولي الأمر داخل التطبيق.', 'Reached the guardian in the app.') },
   ]
 }
 

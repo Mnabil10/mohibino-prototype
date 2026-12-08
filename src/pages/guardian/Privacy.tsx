@@ -11,6 +11,7 @@ import { sel, useStore } from '../../lib/store'
 import { TODAY } from '../../lib/seed'
 import { downloadChildData } from '../../lib/exportData'
 import { AdulthoodCard, ConsentRenewalCard, ShareSection, TransferSection, ViewLog } from '../../components/signature/familyControl'
+import { useShowLater } from '../../lib/mvp'
 import type { Player, Visibility } from '../../lib/types'
 
 type Access = 'full' | 'teaser' | 'none'
@@ -104,6 +105,8 @@ export default function GuardianPrivacyPage() {
   const granted = p ? [p.consent.profile, p.consent.publishing, p.consent.scoutVisibility].filter(Boolean).length : 0
   /** From 18 the player decides; the guardian's controls become read-only. */
   const adult = !!p && sel.adulthood(p).adult
+  // Sharing with clubs and the scout view log depend on scouts, a later feature.
+  const scouts = useShowLater()
   const visLabel = (v: Visibility) => (v === 'public' ? t('عام (عرض مختصر)', 'Public (teaser)') : v === 'scouts' ? t('الكشافون الموثقون', 'Verified scouts') : t('خاص', 'Private'))
 
   return (
@@ -151,7 +154,7 @@ export default function GuardianPrivacyPage() {
                       checked={p.consent.scoutVisibility}
                       disabled={adult || !p.consent.profile}
                       onChange={(v) => { actions.updatePrivacy(p.id, { consent: { scoutVisibility: v }, visibility: v ? (p.visibility === 'private' ? 'scouts' : p.visibility) : 'private' }); saved() }}
-                      label={t('الظهور للكشافين الموثقين', 'Visible to verified scouts')}
+                      label={scouts ? t('الظهور للكشافين الموثقين', 'Visible to verified scouts') : t('الظهور للكشافين — لاحقًا واختياري', 'Visible to scouts — later and optional')}
                       description={t('الظهور في البحث. التواصل يمر عبر الأكاديمية وبموافقتك دائمًا.', 'Appear in search. Contact always goes through the academy with your approval.')}
                     />
                     <div className="flex flex-wrap gap-2 border-t border-line pt-4"><ConsentBadges player={p} /> <VisibilityBadge v={p.visibility} /></div>
@@ -178,10 +181,10 @@ export default function GuardianPrivacyPage() {
 
                 <StageSection id="matrix-h" kicker={t('شفافية كاملة', 'Full transparency')} title={t('ما يراه كل طرف', 'What each audience sees')} meaning={t('يتحدث تلقائيًا مع إعداداتك.', 'Updates automatically with your settings.')}>
                   <Matrix p={p} />
-                  <p className="mt-2 text-[12px] text-ink-3">{t('المشاركة المحددة مع نادٍ تفتح الملف كاملًا لكشّافيه فقط حتى تنتهي.', 'A targeted share with a club opens the full profile to its scouts only, until it ends.')}</p>
+                  {scouts && <p className="mt-2 text-[12px] text-ink-3">{t('المشاركة المحددة مع نادٍ تفتح الملف كاملًا لكشّافيه فقط حتى تنتهي.', 'A targeted share with a club opens the full profile to its scouts only, until it ends.')}</p>}
                 </StageSection>
 
-                <ShareSection p={p} readOnly={adult} />
+                {scouts && <ShareSection p={p} readOnly={adult} />}
                 <TransferSection p={p} readOnly={adult} />
               </div>
 
@@ -208,7 +211,7 @@ export default function GuardianPrivacyPage() {
                   <p className="mt-3 rounded-xl bg-emerald-soft/60 p-3 text-[12.5px] text-ink-2"><b className="text-ink">{t('الملف ملك ابنك وأسرتك.', 'The profile belongs to your child and family.')}</b> {t('الأكاديمية تديره بإذنكم، ويمكنكم تنزيل كل بياناته في أي وقت.', 'The academy manages it with your permission, and you can download all of its data at any time.')}</p>
                   <p className="mt-3 text-[12px] text-ink-3">{t('السحب فوري: يُخفى الملف، وتُزال لقطاته من ريل العائلة والملخصات، وتُحذف فيديوهات تمارينه — في اللحظة نفسها.', 'Withdrawal is instant: the profile is hidden, his clips leave the family reel and highlights, and his drill videos are deleted — all at once.')}</p>
                 </div>
-                <ViewLog p={p} />
+                {scouts && <ViewLog p={p} />}
                 <StageSection id="history-h" kicker={t('سجل', 'Record')} title={t('سجل الموافقات', 'Consent history')} action={<History className="size-5 text-ink-3" aria-hidden />}>
                   {history.length === 0 ? (
                     <p className="text-[13px] text-ink-2">{t('لا سجل بعد. كل قرار تتخذه يُضاف هنا بالتاريخ.', 'No history yet. Every decision you make is added here with its date.')}</p>

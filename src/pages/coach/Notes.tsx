@@ -61,7 +61,7 @@ export default function NotesPage() {
         kind: 'evaluation',
         eyebrow: t('تقييم مكتمل', 'Assessment complete'),
         title: t(`أنت تصنع ${p.name.ar.split(' ')[0]}`, `You’re shaping ${p.name.en.split(' ')[0]}`),
-        body: t('تقييمك أصبح دليلًا موثّقًا في رحلته — يراه اللاعب وأسرته، ويعتمد عليه الكشّافون.', 'Your assessment is now verified evidence on his journey — seen by the player and family, relied on by scouts.'),
+        body: t('تقييمك أصبح دليلًا موثّقًا في رحلته — يراه اللاعب وأسرته.', 'Your assessment is now verified evidence on his journey — seen by the player and family.'),
         identity: { name: tl(p.name), jersey: p.jersey, hue: p.hue, caption: tl(POSITION_LABEL[p.position]) },
         next: { label: t('التقييم التالي', 'Next assessment'), to: '/coach/notes' },
       })
@@ -76,7 +76,7 @@ export default function NotesPage() {
           status={status}
           eyebrow={t('تقييم سريع', 'Quick feedback')}
           title={t('سجّل ملاحظة في أقل من دقيقة', 'Capture feedback in under a minute')}
-          subtitle={t('ملاحظات داخلية للمدربين — لا تظهر للكشّافين ولا على الملف العام، لكنها تبني قصة تطور اللاعب.', 'Internal coaching notes — never shown to scouts or on public profiles, but they build each player’s progress story.')}
+          subtitle={t('ملاحظات داخلية للمدربين — لا تُنشر للعامة، لكنها تبني قصة تطور اللاعب.', 'Internal coaching notes — never made public, but they build each player’s progress story.')}
           stats={[
             { label: t('ملاحظات هذا الأسبوع', 'Notes this week'), value: n(thisWeek), hint: t('الاستمرارية أهم من الكثرة', 'consistency beats volume') },
             { label: t('لاعبون لديهم ملاحظات', 'Players with notes'), value: `${n(covered)}/${n(squad.length)}`, hint: t('كل لاعب يستحق ملاحظة', 'every player deserves a note') },

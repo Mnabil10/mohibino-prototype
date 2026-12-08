@@ -10,8 +10,9 @@ import { TalentPassport } from '../../components/signature/talent'
 import { useI18n } from '../../lib/i18n'
 import { sel, useStore } from '../../lib/store'
 import { POSITION_LABEL } from '../../lib/seed'
-import { ATTR_LABEL, developmentLevel, scoutingReadiness } from '../../lib/experience'
+import { ATTR_LABEL, developmentLevel, familyMonth } from '../../lib/experience'
 import type { Attributes, Position } from '../../lib/types'
+import { useShowLater } from '../../lib/mvp'
 
 type Tab = 'development' | 'notes' | 'videos'
 
@@ -27,6 +28,7 @@ export default function PlayerDetailPage() {
   const { playerId } = useParams()
   const { state, actions } = useStore()
   const { t, tl, n, d } = useI18n()
+  const showLater = useShowLater()
   const toast = useToast()
   const sig = useSigStatus()
   const [tab, setTab] = useState<Tab>('development')
@@ -55,8 +57,9 @@ export default function PlayerDetailPage() {
   const videos = state.videos.filter((v) => player.videoIds.includes(v.id))
   const invitation = state.invitations.find((i) => i.playerId === player.id)
   const level = developmentLevel(player)
-  const readiness = scoutingReadiness(state, player)
-  const next = readiness.next
+  // What the family received this month — replaces scouting readiness (discovery is a later feature).
+  const month = familyMonth(state, player)
+  const next = month.next
   const inviteStatus: Record<string, string> = { sent: t('أُرسلت', 'Sent'), opened: t('فُتحت', 'Opened'), consented: t('تمت الموافقة', 'Consented'), declined: t('مرفوضة', 'Declined'), expired: t('منتهية', 'Expired') }
 
   return (
@@ -74,15 +77,15 @@ export default function PlayerDetailPage() {
             ? { label: t('خطوة الأكاديمية التالية', 'Academy’s next step'), title: t('أرسل الدعوة لولي الأمر — الملف خاص حتى يوافق', 'Send the guardian invitation — the profile stays private until consent'), cta: <Button size="sm" icon={Send} onClick={() => setConfirmInvite(true)}>{t('دعوة ولي الأمر', 'Invite guardian')}</Button> }
             : next
               ? { label: t(`الخطوة التالية · ${OWNER_LABEL[next.owner].ar}`, `Next step · ${OWNER_LABEL[next.owner].en}`), title: tl(next.label) }
-              : { label: t('جاهزية الكشّافين', 'Scouting readiness'), title: t('الملف مكتمل بأدلة كافية للكشّافين', 'Profile complete with enough evidence for scouts') }}
+              : { label: t('شهر الأسرة', 'Family’s month'), title: t('وصل للأسرة كل ما وعدت به الأكاديمية هذا الشهر', 'The family got everything the academy promised this month') }}
           stats={[
-            { label: t('جاهزية الكشّافين', 'Scouting readiness'), value: `${n(readiness.score)}%`, hint: t('من ٦ خطوات موثّقة', 'across 6 verified steps') },
+            { label: t('شهر الأسرة', 'Family’s month'), value: `${n(month.score)}%`, hint: t('من ٦ خطوات هذا الشهر', 'across 6 steps this month') },
             { label: t('تقييم المركز', 'Position rating'), value: <>{n(level.rating)} <span className="text-[12px] text-emerald-ink">+{n(level.seasonGain)}</span></>, hint: t('منذ بداية الموسم', 'since season start') },
             { label: t('مباريات', 'Matches'), value: n(player.stats.matches), hint: t(`${n(player.stats.minutes)} دقيقة`, `${n(player.stats.minutes)} minutes`) },
           ]}
           actions={
             <>
-              <LinkButton to={`/p/${player.id}`} size="sm" variant="outline-light" icon={ExternalLink}>{t('الملف العام', 'Public profile')}</LinkButton>
+              {showLater && <LinkButton to={`/p/${player.id}`} size="sm" variant="outline-light" icon={ExternalLink}>{t('الملف العام', 'Public profile')}</LinkButton>}
               <Button size="sm" variant="outline-light" icon={Pencil} onClick={() => { setForm({ jersey: String(player.jersey), position: player.position }); setEdit(true) }}>{t('تعديل', 'Edit')}</Button>
               <Button size="sm" variant="outline-light" icon={player.status === 'paused' ? Play : Pause} onClick={() => setConfirmPause(true)}>{player.status === 'paused' ? t('إعادة التفعيل', 'Reactivate') : t('إيقاف مؤقت', 'Pause')}</Button>
             </>
@@ -97,10 +100,10 @@ export default function PlayerDetailPage() {
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
-            <TalentPassport status={sig} state={state} player={player} academy={academy} team={team} readiness={readiness.score} actions={<LinkButton size="sm" variant="secondary" to={`/coach/players/${player.id}/report`} iconEnd={ArrowRight}>{t('تقرير التطور الكامل', 'Full development report')}</LinkButton>} />
+            <TalentPassport status={sig} state={state} player={player} academy={academy} team={team} actions={<LinkButton size="sm" variant="secondary" to={`/coach/players/${player.id}/report`} iconEnd={ArrowRight}>{t('تقرير التطور الكامل', 'Full development report')}</LinkButton>} />
           </div>
 
-          <aside className="min-w-0 space-y-6" aria-label={t('الأسرة والجاهزية', 'Family and readiness')}>
+          <aside className="min-w-0 space-y-6" aria-label={t('الأسرة وشهرها', 'Family and their month')}>
             <StageSection id="guardian-h" kicker={t('الأسرة', 'Family')} title={t('ولي الأمر والموافقات', 'Guardian & consent')} meaning={t('بيانات التواصل الكاملة لا تظهر إلا لمسؤولي الأكاديمية المخوّلين.', 'Full contact details are only shown to authorised academy admins.')}>
               <KeyValue
                 items={[
@@ -114,9 +117,9 @@ export default function PlayerDetailPage() {
               <div className="mt-3 flex flex-wrap items-center gap-2"><ConsentBadges player={player} /><VisibilityBadge v={player.visibility} /></div>
             </StageSection>
 
-            <StageSection id="ready-h" kicker={t('جاهزية الكشّافين', 'Scouting readiness')} title={t(`${n(readiness.score)}٪ جاهز`, `${readiness.score}% ready`)} meaning={t('من يملك كل خطوة ناقصة.', 'Who owns each missing step.')}>
+            <StageSection id="month-h" kicker={t('شهر الأسرة', 'Family’s month')} title={t(`${n(month.score)}٪ مكتمل`, `${month.score}% complete`)} meaning={t('ما وصل للأسرة هذا الشهر، ومن يملك كل خطوة ناقصة.', 'What reached the family this month, and who owns each missing step.')}>
               <ul className="space-y-2">
-                {readiness.items.map((it) => (
+                {month.items.map((it) => (
                   <li key={it.id} className="flex items-start gap-2.5">
                     <span className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-black', it.done ? 'bg-emerald text-navy' : 'border border-line-strong text-ink-3')} aria-hidden>{it.done ? '✓' : ''}</span>
                     <div className="min-w-0 flex-1">

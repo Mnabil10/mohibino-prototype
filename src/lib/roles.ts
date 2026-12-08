@@ -19,7 +19,8 @@ export type RoleId =
   | 'platform_admin'
   | 'support'
 
-export type NavItem = { to: string; label: L; icon: LucideIcon; end?: boolean }
+/** mvpLabel: the label used while features deferred from the MVP are hidden. */
+export type NavItem = { to: string; label: L; icon: LucideIcon; end?: boolean; mvpLabel?: L }
 
 export type RoleDef = {
   id: RoleId
@@ -131,7 +132,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
       { to: '/guardian/reports', label: l('التقارير الشهرية', 'Monthly reports'), icon: FileText },
       { to: '/guardian/consent', label: l('القرارات والموافقات', 'Decisions & consent'), icon: ShieldHalf },
       { to: '/guardian/privacy', label: l('الخصوصية والظهور', 'Privacy & visibility'), icon: Eye },
-      { to: '/guardian/activity', label: l('النشاط وطلبات الكشافين', 'Activity & scout requests'), icon: MessageSquareShare },
+      { to: '/guardian/activity', label: l('النشاط وطلبات الكشافين', 'Activity & scout requests'), mvpLabel: l('النشاط', 'Activity'), icon: MessageSquareShare },
     ],
     orgKind: 'family',
   },

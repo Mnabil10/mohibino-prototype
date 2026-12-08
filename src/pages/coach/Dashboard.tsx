@@ -13,6 +13,7 @@ import { DrillCard } from '../../components/signature/drills'
 import { ATTR_KEYS, ATTR_LABEL, matchdayFor, rating, seasonStartAttributes, squadReadiness, type ReadinessFlag } from '../../lib/experience'
 import type { CoachNote, Player } from '../../lib/types'
 import { coachTeamIds } from './coachScope'
+import { useShowLater } from '../../lib/mvp'
 
 const FLAG: Record<ReadinessFlag, { label: L; meaning: L; cls: string; rank: number }> = {
   load: { label: l('حمل مرتفع', 'High load'), meaning: l('خفّف الشدة اليوم لتجنّب الإصابة.', 'Reduce intensity today to avoid injury.'), cls: 'bg-error-soft text-error-ink', rank: 0 },
@@ -32,6 +33,8 @@ const CATEGORIES: { value: CoachNote['category']; label: L }[] = [
 export default function CoachDashboardPage() {
   const { state, actions } = useStore()
   const { t, tl, n, d } = useI18n()
+  // Team performance (#22) is folded into this dashboard in the MVP; its own page is a later feature.
+  const showLater = useShowLater()
   const toast = useToast()
   const { celebrate } = useSpotlightMoment()
   const status = useSigStatus()
@@ -103,7 +106,7 @@ export default function CoachDashboardPage() {
         kind: 'evaluation',
         eyebrow: t('تقييم مكتمل', 'Assessment complete'),
         title: t(`أنت تصنع ${p.name.ar.split(' ')[0]}`, `You’re shaping ${p.name.en.split(' ')[0]}`),
-        body: t('تقييمك أصبح دليلًا موثّقًا في رحلته — يراه اللاعب وأسرته، ويعتمد عليه الكشّافون.', 'Your assessment is now verified evidence on his journey — seen by the player and family, relied on by scouts.'),
+        body: t('تقييمك أصبح دليلًا موثّقًا في رحلته — يراه اللاعب وأسرته.', 'Your assessment is now verified evidence on his journey — seen by the player and family.'),
         identity: { name: tl(p.name), jersey: p.jersey, hue: p.hue, caption: tl(POSITION_LABEL[p.position]) },
         next: { label: t('التقييم التالي', 'Next assessment'), to: '/coach' },
       })
@@ -141,7 +144,7 @@ export default function CoachDashboardPage() {
             <>
               <LinkButton to="/coach/upload" variant="outline-light" size="sm" icon={Smartphone}>{t('صوّر وارفع مباراة', 'Film & upload a match')}</LinkButton>
               <LinkButton to="/coach/drills" variant="outline-light" size="sm" icon={Dumbbell}>{t('تمارين البيت', 'Home drills')}</LinkButton>
-              <LinkButton to="/coach/performance" variant="outline-light" size="sm" icon={Activity}>{t('قصة الفريق', 'Team progress')}</LinkButton>
+              {showLater && <LinkButton to="/coach/performance" variant="outline-light" size="sm" icon={Activity}>{t('قصة الفريق', 'Team progress')}</LinkButton>}
               <LinkButton to="/coach/notes" variant="outline-light" size="sm" icon={NotebookPen}>{t('سجل التقييمات', 'Assessment history')}</LinkButton>
             </>
           }
@@ -268,7 +271,7 @@ export default function CoachDashboardPage() {
             </StageSection>
 
             {/* Before → after */}
-            <StageSection id="trend-h" kicker={t('قبل وبعد', 'Before → after')} title={t('كيف تغيّر لاعبوك هذا الموسم', 'How your players changed this season')} meaning={t('متوسط تقييم المراكز للفريق، وأكثر ثلاثة لاعبين تطورًا.', 'Team average position rating, and the three biggest improvers.')} action={<LinkButton to="/coach/performance" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('قصة الفريق', 'Team progress')}</LinkButton>}>
+            <StageSection id="trend-h" kicker={t('قبل وبعد', 'Before → after')} title={t('كيف تغيّر لاعبوك هذا الموسم', 'How your players changed this season')} meaning={t('متوسط تقييم المراكز للفريق، وأكثر ثلاثة لاعبين تطورًا.', 'Team average position rating, and the three biggest improvers.')} action={showLater ? <LinkButton to="/coach/performance" size="sm" variant="secondary" iconEnd={ArrowRight}>{t('قصة الفريق', 'Team progress')}</LinkButton> : undefined}>
               <ProgressStory
                 status={status}
                 from={{ label: t('بداية الموسم', 'Season start'), value: n(teamStart) }}
@@ -364,7 +367,7 @@ export default function CoachDashboardPage() {
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
               <MeaningStat icon={Users} tone="cyan" label={t('لاعبوك', 'Your players')} value={n(squad.length)} meaning={t(`في ${n(teams.length)} فرق تحت إشرافك`, `across ${teams.length} teams you coach`)} />
-              <MeaningStat icon={NotebookPen} tone="emerald" label={t('تقييمات موثّقة', 'Verified assessments')} value={n(notes.length)} meaning={t('كل تقييم دليل يراه الكشّافون عبر الأكاديمية', 'each one is evidence scouts see via the academy')} />
+              <MeaningStat icon={NotebookPen} tone="emerald" label={t('تقييمات موثّقة', 'Verified assessments')} value={n(notes.length)} meaning={t('كل تقييم فصل في قصة تطور اللاعب', 'each one is a chapter in a player’s progress story')} />
             </div>
           </aside>
         </div>
