@@ -359,11 +359,22 @@ export function OtpInput({ length = 6, value, onChange, label }: { length?: numb
           }}
           inputMode="numeric"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          maxLength={1}
           aria-label={`${label} ${i + 1}`}
           value={d}
           onChange={(e) => {
-            const ch = e.target.value.replace(/\D/g, '').slice(-1)
+            const typed = e.target.value.replace(/\D/g, '')
+            // Phone autofill (one-time-code) and fast typing can put several digits into one box:
+            // spread them over the following boxes instead of keeping only one.
+            const incoming = digits[i] && typed.length > 1 && typed.length < length ? typed.replace(digits[i], '') : typed
+            if (incoming.length > 1) {
+              const start = incoming.length >= length ? 0 : i
+              const next = digits.slice()
+              for (let k = 0; k < incoming.length && start + k < length; k++) next[start + k] = incoming[k]
+              commit(next)
+              refs.current[Math.min(start + incoming.length, length - 1)]?.focus()
+              return
+            }
+            const ch = incoming.slice(-1)
             setAt(i, ch)
             if (ch && i < length - 1) refs.current[i + 1]?.focus()
           }}
