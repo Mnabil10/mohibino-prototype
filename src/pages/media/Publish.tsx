@@ -158,6 +158,8 @@ export default function MediaPublishPage() {
   const consented = players.filter((p) => p.consent.publishing)
   // Publishing is blocked while the highlight features any player without guardian publishing consent.
   const blocked = sel.publishBlockers(state, video.id)
+  const stale = sel.staleHighlightClips(state, video.id)
+  const cantPublish = blocked.length > 0 || stale.length > 0
   const attachIds = attach.filter((pid) => consented.some((p) => p.id === pid))
   const gates: RailStage[] = [
     { id: 'coach', label: t('اعتماد المدرب', 'Coach approval'), caption: t(`${n(clips.length)} لحظة معتمدة`, `${clips.length} approved moments`), state: clips.length ? 'done' : 'current' },
@@ -167,7 +169,7 @@ export default function MediaPublishPage() {
   ]
 
   const doPublish = () => {
-    if (blocked.length > 0) return
+    if (cantPublish) return
     // Who gets their FIRST published highlight with this one?
     const firstTimers = attachIds.filter((pid) => !state.videos.some((v) => v.status === 'published' && v.id !== video.id && v.attachedPlayerIds.includes(pid)))
     actions.publishVideo(video.id, { visibility, attachPlayerIds: attachIds, channel })
@@ -232,6 +234,18 @@ export default function MediaPublishPage() {
                     </Callout>
                   </div>
                 )}
+                {stale.length > 0 && (
+                  <div className="mt-4" id="publish-stale">
+                    <Callout
+                      tone="warn"
+                      icon={ShieldAlert}
+                      title={t(`لا يمكن النشر: ${n(stale.length)} لقطات لم تعد معتمدة`, `Can’t publish: ${stale.length} clip(s) no longer approved`)}
+                      action={<Button size="sm" variant="secondary" icon={Scissors} onClick={() => { actions.removeStaleHighlightClips(video.id); toast({ title: t('أُزيلت اللقطات من الملخص', 'The clips were removed from the highlight'), tone: 'info' }) }}>{t('إزالتها من الملخص', 'Remove them from the highlight')}</Button>}
+                    >
+                      {t('رُفضت لقطة أو سُحبت بعد بناء الملخص. أزلها قبل النشر.', 'A clip was rejected or withdrawn after the highlight was built. Remove it before publishing.')}
+                    </Callout>
+                  </div>
+                )}
               </StageSection>
 
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -292,7 +306,7 @@ export default function MediaPublishPage() {
                     <LinkButton to={`/media/editor/${video.id}`} variant="ghost" size="sm" icon={MonitorPlay} className="mt-2">{t('تعديل الملخص', 'Edit highlight')}</LinkButton>
                   </section>
                   <Callout tone="gold" title={t('نشر محاكى', 'Simulated publishing')}>{t('لا يتم الاتصال بيوتيوب. يُنشأ معرّف فيديو تجريبي فقط.', 'YouTube is not contacted. Only a demo video ID is created.')}</Callout>
-                  <Button block size="lg" icon={Send} disabled={blocked.length > 0} aria-describedby={blocked.length > 0 ? 'publish-blocked' : undefined} onClick={() => setConfirm(true)}>{t('نشر الملخص', 'Publish highlight')}</Button>
+                  <Button block size="lg" icon={Send} disabled={cantPublish} aria-describedby={blocked.length > 0 ? 'publish-blocked' : stale.length > 0 ? 'publish-stale' : undefined} onClick={() => setConfirm(true)}>{t('نشر الملخص', 'Publish highlight')}</Button>
                   {blocked.length > 0 && <p className="text-[12.5px] text-ink-2">{t('النشر متوقف حتى يحصل كل لاعب في الملخص على موافقة نشر أو تُزال لقطاته.', 'Publishing stays blocked until every player in the highlight has publishing consent or their clips are removed.')}</p>}
                 </aside>
               </div>
@@ -300,7 +314,7 @@ export default function MediaPublishPage() {
           </SigFrame>
         )}
         <ConfirmDialog
-          open={confirm && blocked.length === 0}
+          open={confirm && !cantPublish}
           onClose={() => setConfirm(false)}
           onConfirm={doPublish}
           title={t('تأكيد النشر', 'Confirm publishing')}

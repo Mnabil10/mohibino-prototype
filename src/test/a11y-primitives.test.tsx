@@ -74,6 +74,26 @@ describe('R35 — OtpInput keeps digits in their slots', () => {
     expect(slots()).toEqual(['9', '8', '7', '6', '5', '4'])
     expect(screen.getByTestId('value').textContent).toBe('987654')
   })
+
+  it('phone autofill of the whole code into the first box fills every box', () => {
+    render(<Otp />)
+    fireEvent.change(screen.getByLabelText('Code 1'), { target: { value: '424242' } })
+    expect(slots()).toEqual(['4', '2', '4', '2', '4', '2'])
+    expect(screen.getByTestId('value').textContent).toBe('424242')
+  })
+
+  it('two fast digits in one box spread to the next box', () => {
+    render(<Otp initial="1" />)
+    fireEvent.change(screen.getByLabelText('Code 2'), { target: { value: '23' } })
+    expect(slots()).toEqual(['1', '2', '3', '', '', ''])
+    expect(document.activeElement).toBe(screen.getByLabelText('Code 4'))
+  })
+
+  it('replacing a filled box keeps only the new digit', () => {
+    render(<Otp initial="123" />)
+    fireEvent.change(screen.getByLabelText('Code 2'), { target: { value: '29' } })
+    expect(slots()).toEqual(['1', '9', '3', '', '', ''])
+  })
 })
 
 /* ---------------- R36: Tabs keyboard model ---------------- */

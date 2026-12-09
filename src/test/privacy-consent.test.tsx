@@ -200,3 +200,47 @@ describe('R22 — publishing requires consent and withdrawal hides published hig
     expect(screen.queryByText('Best moments from the skills session')).toBeNull()
   })
 })
+
+/* ---------------- A highlight built before one of its clips was rejected ---------------- */
+
+/** v-friendly ready to publish, every featured player consented, then its second clip rejected. */
+const staleFriendly = (s: AppState) => {
+  readyFriendly(s)
+  const clips = s.clips.filter((c) => c.videoId === 'v-friendly')
+  clips[0].playerIds = ['p-faisal']
+  clips[1].status = 'rejected'
+}
+
+describe('a stale highlight cannot be published or stay public', () => {
+  it('publishVideo refuses while a highlight clip is no longer approved, until it is removed', () => {
+    localStorage.setItem('mohibino.state.v1', JSON.stringify(seedState('media_manager', staleFriendly)))
+    const { result } = renderHook(() => useStore(), { wrapper })
+    const s = () => result.current.state
+    expect(sel.publishBlockers(s(), 'v-friendly')).toEqual([])
+    expect(sel.staleHighlightClips(s(), 'v-friendly')).toHaveLength(1)
+    act(() => result.current.actions.publishVideo('v-friendly', { visibility: 'public', attachPlayerIds: ['p-faisal'], channel: 'official' }))
+    expect(sel.video(s(), 'v-friendly')?.status).toBe('ready')
+    act(() => result.current.actions.removeStaleHighlightClips('v-friendly'))
+    expect(sel.staleHighlightClips(s(), 'v-friendly')).toEqual([])
+    act(() => result.current.actions.publishVideo('v-friendly', { visibility: 'public', attachPlayerIds: ['p-faisal'], channel: 'official' }))
+    expect(sel.video(s(), 'v-friendly')?.status).toBe('published')
+  })
+
+  it('rejecting a clip of a published highlight takes the highlight off public pages', () => {
+    const { result } = renderHook(() => useStore(), { wrapper })
+    const finale = () => sel.video(result.current.state, 'v-final')!
+    expect(sel.videoPublishable(result.current.state, finale())).toBe(true)
+    act(() => result.current.actions.reviewClip(finale().highlightClipIds[0], 'rejected'))
+    expect(sel.videoPublishable(result.current.state, finale())).toBe(false)
+    expect(sel.publicVideos(result.current.state).map((v) => v.id)).not.toContain('v-final')
+  })
+
+  it('the publish page disables publishing and offers to remove the stale clips', async () => {
+    renderAt('/media/publish/v-friendly', 'media_manager', staleFriendly)
+    const publish = await screen.findByRole('button', { name: 'Publish highlight' }, { timeout: 8000 })
+    expect(publish).toBeDisabled()
+    expect(screen.getByText(/Can’t publish: 1 clip\(s\) no longer approved/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove them from the highlight' }))
+    expect(screen.getByRole('button', { name: 'Publish highlight' })).toBeEnabled()
+  })
+})

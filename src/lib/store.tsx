@@ -471,6 +471,19 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         clips: s.clips.map((c) => (c.videoId === videoId ? { ...c, order: clipIds.includes(c.id) ? clipIds.indexOf(c.id) : 99 } : c)),
       })),
     /** Removes every highlight clip that features one of `playerIds` (clears the publishing consent gate). */
+    /** Drops highlight clips that are no longer coach-approved (rejected or withdrawn after the highlight was built). */
+    removeStaleHighlightClips: (videoId: string) =>
+      set((s) => {
+        const v = s.videos.find((x) => x.id === videoId)
+        const stale = new Set(sel.staleHighlightClips(s, videoId).map((c) => c.id))
+        if (!v || stale.size === 0) return s
+        return {
+          ...s,
+          videos: s.videos.map((x) => (x.id === videoId ? { ...x, highlightClipIds: x.highlightClipIds.filter((id) => !stale.has(id)) } : x)),
+          audit: audit(s, { actor: actorFor(s), role: s.role, category: 'publish', action: l(`أزال ${stale.size} لقطات لم تعد معتمدة`, `Removed ${stale.size} clip(s) no longer approved`), target: v.highlightTitle ?? v.title }),
+        }
+      }),
+
     removeHighlightPlayers: (videoId: string, playerIds: string[]) =>
       set((s) => {
         const v = s.videos.find((x) => x.id === videoId)
@@ -489,6 +502,8 @@ function buildActions(set: (fn: (s: AppState) => AppState) => void) {
         if (!v) return s
         // Consent gate: nothing goes on stage while it features a player without guardian publishing consent.
         if (sel.publishBlockers(s, videoId).length > 0) return s
+        // A highlight built before one of its clips was rejected or withdrawn cannot go out as it is.
+        if (sel.staleHighlightClips(s, videoId).length > 0) return s
         const cleared = new Set(s.players.filter((p) => p.consent.publishing).map((p) => p.id))
         const attachPlayerIds = opts.attachPlayerIds.filter((id) => cleared.has(id))
         const youtubeId = `sim-${Math.random().toString(36).slice(2, 9)}`
@@ -699,9 +714,17 @@ export const sel = {
     const ids = new Set(s.clips.filter((c) => v.highlightClipIds.includes(c.id)).flatMap((c) => c.playerIds))
     return s.players.filter((p) => ids.has(p.id) && !p.consent.publishing)
   },
-  /** A published highlight may be shown publicly only while every featured or attached player keeps publishing consent. */
+  /** Highlight clips that are no longer coach-approved: they block publishing and hide a published highlight. */
+  staleHighlightClips: (s: AppState, videoId: string): Clip[] => {
+    const v = s.videos.find((x) => x.id === videoId)
+    if (!v) return []
+    return s.clips.filter((c) => v.highlightClipIds.includes(c.id) && c.status !== 'approved')
+  },
+  /** A published highlight may be shown publicly only while every featured or attached player keeps publishing consent and every clip stays approved. */
   videoPublishable: (s: AppState, v: Video): boolean =>
-    v.status === 'published' && videoPlayerIds(s, v).every((id) => s.players.find((p) => p.id === id)?.consent.publishing ?? true),
+    v.status === 'published' &&
+    sel.staleHighlightClips(s, v.id).length === 0 &&
+    videoPlayerIds(s, v).every((id) => s.players.find((p) => p.id === id)?.consent.publishing ?? true),
   /** Published highlights that may appear on public pages right now. */
   publicVideos: (s: AppState): Video[] => s.videos.filter((v) => sel.videoPublishable(s, v)),
   /**
