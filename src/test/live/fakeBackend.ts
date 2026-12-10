@@ -50,6 +50,7 @@ export class FakeBackend {
   subs: Sub[] = []
   notes: { id: string; playerId: string; category: string; body: string; visibility: string; authorId: string; createdAt: string }[] = []
   reports: Report[] = []
+  ratings: { playerId: string; year: number; month: number; skills: Record<string, number>; updatedAt: string }[] = []
   notifs: Notif[] = []
   uploads = new Map<string, Upload>()
   /** Every request, for assertions ("no request for the other child"). */
@@ -304,6 +305,34 @@ export class FakeBackend {
           for (const a of this.assignments) if (a.playerId === playerId && a.status === 'assigned') a.status = 'cancelled'
         }
         return this.json(200, { consent: this.consentState(playerId) })
+      }
+      if (is('GET', '/players/:id/progress')) {
+        if (!this.consented(playerId)) return this.err(409, 'consent_required')
+        const p = this.players.find((x) => x.id === playerId)!
+        const mine = this.ratings.filter((r) => r.playerId === playerId).sort((a, b) => b.year * 12 + b.month - (a.year * 12 + a.month))
+        const avg = (s: Record<string, number>) => Math.round(Object.values(s).reduce((x, y) => x + y, 0) / 6)
+        const r = mine[0]
+        const approved = this.subs.filter((s) => this.assignments.find((a) => a.id === s.assignmentId)?.playerId === playerId && s.outcome === 'done').length
+        return this.json(200, {
+          player: { id: p.id, displayName: p.displayName, initials: p.displayName.slice(0, 1), position: null, preferredFoot: null, number: p.defaultNumber, team: null, academyName: this.academies.find((a) => a.id === p.academyId)!.name },
+          card: r ? { year: r.year, month: r.month, overall: avg(r.skills), skills: r.skills, previous: mine[1] ? { year: mine[1].year, month: mine[1].month, overall: avg(mine[1].skills) } : null, change: mine[1] ? avg(r.skills) - avg(mine[1].skills) : null, mostImproved: null, ratedByName: 'Coach Fictional', ratedAt: r.updatedAt } : null,
+          level: { current: approved >= 5 ? 'bronze' : 'start', next: approved >= 5 ? 'silver' : 'bronze', requirements: [{ key: 'approved_exercises', current: approved, target: approved >= 5 ? 12 : 5, met: false }] },
+          stats: { approvedExercises: approved, goodAttendanceMonths: 0, longestCommittedRun: 0, attendanceThisMonth: { present: 0, absent: 0, excused: 0, rate: null } },
+          badges: [{ key: 'first_exercise', earned: approved > 0 }, { key: 'coach_excellent', earned: false }],
+        })
+      }
+      if (is('GET', '/players/:id/ratings')) {
+        if (!this.consented(playerId)) return this.json(200, { ratings: [] })
+        return this.json(200, { ratings: this.ratings.filter((r) => r.playerId === playerId).map((r) => ({ id: `${r.playerId}-${r.year}-${r.month}`, year: r.year, month: r.month, skills: r.skills, overall: Math.round(Object.values(r.skills).reduce((x, y) => x + y, 0) / 6), ratedByName: 'Coach Fictional', updatedAt: r.updatedAt })) })
+      }
+      if (is('PUT', '/players/:id/ratings')) {
+        if (viewer !== 'staff') return this.err(403, 'forbidden')
+        needConsent()
+        const { year, month, ...skills } = body as Record<string, number>
+        const existing = this.ratings.find((r) => r.playerId === playerId && r.year === year && r.month === month)
+        if (existing) Object.assign(existing, { skills, updatedAt: now() })
+        else this.ratings.push({ playerId, year: year!, month: month!, skills, updatedAt: now() })
+        return this.json(existing ? 200 : 201, { rating: { year, month, skills } })
       }
       if (is('GET', '/players/:id/reel')) {
         if (!this.consented(playerId)) return this.json(200, { items: [] })

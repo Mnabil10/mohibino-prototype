@@ -35,7 +35,12 @@ export interface Player {
   birthYear: number
   teamId: string | null
   defaultNumber: number | null
+  position?: Position | null
+  preferredFoot?: Foot | null
 }
+
+export type Position = 'goalkeeper' | 'defender' | 'midfielder' | 'forward'
+export type Foot = 'right' | 'left' | 'both'
 
 export interface GuardianLink {
   id: string
@@ -160,7 +165,71 @@ export interface ReportFacts {
   clips: { trainingApproved: number; matchApproved: number }
   exercises: { assigned: number; videosSubmitted: number; reviewed: number; done: number; redo: number; rubric: { needs_work: number; good: number; excellent: number } }
   sharedNotes: { category: string; body: string }[]
-  attendance: { tracked: false }
+  attendance: { tracked: false } | ({ tracked: true } & AttendanceSummary)
+  /** Missing on reports made before the player card existed. */
+  rating?: { overall: number; change: number | null; skills: Skills } | null
+}
+
+/* ------------------------------------------------- player card (mohibino-backend docs/PLAYER_CARD.md) ------------------------------------------------- */
+
+export const SKILLS = ['speed', 'passing', 'shooting', 'dribbling', 'fitness', 'discipline'] as const
+export type Skill = (typeof SKILLS)[number]
+export type Skills = Record<Skill, number>
+export type LevelKey = 'start' | 'bronze' | 'silver' | 'gold' | 'diamond'
+export type BadgeKey = 'first_exercise' | 'four_week_streak' | 'coach_excellent' | 'full_attendance_month' | 'improved_five' | 'redo_then_done'
+export type AttendanceStatus = 'present' | 'absent' | 'excused'
+
+export interface AttendanceSummary {
+  present: number
+  absent: number
+  excused: number
+  rate: number | null
+}
+
+export interface Progress {
+  player: { id: string; displayName: string; initials: string; position: Position | null; preferredFoot: Foot | null; number: number | null; team: string | null; academyName: string }
+  card: {
+    year: number
+    month: number
+    overall: number
+    skills: Skills
+    previous: { year: number; month: number; overall: number } | null
+    change: number | null
+    mostImproved: Skill | null
+    ratedByName: string | null
+    ratedAt: string
+  } | null
+  level: { current: LevelKey; next: LevelKey | null; requirements: { key: 'approved_exercises' | 'good_attendance_months' | 'committed_months_in_a_row'; current: number; target: number; met: boolean }[] }
+  stats: { approvedExercises: number; goodAttendanceMonths: number; longestCommittedRun: number; attendanceThisMonth: AttendanceSummary }
+  badges: { key: BadgeKey; earned: boolean }[]
+}
+
+export interface Rating {
+  id: string
+  year: number
+  month: number
+  skills: Skills
+  overall: number
+  ratedByName: string | null
+  updatedAt: string
+}
+
+export interface TrainingSession {
+  id: string
+  academyId: string
+  teamId: string
+  sessionDate: string
+  present?: number
+  absent?: number
+  excused?: number
+}
+
+export interface RosterEntry {
+  playerId: string
+  displayName: string
+  defaultNumber: number | null
+  consent: boolean
+  status: AttendanceStatus | null
 }
 
 /** What a guardian receives: the snapshot frozen when the report was sent. */

@@ -53,6 +53,14 @@ export function useErrorText() {
         return t('اكتب ملخص التقرير قبل الإرسال.', 'Write the report summary before sending.')
       case 'other_child_not_permitted':
         return t('يظهر طفل بلا إذن: لا يمكن اعتماد هذا المقطع.', 'A child without permission is visible: this clip cannot be approved.')
+      case 'future_month':
+        return t('لا يمكن تقييم شهر لم يبدأ بعد.', 'A month that has not started cannot be rated.')
+      case 'future_date':
+        return t('لا يمكن تسجيل الحضور ليوم لم يأتِ بعد.', 'Attendance cannot be taken for a future day.')
+      case 'not_in_team':
+        return t('بعض الأطفال ليسوا في هذا الفريق.', 'Some children are not on this team.')
+      case 'invalid_team':
+        return t('هذا الفريق لا يتبع الأكاديمية.', 'This team does not belong to the academy.')
       case 'session_expired':
         return t('انتهت الجلسة. سجّل الدخول مرة أخرى.', 'Your session expired. Log in again.')
       case 'session_revoked':

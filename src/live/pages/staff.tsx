@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useNavigate, useParams, useSearchParams } from 'react-router'
-import { CheckCircle2, ClipboardCheck, Copy, FileText, Film, Send, Users } from 'lucide-react'
+import { CalendarCheck, CheckCircle2, ClipboardCheck, Copy, FileText, Film, Send, Users } from 'lucide-react'
 import { useI18n } from '../../lib/i18n'
 import { Badge, Button, Card, CardHeader, Field, Input, RadioGroup, Select, TabPanel, Tabs, Textarea } from '../../components/ui/primitives'
 import { Callout, ConfirmDialog, EmptyState, useToast } from '../../components/ui/feedback'
@@ -9,6 +9,7 @@ import { useSession } from '../session'
 import type { ConsentScope, ConsentScopeState, Report } from '../types'
 import { useResource } from '../useResource'
 import { Loading, PageTitle, Problem, UploadPanel, VideoPlayer, useErrorText } from '../ui'
+import { StaffCardTab, useCardLabels } from './card'
 
 /** Current month in the academy's time zone. */
 export function monthIn(timeZone: string | null | undefined, date = new Date()) {
@@ -139,6 +140,10 @@ export function AcademyHome() {
           <span className="flex-1 font-extrabold">{t('فيديوهات تمارين للمراجعة', 'Exercise videos to review')}</span>
           <Badge tone={subs.data?.items.length ? 'warn' : 'neutral'}>{subs.data?.items.length ?? '…'}</Badge>
         </Link>
+        <Link to={`/academy/${academyId}/attendance`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 hover:border-line-strong">
+          <CalendarCheck className="size-5 text-gold-ink" aria-hidden />
+          <span className="flex-1 font-extrabold">{t('تسجيل الحضور', 'Take attendance')}</span>
+        </Link>
       </div>
 
       <Card>
@@ -216,7 +221,7 @@ export function StaffPlayer() {
   const { api } = useSession()
   const { t } = useI18n()
   const [params, setParams] = useSearchParams()
-  const tab = (['clips', 'exercises', 'notes', 'reports'] as const).find((x) => x === params.get('tab')) ?? 'clips'
+  const tab = (['card', 'clips', 'exercises', 'notes', 'reports'] as const).find((x) => x === params.get('tab')) ?? 'clips'
   const info = useResource(`player:${playerId}`, (s) => api.player(playerId, s))
   const [link, setLink] = useState<string | null>(null)
   if (info.loading) return <Loading />
@@ -255,10 +260,12 @@ export function StaffPlayer() {
           { id: 'exercises', label: t('التمارين', 'Exercises') },
           { id: 'notes', label: t('الملاحظات', 'Notes') },
           { id: 'reports', label: t('التقارير', 'Reports') },
+          { id: 'card', label: t('التقييم والكارت', 'Rating and card') },
         ]}
       />
       <TabPanel idBase="staff-player" tabId={tab} className="focus:outline-none">
         {tab === 'clips' && <ClipsTab playerId={player.id} consented={consented} />}
+        {tab === 'card' && <StaffCardTab player={player} consented={consented} timezone={academy?.timezone} onPlayerChanged={info.reload} />}
         {tab === 'exercises' && <ExercisesTab academyId={academyId} playerId={player.id} consented={consented} />}
         {tab === 'notes' && <NotesTab playerId={player.id} consented={consented} />}
         {tab === 'reports' && <ReportsTab academyId={academyId} playerId={player.id} consented={consented} timezone={academy?.timezone} />}
@@ -668,8 +675,10 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function ReportFactsView({ facts }: { facts: Report['facts'] }) {
-  const { t } = useI18n()
+  const { t, n } = useI18n()
   const cat = useCategoryLabel()
+  const L = useCardLabels()
+  const attendance = facts.attendance
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -678,7 +687,27 @@ export function ReportFactsView({ facts }: { facts: Report['facts'] }) {
         <Row label={t('فيديوهات مُرسلة', 'Videos sent')} value={facts.exercises.videosSubmitted} />
         <Row label={t('تمارين روجعت', 'Exercises reviewed')} value={facts.exercises.reviewed} />
       </dl>
-      <p className="text-[12.5px] text-ink-2">{t('الحضور غير مسجّل في هذه التجربة.', 'Attendance is not recorded in this pilot.')}</p>
+      {attendance.tracked ? (
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Row label={t('حضر', 'Present')} value={attendance.present} />
+          <Row label={t('غاب', 'Absent')} value={attendance.absent} />
+          <Row label={t('بعذر', 'Excused')} value={attendance.excused} />
+          <Row label={t('نسبة الحضور', 'Attendance rate')} value={attendance.rate === null ? '–' : `${n(Math.round(attendance.rate * 100))}%`} />
+        </dl>
+      ) : (
+        <p className="text-[12.5px] text-ink-2">{t('لم يُسجَّل حضور هذا الشهر.', 'No attendance was recorded this month.')}</p>
+      )}
+      {facts.rating && (
+        <div className="space-y-2 rounded-xl bg-surface-2 p-3">
+          <p className="text-[13.5px] font-bold">
+            {t(`تقييم المدرب: ${n(facts.rating.overall)}`, `Coach rating: ${facts.rating.overall}`)}
+            {facts.rating.change !== null && <span className="ms-2 text-ink-2" dir="ltr">({facts.rating.change > 0 ? `+${facts.rating.change}` : facts.rating.change})</span>}
+          </p>
+          <p className="text-[12.5px] text-ink-2">
+            {(Object.keys(facts.rating.skills) as (keyof typeof facts.rating.skills)[]).map((s) => `${L.skill(s)} ${n(facts.rating!.skills[s])}`).join(' · ')}
+          </p>
+        </div>
+      )}
       {facts.sharedNotes.length > 0 && (
         <ul className="space-y-1">
           {facts.sharedNotes.map((n, i) => (
