@@ -9,6 +9,7 @@ import type { FamilyReportListItem } from '../types'
 import { useResource } from '../useResource'
 import { Loading, PageTitle, Problem, UploadPanel, VideoPlayer, useErrorText } from '../ui'
 import { ReportFactsView, useCategoryLabel } from './staff'
+import { FamilyCardTab } from './card'
 
 /** Family area of one child; refuses children the server does not link to this adult. */
 export function ChildGuard() {
@@ -39,7 +40,7 @@ function useChild() {
   return { playerId, child: me?.children.find((c) => c.id === playerId) }
 }
 
-type FamilyTab = 'reel' | 'exercises' | 'notes' | 'reports'
+type FamilyTab = 'card' | 'reel' | 'exercises' | 'notes' | 'reports'
 
 /** Keyed by player id in the router: switching child starts from a clean page. */
 export function ChildHome() {
@@ -47,7 +48,7 @@ export function ChildHome() {
   const { api } = useSession()
   const { t } = useI18n()
   const [params, setParams] = useSearchParams()
-  const tab: FamilyTab = (['reel', 'exercises', 'notes', 'reports'] as const).find((x) => x === params.get('tab')) ?? 'reel'
+  const tab: FamilyTab = (['card', 'reel', 'exercises', 'notes', 'reports'] as const).find((x) => x === params.get('tab')) ?? 'card'
   const consent = useResource(`consent:${playerId}`, (s) => api.consent(playerId, s))
   if (consent.loading) return <Loading />
   if (consent.error) return <Problem error={consent.error} onRetry={consent.reload} />
@@ -77,6 +78,7 @@ export function ChildHome() {
         value={tab}
         onChange={(v) => setParams({ tab: v }, { replace: true })}
         tabs={[
+          { id: 'card', label: t('الكارت والرحلة', 'Card and journey') },
           { id: 'reel', label: t('أبرز المقاطع', 'Highlights') },
           { id: 'exercises', label: t('تمارين البيت', 'Home exercises') },
           { id: 'notes', label: t('ملاحظات المدرب', 'Coach notes') },
@@ -84,6 +86,7 @@ export function ChildHome() {
         ]}
       />
       <TabPanel idBase="child" tabId={tab} className="focus:outline-none">
+        {tab === 'card' && <FamilyCardTab playerId={playerId} />}
         {tab === 'reel' && <ReelTab playerId={playerId} />}
         {tab === 'exercises' && <FamilyExercises playerId={playerId} />}
         {tab === 'notes' && <FamilyNotes playerId={playerId} />}

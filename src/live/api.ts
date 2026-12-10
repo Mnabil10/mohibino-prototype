@@ -13,7 +13,15 @@ import type {
   Note,
   NotificationItem,
   OtpChallenge,
+  AttendanceStatus,
+  Foot,
   Player,
+  Position,
+  Progress,
+  Rating,
+  RosterEntry,
+  Skills,
+  TrainingSession,
   ReelItem,
   Report,
   ReviewItem,
@@ -81,6 +89,7 @@ export function createApi(options: ApiClientOptions) {
   const get = <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal)
   const post = <T>(path: string, body?: unknown, signal?: AbortSignal) => request<T>('POST', path, body ?? {}, signal)
   const patch = <T>(path: string, body: unknown) => request<T>('PATCH', path, body)
+  const put = <T>(path: string, body: unknown) => request<T>('PUT', path, body)
 
   return {
     baseUrl: options.baseUrl,
@@ -107,6 +116,7 @@ export function createApi(options: ApiClientOptions) {
       post<{ player: Player; invite: { url: string; linkId: string; expiresAt: string } }>(`/academies/${academyId}/players`, body),
     player: (playerId: string, signal?: AbortSignal) =>
       get<{ player: Player; viewerRole: 'staff' | 'guardian'; consent: Record<ConsentScope, ConsentScopeState>; guardians?: (GuardianLink & { phone: string; inviteExpired: boolean })[] }>(`/players/${playerId}`, signal),
+    updatePlayer: (playerId: string, body: { position?: Position | null; preferredFoot?: Foot | null }) => patch<{ player: Player }>(`/players/${playerId}`, body),
     reinvite: (playerId: string, linkId: string) => post<{ invite: { url: string; expiresAt: string } }>(`/players/${playerId}/guardians/${linkId}/invite`),
 
     // Consent
@@ -148,6 +158,15 @@ export function createApi(options: ApiClientOptions) {
     updateReport: (id: string, body: { summary?: string; strengths?: string; nextStep?: string }) => patch<{ report: Report }>(`/reports/${id}`, body),
     refreshReport: (id: string) => post<{ report: Report }>(`/reports/${id}/refresh`),
     sendReport: (id: string) => post<{ sent: boolean; report: Report }>(`/reports/${id}/send`),
+
+    // Player card, ratings and attendance
+    progress: (playerId: string, signal?: AbortSignal) => get<Progress>(`/players/${playerId}/progress`, signal),
+    ratings: (playerId: string, signal?: AbortSignal) => get<{ ratings: Rating[] }>(`/players/${playerId}/ratings`, signal),
+    saveRating: (playerId: string, body: { year: number; month: number } & Skills) => put<{ rating: Rating }>(`/players/${playerId}/ratings`, body),
+    sessions: (academyId: string, teamId: string, signal?: AbortSignal) => get<{ sessions: TrainingSession[] }>(`/academies/${academyId}/sessions?teamId=${encodeURIComponent(teamId)}`, signal),
+    openSession: (academyId: string, teamId: string, date: string) => post<{ session: TrainingSession }>(`/academies/${academyId}/sessions`, { teamId, date }),
+    session: (id: string, signal?: AbortSignal) => get<{ session: TrainingSession; team: { id: string; name: string }; roster: RosterEntry[] }>(`/sessions/${id}`, signal),
+    saveAttendance: (id: string, marks: { playerId: string; status: AttendanceStatus }[]) => put<{ session: TrainingSession; roster: RosterEntry[] }>(`/sessions/${id}/attendance`, { marks }),
 
     // Notifications
     notifications: (cursor?: string, signal?: AbortSignal) => get<{ items: NotificationItem[]; unread: number; nextCursor: string | null }>(`/notifications${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, signal),

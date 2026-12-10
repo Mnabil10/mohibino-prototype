@@ -129,6 +129,8 @@ describe('journey: invite → OTP → consent → reel', () => {
     await user.click(screen.getByRole('checkbox', { name: /I am this child’s guardian/ }))
     await user.click(agree)
 
+    // The child page opens on the card; the clip is under Highlights.
+    await user.click(await screen.findByRole('tab', { name: 'Highlights' }))
     expect(await screen.findByText('First touch drill')).toBeInTheDocument()
     expect(sessionStorage.getItem('mohibino.live.token')).toBeTruthy()
     expect(localStorage.getItem('mohibino.live.token')).toBeNull()
@@ -197,7 +199,7 @@ describe('journey: assignment → upload → review', () => {
     expect(await screen.findByText('Nothing waiting for review')).toBeInTheDocument()
     view.unmount()
 
-    renderLive(`/child/${player.id}`, { token: backend.tokenFor(GUARDIAN) })
+    renderLive(`/child/${player.id}?tab=reel`, { token: backend.tokenFor(GUARDIAN) })
     expect(await screen.findAllByLabelText('Training clip')).toHaveLength(1)
   })
 })
@@ -309,7 +311,7 @@ describe('401, 403, revoked and withdrawn', () => {
 describe('found in the browser run against the real API', () => {
   it('an already-open page shows new content when a notification is opened (refreshAll)', async () => {
     const { player } = world()
-    renderLive(`/child/${player.id}`, { token: backend.tokenFor(GUARDIAN) })
+    renderLive(`/child/${player.id}?tab=reel`, { token: backend.tokenFor(GUARDIAN) })
     expect(await screen.findByText('No clips yet')).toBeInTheDocument()
     backend.approvedClip(player.id, 'Fresh clip')
     await act(async () => refreshAll())
@@ -365,14 +367,49 @@ describe('switching child mid-request', () => {
     backend.approvedClip(a.id, 'Clip of A')
     backend.approvedClip(b.id, 'Clip of B')
     const release = backend.hold(`/players/${a.id}/reel`)
-    renderLive(`/child/${a.id}`, { token: backend.tokenFor(GUARDIAN) })
+    renderLive(`/child/${a.id}?tab=reel`, { token: backend.tokenFor(GUARDIAN) })
     await waitFor(() => expect(backend.calls.some((c) => c.path === `/players/${a.id}/reel`)).toBe(true))
     // Switch through the picker while A's reel is still loading.
     await user.click(screen.getByRole('link', { name: 'Switch' }))
     await user.click(await screen.findByRole('button', { name: /Kid Four/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Highlights' }))
     expect(await screen.findByText('Clip of B')).toBeInTheDocument()
     await act(async () => release())
     expect(screen.queryByText('Clip of A')).toBeNull()
+  })
+})
+
+describe('player card', () => {
+  it('the coach rates a month and the family sees the card first, with sharing and scouts marked coming soon', async () => {
+    const user = userEvent.setup()
+    const { academy, player } = world()
+    let view = renderLive(`/academy/${academy.id}/players/${player.id}?tab=card`, { token: backend.tokenFor(COACH) })
+    expect(await screen.findByText(/Not rated by the coach yet/)).toBeInTheDocument()
+    const save = screen.getByRole('button', { name: 'Save the rating' })
+    expect(save).toBeDisabled()
+    for (const [label, v] of [['Speed', '70'], ['Passing', '80'], ['Shooting', '60'], ['Dribbling', '70'], ['Fitness', '74'], ['Discipline', '80']] as const) await user.type(screen.getByLabelText(label), v)
+    await user.click(save)
+    await waitFor(() => expect(backend.calls.some((c) => c.method === 'PUT' && c.path === `/players/${player.id}/ratings`)).toBe(true))
+    expect(backend.ratings).toHaveLength(1)
+    expect(await screen.findAllByText('72')).not.toHaveLength(0)
+    view.unmount()
+
+    view = renderLive(`/child/${player.id}`, { token: backend.tokenFor(GUARDIAN) })
+    expect(await screen.findByRole('tab', { name: 'Card and journey' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('Rated by the coach')).toBeInTheDocument()
+    expect(screen.getByText('72')).toBeInTheDocument()
+    expect(screen.getByText(/children are never ranked/)).toBeInTheDocument()
+    expect(screen.getAllByText('Coming soon')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /Share/ })).toBeNull()
+    view.unmount()
+  })
+
+  it('a guardian without consent gets no card request answered', async () => {
+    const { academy } = world()
+    const { player } = backend.player(academy.id, 'Kid Five', GUARDIAN, { linked: true, consent: false })
+    renderLive(`/child/${player.id}`, { token: backend.tokenFor(GUARDIAN) })
+    expect(await screen.findByText('Your consent is needed first')).toBeInTheDocument()
+    expect(backend.calls.some((c) => c.path === `/players/${player.id}/progress`)).toBe(false)
   })
 })
 

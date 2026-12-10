@@ -8,6 +8,7 @@ import { InvitePage, LoginPage } from './pages/auth'
 import { ChoosePage, HomeRedirect } from './pages/home'
 import { AcademyGuard, AcademyHome, ReportEditor, ReviewQueue, StaffPlayer, SubmissionQueue } from './pages/staff'
 import { ChildGuard, ChildHome, ConsentPage, ReportView } from './pages/family'
+import { AttendancePage } from './pages/card'
 import { NotificationsPage } from './pages/notifications'
 
 /**
@@ -25,6 +26,7 @@ const KeyedStaffPlayer = keyedBy('playerId', StaffPlayer)
 const KeyedReportEditor = keyedBy('reportId', ReportEditor)
 const KeyedReview = keyedBy('academyId', ReviewQueue)
 const KeyedSubmissions = keyedBy('academyId', SubmissionQueue)
+const KeyedAttendance = keyedBy('academyId', AttendancePage)
 const KeyedChildHome = keyedBy('playerId', ChildHome)
 const KeyedConsent = keyedBy('playerId', ConsentPage)
 const KeyedReportView = keyedBy('reportId', ReportView)
@@ -55,6 +57,7 @@ export function LiveRoutes() {
             <Route index element={<KeyedAcademyHome />} />
             <Route path="review" element={<KeyedReview />} />
             <Route path="submissions" element={<KeyedSubmissions />} />
+            <Route path="attendance" element={<KeyedAttendance />} />
             <Route path="players/:playerId" element={<KeyedStaffPlayer />} />
             <Route path="reports/:reportId" element={<KeyedReportEditor />} />
           </Route>
